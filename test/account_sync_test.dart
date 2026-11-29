@@ -78,8 +78,9 @@ class FakeServer {
       return _json({'customer': customer});
     }
     if (path == '/v1/me' && request.method == 'PATCH') {
-      if (body.containsKey('full_name'))
+      if (body.containsKey('full_name')) {
         fullName = body['full_name'] as String?;
+      }
       if (body.containsKey('email')) {
         final value = body['email'] as String?;
         email = (value == null || value.isEmpty) ? null : value;
