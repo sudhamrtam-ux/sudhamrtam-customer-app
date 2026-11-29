@@ -117,6 +117,9 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
       colourEnd: combo.tileColour == null
           ? null
           : colourFromHex(combo.tileColourEnd),
+      colourMid: combo.tileColour == null || combo.tileColourEnd == null
+          ? null
+          : colourFromHex(combo.tileColourMid),
       headline: offHeadline(combo.discountBp),
       sash: offHeadline(combo.discountBp).toUpperCase(),
       title: combo.title,

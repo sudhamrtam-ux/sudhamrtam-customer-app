@@ -65,6 +65,7 @@ class ComboOffer {
     required this.savingsPaise,
     this.tileColour,
     this.tileColourEnd,
+    this.tileColourMid,
     this.pictureUrl,
   });
 
@@ -84,6 +85,7 @@ class ComboOffer {
     savingsPaise: json['savings_paise'] as int,
     tileColour: json['tile_colour'] as String?,
     tileColourEnd: json['tile_colour_end'] as String?,
+    tileColourMid: json['tile_colour_mid'] as String?,
     pictureUrl: json['picture_url'] as String?,
   );
 
@@ -109,6 +111,9 @@ class ComboOffer {
 
   /// With it, the tile is a gradient to this colour (2026-11-26).
   final String? tileColourEnd;
+
+  /// The gradient's middle colour (2026-11-29); null = two colours.
+  final String? tileColourMid;
 
   /// The owner's picture for the tile, a server path ("/v1/combos/…");
   /// null = the gift drawn from the products' photos.

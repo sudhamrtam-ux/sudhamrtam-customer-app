@@ -548,6 +548,7 @@ class ComboTile extends StatelessWidget {
     super.key,
     required this.colour,
     this.colourEnd,
+    this.colourMid,
     required this.headline,
     required this.title,
     required this.tag,
@@ -568,6 +569,9 @@ class ComboTile extends StatelessWidget {
 
   /// With it, the tile runs from [colour] to this (a gradient).
   final Color? colourEnd;
+
+  /// A gradient's middle colour (2026-11-29); only with [colourEnd].
+  final Color? colourMid;
 
   /// The cross belt's words over the top-right corner, e.g. "15% OFF".
   final String? sash;
@@ -611,7 +615,9 @@ class ComboTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // The words follow the middle of a gradient.
     final ink = tileTextColour(
-      colourEnd == null ? colour : Color.lerp(colour, colourEnd, 0.5)!,
+      colourEnd == null
+          ? colour
+          : colourMid ?? Color.lerp(colour, colourEnd, 0.5)!,
     );
     final soft = ink.withValues(alpha: 0.85);
 
@@ -770,10 +776,15 @@ class ComboTile extends StatelessWidget {
               : [
                   Color.lerp(colour, Colors.white, 0.06)!,
                   colour,
+                  ?colourMid,
                   colourEnd!,
                   Color.lerp(colourEnd, Colors.black, 0.18)!,
                 ],
-          stops: colourEnd == null ? null : const [0, 0.3, 0.8, 1],
+          stops: colourEnd == null
+              ? null
+              : colourMid == null
+              ? const [0, 0.3, 0.8, 1]
+              : const [0, 0.2, 0.5, 0.82, 1],
         ),
         boxShadow: [
           BoxShadow(
