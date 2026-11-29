@@ -196,63 +196,72 @@ class _MilkCalendarState extends State<MilkCalendar> {
       for (final key in vacation.keys)
         if (key.startsWith(_month)) DateTime.parse(key),
     ];
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Previous month',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: _month.compareTo(_earliest) > 0
-                      ? () => _go(-1)
-                      : null,
-                ),
-                Expanded(
-                  child: Text(
-                    billMonthLabel(_month),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
+    final calendar = _Tile(
+      key: const Key('calendarTile'),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous month',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: _month.compareTo(_earliest) > 0
+                    ? () => _go(-1)
+                    : null,
+              ),
+              Expanded(
+                child: Text(
+                  billMonthLabel(_month),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Next month',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: _month.compareTo(_lastMonth) < 0
-                      ? () => _go(1)
-                      : null,
-                ),
-              ],
-            ),
-            const _WeekdayHeader(),
-            const SizedBox(height: 4),
-            _MonthGrid(
-              month: _month,
-              today: _today,
-              data: data,
-              vacation: vacation,
-              coming: coming,
-              onTapDay: (date) => _showDay(context, date),
-            ),
-            const SizedBox(height: 8),
-            const _Legend(),
-            const SizedBox(height: 12),
-            if (vacationThisMonth.isNotEmpty)
-              Container(
-                key: const Key('calendarVacation'),
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _vacationFill,
-                  borderRadius: BorderRadius.circular(10),
-                ),
+              ),
+              IconButton(
+                tooltip: 'Next month',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: _month.compareTo(_lastMonth) < 0
+                    ? () => _go(1)
+                    : null,
+              ),
+            ],
+          ),
+          const _WeekdayHeader(),
+          const SizedBox(height: 4),
+          _MonthGrid(
+            month: _month,
+            today: _today,
+            data: data,
+            vacation: vacation,
+            coming: coming,
+            onTapDay: (date) => _showDay(context, date),
+          ),
+          const SizedBox(height: 10),
+          const _Legend(),
+        ],
+      ),
+    );
+
+    final notes = <Widget>[
+      if (vacationThisMonth.isNotEmpty)
+        Container(
+          key: const Key('calendarVacation'),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _vacationFill,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFBBDEFB)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.beach_access, color: _vacationText, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
                   'Vacation: no milk on '
                   '${vacationDaysText(vacationThisMonth)}.',
@@ -262,28 +271,56 @@ class _MilkCalendarState extends State<MilkCalendar> {
                   ),
                 ),
               ),
-            if (coming.isNotEmpty)
-              _ComingTotals(coming: coming, thisMonth: !isFuture),
-            if (isFuture)
-              const SizedBox.shrink()
-            else if (_loading && data == null)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(8),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else if (_error != null)
-              Column(
-                children: [
-                  Text(_error!, textAlign: TextAlign.center),
-                  TextButton(onPressed: _load, child: const Text('Try again')),
-                ],
-              )
-            else if (data != null)
-              _MonthTotals(data: data, isThisMonth: _month == _thisMonth),
-          ],
+            ],
+          ),
         ),
+      if (coming.isNotEmpty)
+        _ComingTotals(coming: coming, thisMonth: !isFuture),
+      if (isFuture)
+        const SizedBox.shrink()
+      else if (_loading && data == null)
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(8),
+            child: CircularProgressIndicator(),
+          ),
+        )
+      else if (_error != null)
+        Column(
+          children: [
+            Text(_error!, textAlign: TextAlign.center),
+            TextButton(onPressed: _load, child: const Text('Try again')),
+          ],
+        )
+      else if (data != null)
+        _MonthTotals(data: data, isThisMonth: _month == _thisMonth),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 760) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [calendar, const SizedBox(height: 12), ...notes],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 3, child: calendar),
+              const SizedBox(width: 14),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: notes,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -350,6 +387,25 @@ class _MilkCalendarState extends State<MilkCalendar> {
       ),
     );
   }
+}
+
+/// A white tile with a soft border.
+class _Tile extends StatelessWidget {
+  const _Tile({super.key, required this.child, this.padding});
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: padding ?? const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFDCE6D0), width: 1.2),
+    ),
+    child: child,
+  );
 }
 
 class _WeekdayHeader extends StatelessWidget {
@@ -495,7 +551,7 @@ class _DayCell extends StatelessWidget {
       fill = null;
       lines = const [];
     } else if (delivered.isNotEmpty) {
-      fill = missed ? _missedFill : _deliveredFill;
+      fill = _deliveredFill;
       final ml = delivered.fold(0, (s, d) => s + d.quantityMl);
       final packs = delivered.fold(0, (s, d) => s + d.packs);
       lines = [
@@ -517,11 +573,19 @@ class _DayCell extends StatelessWidget {
       textColor = _pendingText;
     }
 
+    final mixed = delivered.isNotEmpty && missed;
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Material(
-        color: fill ?? Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: fill ?? Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(
+            color: fill == null
+                ? const Color(0xFFE8ECE3)
+                : Color.lerp(fill, Colors.black, 0.08)!,
+          ),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: deliveries.isEmpty && !onVacation && coming.isEmpty
@@ -536,33 +600,53 @@ class _DayCell extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   )
                 : null,
-            child: Column(
+            child: Stack(
               children: [
-                Text(
-                  '$day',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                    color: deliveries.isEmpty && !onVacation
-                        ? Colors.black45
-                        : Colors.black87,
-                  ),
-                ),
-                const Spacer(),
-                for (final line in lines)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      line,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.2,
-                        color: textColor,
-                        fontWeight: FontWeight.w600,
+                if (mixed)
+                  const Positioned(
+                    right: 2,
+                    top: 2,
+                    child: Tooltip(
+                      message: 'One delivery missed',
+                      child: CircleAvatar(
+                        radius: 4,
+                        backgroundColor: _missedText,
                       ),
                     ),
                   ),
+                Positioned.fill(
+                  child: Column(
+                    children: [
+                      Text(
+                        '$day',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isToday
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: deliveries.isEmpty && !onVacation
+                              ? Colors.black45
+                              : Colors.black87,
+                        ),
+                      ),
+                      const Spacer(),
+                      for (final line in lines)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            line,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.2,
+                              color: textColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -586,6 +670,7 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: Color.lerp(color, Colors.black, 0.12)!),
           ),
         ),
         const SizedBox(width: 4),
@@ -603,6 +688,17 @@ class _Legend extends StatelessWidget {
         item(_vacationFill, 'Vacation'),
         item(_pendingFill, 'Not marked yet'),
         item(_comingFill, 'Coming'),
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(radius: 4, backgroundColor: _missedText),
+            SizedBox(width: 4),
+            Text(
+              'One delivery missed',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -626,11 +722,11 @@ class _ComingTotals extends StatelessWidget {
     }
     return Container(
       key: const Key('calendarComing'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _comingFill,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFD7E8C4)),
       ),
       child: Column(
@@ -715,15 +811,27 @@ class _MonthTotals extends StatelessWidget {
     );
 
     final billTotal = data.billTotalPaise;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F8F0),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return _Tile(
+      key: const Key('calendarTotals'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              const Icon(Icons.receipt_long_outlined, color: _green, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isThisMonth ? 'This month so far' : 'Month summary',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 16),
           Text(counts, style: const TextStyle(color: Colors.black54)),
           const SizedBox(height: 6),
           row('Total litres', billLitres(data.deliveredMl)),

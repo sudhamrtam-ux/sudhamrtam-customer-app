@@ -354,9 +354,28 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    for (final bill in bills)
-                      if (_billShown(bill.month))
-                        _BillCard(bill: bill, onTap: () => _open(bill)),
+                    // Two bills across on a computer (2026-11-29).
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final across = constraints.maxWidth >= 760 ? 2 : 1;
+                        final width =
+                            (constraints.maxWidth - 12 * (across - 1)) / across;
+                        return Wrap(
+                          spacing: 12,
+                          children: [
+                            for (final bill in bills)
+                              if (_billShown(bill.month))
+                                SizedBox(
+                                  width: width,
+                                  child: _BillCard(
+                                    bill: bill,
+                                    onTap: () => _open(bill),
+                                  ),
+                                ),
+                          ],
+                        );
+                      },
+                    ),
                     // Settle bill and close subscription (2026-11-26).
                     SettleAndCloseCard(
                       key: ValueKey('closing-$_loads'),
@@ -474,6 +493,12 @@ class _BillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFDCE6D0), width: 1.2),
+      ),
       child: ListTile(
         title: Text(
           '${billMonthLabel(bill.month)} · ${billRupees(bill.totalPaise)}',

@@ -573,6 +573,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a computer: the month beside the calendar (2026-11-29)', (
+      tester,
+    ) async {
+      november();
+      await open(tester, size: const Size(1300, 1400));
+      expect(tester.takeException(), isNull);
+      final calendar = tester.getRect(find.byKey(const Key('calendarTile')));
+      final totals = tester.getRect(find.byKey(const Key('calendarTotals')));
+      expect(totals.left, greaterThan(calendar.right));
+      expect(find.text('This month so far'), findsOneWidget);
+    });
+
     testWidgets('fits a phone', (tester) async {
       november();
       await open(tester, size: const Size(320, 1400));

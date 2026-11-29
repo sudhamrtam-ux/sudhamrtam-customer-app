@@ -109,3 +109,6 @@ tearDown(() async {
 ```
 
 `configureForTesting` throws if a connection is still open, so always close it in `tearDown`. Startup and recovery logic takes injected callbacks (e.g. `CheckoutStartupController(recover:, initializeCart:)`, `CheckoutRecoveryGateScreen`'s optional recovery callback) so it can be tested without the production DB.
+
+## Milk Bills calendar in tiles (owner request 2026-11-29)
+- `MilkCalendar`: the calendar is a bordered tile (`calendarTile`); from 760 px wide the month's notes (vacation `calendarVacation`, coming `calendarComing`, totals `calendarTotals` titled "This month so far" / "Month summary") sit beside it, below on phones. Every day is a bordered box; a day with one delivery done and one missed is green with a red dot (legend "One delivery missed"), not red. Bills show two across from 760 px, bordered.
