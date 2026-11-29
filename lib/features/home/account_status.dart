@@ -176,47 +176,58 @@ class AccountStatusCard extends StatelessWidget {
         if (compact) {
           return Tooltip(
             message: status.detail,
+            // Wider and stronger so it stands out (owner 2026-11-29):
+            // the same height, at least 200 wide.
             child: Material(
               key: const Key('accountStatus'),
-              color: status.color.withValues(alpha: 0.10),
+              color: status.color.withValues(alpha: 0.16),
+              elevation: 1,
+              shadowColor: status.color.withValues(alpha: 0.4),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: status.color.withValues(alpha: 0.45)),
+                side: BorderSide(
+                  color: status.color.withValues(alpha: 0.75),
+                  width: 1.5,
+                ),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: onOpen,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Subscription',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: status.color,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(status.icon, color: status.color, size: 16),
-                          const SizedBox(width: 4),
-                          Text(
-                            status.label,
-                            key: const Key('accountStatusLabel'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: status.color,
-                              fontWeight: FontWeight.w700,
-                            ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 200),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 7),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Subscription',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: status.color,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(status.icon, color: status.color, size: 17),
+                            const SizedBox(width: 5),
+                            Text(
+                              status.label,
+                              key: const Key('accountStatusLabel'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: status.color,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
