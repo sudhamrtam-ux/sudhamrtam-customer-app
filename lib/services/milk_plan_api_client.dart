@@ -98,7 +98,6 @@ class MilkPlanApiClient implements MilkPlanRemote {
               : <String>[],
           'start_date': _date(shift.startDate),
           'end_date': shift.endDate == null ? null : _date(shift.endDate!),
-          'route_id': shift.routeId,
         },
     ],
   };
@@ -124,7 +123,6 @@ class MilkPlanApiClient implements MilkPlanRemote {
           endDate: s['end_date'] == null
               ? null
               : _parseDate(s['end_date'] as String),
-          routeId: s['route_id'] as String?,
         ),
     ];
     final first = shifts.first;

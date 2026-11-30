@@ -7,8 +7,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sudhamrtam_customer_app/app/sudhamrtam_app.dart';
 import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/milk_subscription_repository.dart';
-import 'package:sudhamrtam_customer_app/features/milk_plan/milk_plan_screen.dart' as mps;
-import 'package:sudhamrtam_customer_app/features/milk_plan/milk_subscription_setup_screen.dart' hide planDatesText;
+import 'package:sudhamrtam_customer_app/features/milk_plan/milk_plan_screen.dart';
+import 'package:sudhamrtam_customer_app/features/milk_plan/milk_subscription_setup_screen.dart';
 import 'package:sudhamrtam_customer_app/models/milk_subscription.dart';
 import 'package:sudhamrtam_customer_app/models/milk_subscription_manager.dart';
 
@@ -114,11 +114,11 @@ void main() {
     final mirrored = (await repo.loadSubscriptions()).single;
     expect(mirrored.cancelledAt, DateTime(2026, 11, 10, 9, 30));
     expect(
-      mps.planDatesText(mirrored),
+      planDatesText(mirrored),
       'Started 8 Nov 2026 · Cancelled 10 Nov 2026',
     );
     expect(
-      mps.planDatesText(mirrored.copyWith(status: MilkSubscriptionStatus.active)),
+      planDatesText(mirrored.copyWith(status: MilkSubscriptionStatus.active)),
       'Started 8 Nov 2026 · Cancelled 10 Nov 2026',
     );
   });
@@ -262,7 +262,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Early morning Delivery'), findsNWidgets(2));
+    expect(find.text('Early morning Delivery'), findsOneWidget);
     expect(
       find.textContaining("Last evening's milk, kept cold overnight."),
       findsOneWidget,
@@ -282,8 +282,8 @@ void main() {
     );
     // Early morning is the first card.
     expect(
-      tester.getTopLeft(find.byKey(const Key('shift-earlyMorning'))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const Key('shift-morning'))).dy),
+      tester.getTopLeft(find.text('Early morning Delivery')).dy,
+      lessThan(tester.getTopLeft(find.text('Morning Delivery')).dy),
     );
 
     await tester.tap(find.text('Save Milk Subscription'));
