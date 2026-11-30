@@ -9,6 +9,8 @@ import '../../services/milk_plan_api_client.dart';
 import '../../models/milk_plan_merge.dart';
 import '../../models/subscription_products.dart';
 import 'milk_plan_merge_dialog.dart';
+import 'offered_shifts.dart';
+import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../../core/widgets/page_app_bar.dart';
 
 const _brandGreen = Color(0xFF82B440);
@@ -87,12 +89,18 @@ class MilkSubscriptionSetupScreen extends StatefulWidget {
   /// Before a new plan: the milk's address must be on the map.
   final MilkAddressCheck checkAddress;
 
+  /// The shifts switched on at the customer's milk address (owner
+  /// decisions 2026-11-30, docs/SHIFT_SWITCHES.md). Null: the server's
+  /// lists ([offeredMilkShifts]), or none to check without a server.
+  final OfferedShiftsLookup? offeredShifts;
+
   const MilkSubscriptionSetupScreen({
     super.key,
     this.productId,
     this.productName,
     this.existingSubscription,
     this.checkAddress = checkMilkAddressLocation,
+    this.offeredShifts,
   });
 
   @override
@@ -106,6 +114,11 @@ class _MilkSubscriptionSetupScreenState
   late _ShiftDraft _morning;
   late _ShiftDraft _evening;
   bool _isSaving = false;
+
+  /// Shifts on at the milk address (null: all), and whether that is
+  /// still being read.
+  Set<MilkDeliveryShift>? _offeredHere;
+  bool _checkingShifts = true;
 
   /// Try for 7 days (owner request 2026-11-25): a new subscription
   /// that stops by itself after a week.
@@ -132,13 +145,51 @@ class _MilkSubscriptionSetupScreenState
 
   bool get _isEditing => widget.existingSubscription != null;
 
-  /// The shifts to show: the product's, plus any a running plan has.
+  /// The shifts to show: the product's that are switched on at the
+  /// milk address, plus any a running plan has (owner decision
+  /// 2026-11-30: a customer keeps a shift switched off after they
+  /// started it, but cannot add it back once stopped).
   List<MilkDeliveryShift> get _shifts => [
     for (final shift in MilkDeliveryShift.values)
-      if (_offer.shifts.contains(shift) ||
+      if ((_offer.shifts.contains(shift) &&
+              (_offeredHere?.contains(shift) ?? true)) ||
           widget.existingSubscription?.scheduleFor(shift) != null)
         shift,
   ];
+
+  Future<void> _loadOfferedShifts() async {
+    final lookup =
+        widget.offeredShifts ?? (apiBaseUrl.isEmpty ? null : offeredMilkShifts);
+    if (lookup == null) {
+      _checkingShifts = false;
+      return;
+    }
+    Set<MilkDeliveryShift>? offered;
+    try {
+      offered = await lookup();
+    } catch (_) {
+      offered = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _offeredHere = offered;
+      _checkingShifts = false;
+      final shown = _shifts;
+      for (final shift in MilkDeliveryShift.values) {
+        if (!shown.contains(shift)) _drafts[shift]!.enabled = false;
+      }
+      // A new plan starts with one delivery time chosen: the first one
+      // still offered when the usual one is off here.
+      if (!_isEditing &&
+          shown.isNotEmpty &&
+          !_drafts.values.any((draft) => draft.enabled)) {
+        final first = shown.contains(MilkDeliveryShift.morning)
+            ? MilkDeliveryShift.morning
+            : shown.first;
+        _drafts[first]!.enabled = true;
+      }
+    });
+  }
 
   static SubscriptionOffer _resolveOffer(MilkSubscriptionSetupScreen w) {
     final id =
@@ -177,6 +228,7 @@ class _MilkSubscriptionSetupScreenState
   void initState() {
     super.initState();
     _offer = _resolveOffer(widget);
+    _loadOfferedShifts();
     // Milk starts with 1 L in the morning, as before; other products
     // with their first delivery time.
     final firstShift = _offer.shifts.contains(MilkDeliveryShift.morning)
@@ -779,7 +831,9 @@ class _MilkSubscriptionSetupScreenState
         if (_drafts[shift]!.enabled) _drafts[shift]!.quantityMl,
     ].fold<int>(0, (sum, q) => sum + q);
     final shiftNames = _shifts.map(shiftText).toList();
-    final shiftsHint = shiftNames.length == 1
+    final shiftsHint = shiftNames.isEmpty
+        ? '${_offer.name} is not delivered to your address at the moment.'
+        : shiftNames.length == 1
         ? '${shiftNames.single} delivery.'
         : 'Choose ${shiftNames.sublist(0, shiftNames.length - 1).join(', ')}'
               ' or ${shiftNames.last}, or more than one.';
@@ -880,6 +934,21 @@ class _MilkSubscriptionSetupScreenState
                   onChanged: (on) => setState(() => _trial = on),
                 ),
               ),
+            if (_checkingShifts)
+              const Padding(
+                key: Key('setup-checking-shifts'),
+                padding: EdgeInsets.only(bottom: 18),
+                child: Column(
+                  children: [
+                    LinearProgressIndicator(color: _brandGreen),
+                    SizedBox(height: 8),
+                    Text(
+                      'Checking delivery times for your address...',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ],
+                ),
+              ),
             for (final shift in _shifts) _shiftCard(shift, _drafts[shift]!),
             Container(
               padding: const EdgeInsets.all(16),
@@ -913,7 +982,9 @@ class _MilkSubscriptionSetupScreenState
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: _isSaving ? null : _saveMilkSubscription,
+              onPressed: _isSaving || _checkingShifts || _shifts.isEmpty
+                  ? null
+                  : _saveMilkSubscription,
               icon: Icon(
                 _isEditing ? Icons.save_outlined : Icons.check_circle_outline,
               ),

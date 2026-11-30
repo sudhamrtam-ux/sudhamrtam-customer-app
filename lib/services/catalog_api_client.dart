@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../database/catalog_cache_service.dart';
+import '../models/milk_subscription.dart';
 
 /// Base URL of the Sudhamrtam API, set at build time:
 ///
@@ -13,12 +14,30 @@ import '../database/catalog_cache_service.dart';
 /// app does not contact any server.
 const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+/// The delivery shifts the server switched on (owner decision
+/// 2026-11-30, docs/SHIFT_SWITCHES.md), e.g. `["morning"]`. Null when
+/// the server sends none, or none this app knows: every shift is on.
+Set<MilkDeliveryShift>? parseOfferedShifts(Object? raw) {
+  if (raw is! List) return null;
+  final shifts = <MilkDeliveryShift>{
+    for (final name in raw)
+      if (name is String)
+        if (MilkDeliveryShift.values.any((s) => s.apiName == name))
+          MilkDeliveryShift.fromApi(name),
+  };
+  return shifts.isEmpty ? null : shifts;
+}
+
 /// A delivery area served by Sudhamrtam (e.g. Nizampet).
 class DeliveryArea {
   final String id;
   final String name;
 
-  const DeliveryArea({required this.id, required this.name});
+  /// Shifts on for independent houses and unlisted societies here;
+  /// null: all.
+  final Set<MilkDeliveryShift>? shifts;
+
+  const DeliveryArea({required this.id, required this.name, this.shifts});
 }
 
 /// One of Sudhamrtam's societies; with its own address (owner
@@ -31,6 +50,9 @@ class SocietyChoice {
   final String? state;
   final String? postalCode;
 
+  /// Shifts on at this society; null: all.
+  final Set<MilkDeliveryShift>? shifts;
+
   const SocietyChoice({
     required this.id,
     required this.name,
@@ -38,6 +60,7 @@ class SocietyChoice {
     this.city,
     this.state,
     this.postalCode,
+    this.shifts,
   });
 
   /// The society gives the street, city, state and PIN code.
@@ -119,6 +142,7 @@ class CatalogApiClient {
           DeliveryArea(
             id: (area as Map)['id'] as String,
             name: area['name'] as String,
+            shifts: parseOfferedShifts(area['shifts']),
           ),
       ];
     } on TypeError {
@@ -145,6 +169,7 @@ class CatalogApiClient {
             city: s['city'] as String?,
             state: s['state'] as String?,
             postalCode: s['postal_code'] as String?,
+            shifts: parseOfferedShifts(s['shifts']),
           ),
       ];
     } on TypeError {
