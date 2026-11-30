@@ -10,25 +10,27 @@ import '../account/address_location_gate.dart';
 /// The delivery shifts on at the customer's milk address; null: all.
 typedef OfferedShiftsLookup = Future<Set<MilkDeliveryShift>?> Function();
 
-/// Shift switches per society (owner decisions 2026-11-30,
-/// docs/SHIFT_SWITCHES.md): an address in one of Sudhamrtam's societies
-/// follows that society's switches; an independent house or a typed-in
-/// society follows its delivery area's. Null (all shifts) when unknown.
+/// Shift switches (owner decisions 2026-11-30, docs/SHIFT_SWITCHES.md):
+/// the owner makes each society its own delivery area, so the area's
+/// switches apply to everyone there; a society on Sudhamrtam's list can
+/// only switch more off, for itself (an independent house ignores its
+/// society). Null (all shifts) when the area is unknown.
 Set<MilkDeliveryShift>? shiftsOfferedAt(
   CustomerAddress address, {
   required List<DeliveryArea> areas,
   required List<SocietyChoice> societies,
 }) {
-  final societyId = address.societyId;
-  if (societyId != null && !address.isHouse) {
-    for (final society in societies) {
-      if (society.id == societyId) return society.shifts;
-    }
-  }
-  for (final area in areas) {
-    if (area.id == address.areaId) return area.shifts;
-  }
-  return null;
+  final area = areas.where((a) => a.id == address.areaId).firstOrNull;
+  if (area == null) return null;
+  final societyId = address.isHouse ? null : address.societyId;
+  final society = societyId == null
+      ? null
+      : societies.where((s) => s.id == societyId).firstOrNull;
+  final areaShifts = area.shifts;
+  final societyShifts = society?.shifts;
+  if (areaShifts == null) return societyShifts;
+  if (societyShifts == null) return areaShifts;
+  return areaShifts.intersection(societyShifts);
 }
 
 /// The shifts on at the milk address ([milkAddress]: the default one,

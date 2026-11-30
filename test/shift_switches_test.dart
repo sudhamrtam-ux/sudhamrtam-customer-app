@@ -92,7 +92,24 @@ void main() {
   });
 
   group('which switches an address follows', () {
-    test('a listed society follows its own switches', () {
+    // The owner makes each society its own area (2026-11-30): the
+    // area's switches apply to everyone there.
+    test('the area applies to everyone in it', () {
+      for (final a in [
+        address(),
+        address(societyId: 'other'),
+        address(societyId: 'gone'),
+        address(societyId: 'flora', isHouse: true),
+      ]) {
+        expect(
+          shiftsOfferedAt(a, areas: areas, societies: societies),
+          {early, morning},
+        );
+      }
+    });
+
+    test('a listed society can only switch more off', () {
+      // Area: early morning and morning; Flora: morning only.
       expect(
         shiftsOfferedAt(
           address(societyId: 'flora'),
@@ -101,31 +118,32 @@ void main() {
         ),
         {morning},
       );
-      // A society with no list: all shifts.
+      // A society cannot switch on what its area has off.
       expect(
         shiftsOfferedAt(
-          address(societyId: 'other'),
+          address(societyId: 'all'),
           areas: areas,
+          societies: const [
+            SocietyChoice(id: 'all', name: 'All', shifts: {early, morning, evening}),
+          ],
+        ),
+        {early, morning},
+      );
+      // An area that sends no switches: the society's.
+      expect(
+        shiftsOfferedAt(
+          address(areaId: 'open', societyId: 'flora'),
+          areas: const [DeliveryArea(id: 'open', name: 'Open')],
           societies: societies,
         ),
-        isNull,
+        {morning},
       );
     });
 
-    test('a house, a typed-in or unknown society follows its area', () {
-      for (final a in [
-        address(societyId: 'flora', isHouse: true),
-        address(),
-        address(societyId: 'gone'),
-      ]) {
-        expect(
-          shiftsOfferedAt(a, areas: areas, societies: societies),
-          {early, morning},
-        );
-      }
+    test('an unknown area: every shift', () {
       expect(
         shiftsOfferedAt(
-          address(areaId: 'elsewhere'),
+          address(areaId: 'elsewhere', societyId: 'flora'),
           areas: areas,
           societies: societies,
         ),
