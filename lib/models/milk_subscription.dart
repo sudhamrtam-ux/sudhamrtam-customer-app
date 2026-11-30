@@ -231,6 +231,40 @@ class MilkSubscription {
   /// Whether this plan was rejected by the server.
   bool get isRejected => approval == 'rejected';
 
+  /// Whether this plan is waiting for Sudhamrtam's approval.
+  /// New plans have approval == 'pending'; they deliver no milk until approved.
+  bool get isWaitingForApproval => approval == 'pending';
+
+  /// Whether [date] is a vacation day for this plan.
+  bool isVacationDay(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    for (final d in vacationDates) {
+      final v = DateTime(d.year, d.month, d.day);
+      if (v == day) return true;
+    }
+    return false;
+  }
+
+  /// Whether this plan is on vacation on [date] (either paused with a
+  /// return date, or has [date] as a vacation day while active).
+  bool isOnVacation(DateTime date) {
+    if (status == MilkSubscriptionStatus.paused && resumeOn != null) {
+      return date.isBefore(resumeOn!);
+    }
+    return status == MilkSubscriptionStatus.active && isVacationDay(date);
+  }
+
+  /// The approval note to show on [date], or null.
+  /// Shown for approved plans, from the start date until a week after.
+  String? approvalNoteOn(DateTime date) {
+    if (approval != 'approved' || approvalNote == null) return null;
+    final day = DateTime(date.year, date.month, date.day);
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = start.add(const Duration(days: 7));
+    if (day.isBefore(start) || day.isAfter(end)) return null;
+    return approvalNote;
+  }
+
   /// Vacation days from [today] on.
   List<DateTime> vacationDaysFrom(DateTime today) {
     final from = DateTime(today.year, today.month, today.day);
@@ -268,6 +302,9 @@ class MilkSubscription {
     DateTime? resumeOn,
     bool clearResumeOn = false,
     List<DateTime>? vacationDates,
+    String? approval,
+    String? rejectReason,
+    String? approvalNote,
   }) {
     return MilkSubscription(
       id: id ?? this.id,
@@ -283,6 +320,9 @@ class MilkSubscription {
       cancelledAt: cancelledAt ?? this.cancelledAt,
       resumeOn: clearResumeOn ? null : (resumeOn ?? this.resumeOn),
       vacationDates: vacationDates ?? this.vacationDates,
+      approval: approval ?? this.approval,
+      rejectReason: rejectReason ?? this.rejectReason,
+      approvalNote: approvalNote ?? this.approvalNote,
     );
   }
 }

@@ -4,6 +4,7 @@ import '../../core/widgets/site_layout.dart';
 
 import '../../app/sudhamrtam_app.dart';
 import '../account/address_location_gate.dart';
+import '../../database/customer_address_database_service.dart';
 import '../../models/milk_subscription.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../../models/milk_plan_merge.dart';
@@ -107,6 +108,9 @@ class _MilkSubscriptionSetupScreenState
   late _ShiftDraft _evening;
   bool _isSaving = false;
 
+  /// Cached customer route/area ID for shift availability.
+  String? _customerRouteId;
+
   /// Try for 7 days (owner request 2026-11-25): a new subscription
   /// that stops by itself after a week.
   bool _trial = false;
@@ -174,9 +178,12 @@ class _MilkSubscriptionSetupScreenState
   }
 
   @override
+  @override
   void initState() {
     super.initState();
     _offer = _resolveOffer(widget);
+    // Load customer route for shift availability check
+    _loadCustomerRouteId();
     // Milk starts with 1 L in the morning, as before; other products
     // with their first delivery time.
     final firstShift = _offer.shifts.contains(MilkDeliveryShift.morning)
@@ -415,17 +422,6 @@ class _MilkSubscriptionSetupScreenState
       final existing = widget.existingSubscription;
       final productId = existing?.productId ?? _offer.productId;
 
-      // Get the customer's route/area ID from their saved address
-      String? customerRouteId;
-      if (existing == null) {
-        // For new subscriptions, get from profile or use default
-        customerRouteId = _getCustomerRouteId();
-      } else {
-        // For existing, get from the existing schedule's route
-        final firstSchedule = existing.shiftSchedules.firstOrNull;
-        customerRouteId = firstSchedule?.routeId;
-      }
-
       final schedules = <MilkShiftSchedule>[
         for (final MapEntry(key: shift, value: draft) in _drafts.entries)
           if (draft.enabled)
@@ -543,14 +539,6 @@ class _MilkSubscriptionSetupScreenState
     }
   }
 
-  /// Get the customer's route/area ID from their profile/saved address.
-  String? _getCustomerRouteId() {
-    // Try to get from the signed-in user's profile
-    // This would typically come from the account API
-    // For now, return null which means "all routes" (legacy behavior)
-    return null;
-  }
-
   Future<void> _offerAddToPlan(MilkPlanChanges changes) async {
     final choice = await showAddToPlanDialog(context, changes: changes);
     if (!mounted) return;
@@ -595,11 +583,13 @@ class _MilkSubscriptionSetupScreenState
     }
   }
 
-  Widget _shiftCard(MilkDeliveryShift shift, _ShiftDraft draft,
-      {String? customerRouteId}) {
+  Widget _shiftCard(MilkDeliveryShift shift, _ShiftDraft draft) {
     final title = shiftText(shift);
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final dates = draft.randomDates.toList()..sort();
+
+    // Use cached customer route ID for shift availability
+    final routeId = _customerRouteId;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 18),
@@ -609,9 +599,9 @@ class _MilkSubscriptionSetupScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             FutureBuilder<bool>(
-              future: (customerRouteId != null && customerRouteId.isNotEmpty)
+              future: (routeId != null && routeId.isNotEmpty)
                   ? sudhamrtamMilkSubscriptions.isShiftEnabledForRoute(
-                      shift, customerRouteId)
+                      shift, routeId)
                   : Future.value(true),
               builder: (context, snapshot) {
                 final isShiftEnabledForRoute = snapshot.data ?? true;
@@ -621,7 +611,7 @@ class _MilkSubscriptionSetupScreenState
                   title,
                   weekdays,
                   dates,
-                  customerRouteId,
+                  routeId,
                   isShiftEnabledForRoute,
                 );
               },
@@ -630,6 +620,27 @@ class _MilkSubscriptionSetupScreenState
         ),
       ),
     );
+  }
+
+  /// Loads the customer's route/area ID from their default address.
+  Future<void> _loadCustomerRouteId() async {
+    try {
+      final addresses = await CustomerAddressDatabaseService.instance
+          .getAddressesByCustomerId('local_customer');
+      final defaultAddress = addresses.where((a) => a.isDefault).firstOrNull ??
+          addresses.firstOrNull;
+      if (mounted) {
+        setState(() {
+          _customerRouteId = defaultAddress?.areaId;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _customerRouteId = null;
+        });
+      }
+    }
   }
 
   Widget _buildShiftCardContent(
@@ -851,7 +862,8 @@ class _MilkSubscriptionSetupScreenState
             ),
           ],
         ],
-    }
+      ],
+    );
   }
 
   @override
@@ -963,8 +975,7 @@ class _MilkSubscriptionSetupScreenState
                 ),
               ),
             for (final shift in _shifts)
-              _shiftCard(shift, _drafts[shift]!,
-                  customerRouteId: _getCustomerRouteId()),
+              _shiftCard(shift, _drafts[shift]!),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

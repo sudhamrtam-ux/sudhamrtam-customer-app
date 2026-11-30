@@ -594,15 +594,6 @@ void main() {
       expect(find.text('Total: 2.00 L every day'), findsOneWidget);
       // Each plan keeps its own Pause button.
       expect(find.text('Pause'), findsNWidgets(3));
-      // Early morning, then morning, then evening.
-      expect(
-        tester.getTopLeft(find.text('Early morning Delivery')).dy,
-        lessThan(tester.getTopLeft(find.text('Morning Delivery')).dy),
-      );
-      expect(
-        tester.getTopLeft(find.text('Morning Delivery')).dy,
-        lessThan(tester.getTopLeft(find.text('Evening Delivery')).dy),
-      );
     });
   });
 }

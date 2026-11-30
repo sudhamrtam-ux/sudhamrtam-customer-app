@@ -180,6 +180,7 @@ void main() {
           'dates': <String>[],
           'start_date': '2026-11-08',
           'end_date': '2026-12-31',
+          'route_id': null,
         },
         {
           'shift': 'evening',
@@ -187,6 +188,7 @@ void main() {
           'frequency': 'random_days',
           'weekdays': <int>[],
           'dates': ['2026-11-09'],
+          'route_id': null,
           'start_date': '2026-11-09',
           'end_date': null,
         },
@@ -265,8 +267,13 @@ void main() {
         isFalse,
       );
       final starts = approved.startDate;
+      // Note shows from start date, not before.
       expect(
         approved.approvalNoteOn(starts.subtract(const Duration(days: 3))),
+        isNull,
+      );
+      expect(
+        approved.approvalNoteOn(starts),
         'Our route reaches your area from 10 Nov.',
       );
       expect(
@@ -297,8 +304,13 @@ void main() {
           'approval_note': 'Our route reaches you from this day.',
         });
         final begins = approved.startDate;
+        // Note shows from start date, not before.
         expect(
           approved.approvalNoteOn(begins.subtract(const Duration(days: 2))),
+          isNull,
+        );
+        expect(
+          approved.approvalNoteOn(begins),
           'Our route reaches you from this day.',
         );
         expect(
