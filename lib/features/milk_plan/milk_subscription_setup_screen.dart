@@ -121,8 +121,6 @@ class _MilkSubscriptionSetupScreenState
   /// The product and its settings.
   late final SubscriptionOffer _offer;
 
-  bool get _isMilk => !_offer.isPack;
-
   /// Each shift's draft, in delivery order.
   Map<MilkDeliveryShift, _ShiftDraft> get _drafts => {
     MilkDeliveryShift.earlyMorning: _earlyMorning,
@@ -131,6 +129,8 @@ class _MilkSubscriptionSetupScreenState
   };
 
   bool get _isEditing => widget.existingSubscription != null;
+
+  bool get _isMilk => !_offer.isPack;
 
   /// The shifts to show: the product's, plus any a running plan has.
   List<MilkDeliveryShift> get _shifts => [
@@ -415,6 +415,17 @@ class _MilkSubscriptionSetupScreenState
       final existing = widget.existingSubscription;
       final productId = existing?.productId ?? _offer.productId;
 
+      // Get the customer's route/area ID from their saved address
+      String? customerRouteId;
+      if (existing == null) {
+        // For new subscriptions, get from profile or use default
+        customerRouteId = _getCustomerRouteId();
+      } else {
+        // For existing, get from the existing schedule's route
+        final firstSchedule = existing.shiftSchedules.firstOrNull;
+        customerRouteId = firstSchedule?.routeId;
+      }
+
       final schedules = <MilkShiftSchedule>[
         for (final MapEntry(key: shift, value: draft) in _drafts.entries)
           if (draft.enabled)
@@ -532,6 +543,14 @@ class _MilkSubscriptionSetupScreenState
     }
   }
 
+  /// Get the customer's route/area ID from their profile/saved address.
+  String? _getCustomerRouteId() {
+    // Try to get from the signed-in user's profile
+    // This would typically come from the account API
+    // For now, return null which means "all routes" (legacy behavior)
+    return null;
+  }
+
   Future<void> _offerAddToPlan(MilkPlanChanges changes) async {
     final choice = await showAddToPlanDialog(context, changes: changes);
     if (!mounted) return;
@@ -576,7 +595,8 @@ class _MilkSubscriptionSetupScreenState
     }
   }
 
-  Widget _shiftCard(MilkDeliveryShift shift, _ShiftDraft draft) {
+  Widget _shiftCard(MilkDeliveryShift shift, _ShiftDraft draft,
+      {String? customerRouteId}) {
     final title = shiftText(shift);
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final dates = draft.randomDates.toList()..sort();
@@ -588,188 +608,250 @@ class _MilkSubscriptionSetupScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SwitchListTile(
-              key: Key('shift-${shift.name}'),
-              contentPadding: EdgeInsets.zero,
-              secondary: Icon(shiftIcon(shift), color: _brandGreen),
-              title: Text(
-                '$title Delivery',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                [
-                  if (shift == MilkDeliveryShift.earlyMorning && _isMilk)
-                    'Last evening\'s milk, kept cold overnight.',
-                  draft.enabled ? 'Enabled' : 'Not selected',
-                ].join('\n'),
-              ),
-              value: draft.enabled,
-              activeTrackColor: const Color(0xFFE5F0D7),
-              activeThumbColor: _brandGreen,
-              onChanged: (enabled) => setState(() => draft.enabled = enabled),
+            FutureBuilder<bool>(
+              future: (customerRouteId != null && customerRouteId.isNotEmpty)
+                  ? sudhamrtamMilkSubscriptions.isShiftEnabledForRoute(
+                      shift, customerRouteId)
+                  : Future.value(true),
+              builder: (context, snapshot) {
+                final isShiftEnabledForRoute = snapshot.data ?? true;
+                return _buildShiftCardContent(
+                  shift,
+                  draft,
+                  title,
+                  weekdays,
+                  dates,
+                  customerRouteId,
+                  isShiftEnabledForRoute,
+                );
+              },
             ),
-            if (draft.enabled) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  shiftDeadlineText(shift),
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ),
-              const Divider(),
-              const SizedBox(height: 12),
-              const Text(
-                'Quantity per delivery',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  IconButton.filledTonal(
-                    key: Key('$title-less'),
-                    onPressed: _previousQuantity(draft) != null
-                        ? () => setState(
-                            () => draft.quantityMl = _previousQuantity(draft)!,
-                          )
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      _quantityLabel(draft.quantityMl),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  IconButton.filledTonal(
-                    key: Key('$title-more'),
-                    onPressed: _nextQuantity(draft) != null
-                        ? () => setState(
-                            () => draft.quantityMl = _nextQuantity(draft)!,
-                          )
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'Delivery frequency',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<MilkDeliveryFrequency>(
-                key: ValueKey('$title-${draft.frequency.name}'),
-                initialValue: draft.frequency,
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-                items: [
-                  for (final f in _frequenciesFor(draft))
-                    DropdownMenuItem(
-                      value: f,
-                      child: Text(switch (f) {
-                        MilkDeliveryFrequency.daily => 'Daily Delivery',
-                        MilkDeliveryFrequency.alternateDays => 'Alternate Days',
-                        MilkDeliveryFrequency.selectedDays => 'Selected Days',
-                        MilkDeliveryFrequency.randomDays => 'Random Days',
-                      }),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => draft.frequency = value);
-                  }
-                },
-              ),
-              if (!_offer.comesEveryDay)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    '${_offer.name} comes on $_offerDaysText.',
-                    key: Key('offer-days-${shift.name}'),
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                ),
-              if (draft.frequency == MilkDeliveryFrequency.selectedDays) ...[
-                const SizedBox(height: 18),
-                const Text('Choose weekdays'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(7, (index) {
-                    final day = index + 1;
-                    if (!_offer.weekdays.contains(day) &&
-                        !(draft.originalFrequency ==
-                                MilkDeliveryFrequency.selectedDays &&
-                            draft.weekdays.contains(day))) {
-                      return const SizedBox.shrink();
-                    }
-                    return FilterChip(
-                      key: Key('day-${shift.name}-$day'),
-                      label: Text(weekdays[index]),
-                      selected: draft.weekdays.contains(day),
-                      selectedColor: const Color(0xFFE5F0D7),
-                      onSelected: (selected) => setState(() {
-                        if (selected) {
-                          draft.weekdays.add(day);
-                        } else {
-                          draft.weekdays.remove(day);
-                        }
-                      }),
-                    );
-                  }),
-                ),
-              ],
-              if (draft.frequency != MilkDeliveryFrequency.randomDays)
-                _StartDateRow(
-                  key: Key('$title-start'),
-                  start: draft.startDate,
-                  onChange: () => _pickStart(draft),
-                ),
-              // A running plan that ends (a trial week, or a set end):
-              // the customer keeps it going here.
-              if (_isEditing &&
-                  draft.endDate != null &&
-                  draft.frequency != MilkDeliveryFrequency.randomDays)
-                _EndDateRow(
-                  key: Key('$title-end'),
-                  end: draft.endDate!,
-                  productEnds: _offer.endsOn,
-                  onKeepGoing: () => setState(() => draft.endDate = null),
-                ),
-              if (draft.frequency == MilkDeliveryFrequency.randomDays) ...[
-                const SizedBox(height: 18),
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(draft),
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('Add Delivery Date'),
-                ),
-                const SizedBox(height: 8),
-                if (dates.isEmpty)
-                  const Text(
-                    'No delivery dates selected.',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: dates.map((date) {
-                    return InputChip(
-                      label: Text('${date.day}/${date.month}/${date.year}'),
-                      onDeleted: () =>
-                          setState(() => draft.randomDates.remove(date)),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ],
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildShiftCardContent(
+    MilkDeliveryShift shift,
+    _ShiftDraft draft,
+    String title,
+    List<String> weekdays,
+    List<DateTime> dates,
+    String? customerRouteId,
+    bool isShiftEnabledForRoute,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Show shift enable/disable status based on route availability
+        Row(
+          children: [
+            Icon(shiftIcon(shift), color: _brandGreen, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${shiftText(shift)} Delivery',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            // Show route availability indicator
+            if (customerRouteId != null && customerRouteId.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Icon(
+                isShiftEnabledForRoute
+                    ? Icons.check_circle_outline
+                    : Icons.close,
+                color: isShiftEnabledForRoute ? Colors.green : Colors.grey,
+                size: 16,
+              ),
+            ],
+          ],
+        ),
+        SwitchListTile(
+          key: Key('shift-${shift.name}'),
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(shiftIcon(shift), color: _brandGreen),
+          title: Text(
+            '$title Delivery',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            [
+              if (shift == MilkDeliveryShift.earlyMorning && _isMilk)
+                'Last evening\'s milk, kept cold overnight.',
+              draft.enabled ? 'Enabled' : 'Not selected',
+            ].join('\n'),
+          ),
+          value: draft.enabled,
+          activeTrackColor: const Color(0xFFE5F0D7),
+          activeThumbColor: _brandGreen,
+          // If shift is off for route, show as inactive and don't allow enabling
+          onChanged: isShiftEnabledForRoute
+              ? (enabled) => setState(() => draft.enabled = enabled)
+              : null,
+          inactiveThumbColor: isShiftEnabledForRoute ? Colors.grey : Colors.grey.shade400,
+          inactiveTrackColor: isShiftEnabledForRoute ? Colors.grey.shade300 : Colors.grey.shade200,
+        ),
+        if (draft.enabled) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              shiftDeadlineText(shift),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+          const Divider(),
+          const SizedBox(height: 12),
+          const Text(
+            'Quantity per delivery',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              IconButton.filledTonal(
+                key: Key('$title-less'),
+                onPressed: _previousQuantity(draft) != null
+                    ? () => setState(
+                          () => draft.quantityMl = _previousQuantity(draft)!,
+                        )
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  _quantityLabel(draft.quantityMl),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton.filledTonal(
+                key: Key('$title-more'),
+                onPressed: _nextQuantity(draft) != null
+                    ? () => setState(
+                          () => draft.quantityMl = _nextQuantity(draft)!,
+                        )
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Delivery frequency',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<MilkDeliveryFrequency>(
+            key: ValueKey('$title-${draft.frequency.name}'),
+            initialValue: draft.frequency,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [
+              for (final f in _frequenciesFor(draft))
+                DropdownMenuItem(
+                  value: f,
+                  child: Text(switch (f) {
+                    MilkDeliveryFrequency.daily => 'Daily Delivery',
+                    MilkDeliveryFrequency.alternateDays => 'Alternate Days',
+                    MilkDeliveryFrequency.selectedDays => 'Selected Days',
+                    MilkDeliveryFrequency.randomDays => 'Random Days',
+                  }),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => draft.frequency = value);
+              }
+            },
+          ),
+          if (!_offer.comesEveryDay)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${_offer.name} comes on $_offerDaysText.',
+                key: Key('offer-days-${shift.name}'),
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ),
+          if (draft.frequency == MilkDeliveryFrequency.selectedDays) ...[
+            const SizedBox(height: 18),
+            const Text('Choose weekdays'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: List.generate(7, (index) {
+                final day = index + 1;
+                if (!_offer.weekdays.contains(day) &&
+                    !(draft.originalFrequency ==
+                            MilkDeliveryFrequency.selectedDays &&
+                        draft.weekdays.contains(day))) {
+                  return const SizedBox.shrink();
+                }
+                return FilterChip(
+                  key: Key('day-${shift.name}-$day'),
+                  label: Text(weekdays[index]),
+                  selected: draft.weekdays.contains(day),
+                  selectedColor: const Color(0xFFE5F0D7),
+                  onSelected: (selected) => setState(() {
+                    if (selected) {
+                      draft.weekdays.add(day);
+                    } else {
+                      draft.weekdays.remove(day);
+                    }
+                  }),
+                );
+              }),
+            ),
+          ],
+          if (draft.frequency != MilkDeliveryFrequency.randomDays)
+            _StartDateRow(
+              key: Key('$title-start'),
+              start: draft.startDate,
+              onChange: () => _pickStart(draft),
+            ),
+          // A running plan that ends (a trial week, or a set end):
+          // the customer keeps it going here.
+          if (_isEditing &&
+              draft.endDate != null &&
+              draft.frequency != MilkDeliveryFrequency.randomDays)
+            _EndDateRow(
+              key: Key('$title-end'),
+              end: draft.endDate!,
+              productEnds: _offer.endsOn,
+              onKeepGoing: () => setState(() => draft.endDate = null),
+            ),
+          if (draft.frequency == MilkDeliveryFrequency.randomDays) ...[
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => _pickDate(draft),
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('Add Delivery Date'),
+            ),
+            const SizedBox(height: 8),
+            if (dates.isEmpty)
+              const Text(
+                'No delivery dates selected.',
+                style: TextStyle(color: Colors.black54),
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: dates.map((date) {
+                return InputChip(
+                  label: Text('${date.day}/${date.month}/${date.year}'),
+                  onDeleted: () =>
+                      setState(() => draft.randomDates.remove(date)),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+    }
   }
 
   @override
@@ -880,7 +962,9 @@ class _MilkSubscriptionSetupScreenState
                   onChanged: (on) => setState(() => _trial = on),
                 ),
               ),
-            for (final shift in _shifts) _shiftCard(shift, _drafts[shift]!),
+            for (final shift in _shifts)
+              _shiftCard(shift, _drafts[shift]!,
+                  customerRouteId: _getCustomerRouteId()),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -1042,4 +1126,64 @@ class _EndDateRow extends StatelessWidget {
       ),
     );
   }
+}
+
+enum PauseKind { untilResumed, vacation }
+
+/// Asks how to pause: until the customer resumes, or vacation days
+/// (the plan stays active; no milk on the chosen days).
+Future<PauseKind?> askPauseKind(BuildContext context) {
+  return showModalBottomSheet<PauseKind>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            key: const Key('pauseVacation'),
+            leading: const Icon(Icons.luggage_outlined),
+            title: const Text('Going on vacation'),
+            subtitle: const Text(
+              'Pick the days you are away: one day, several days or a '
+              'date range. Milk comes as usual on the other days.',
+            ),
+            onTap: () => Navigator.pop(context, PauseKind.vacation),
+          ),
+          ListTile(
+            key: const Key('pauseUntilResumed'),
+            leading: const Icon(Icons.pause_circle_outline),
+            title: const Text('Pause until I resume'),
+            subtitle: const Text('Milk stops until you tap Resume.'),
+            onTap: () => Navigator.pop(context, PauseKind.untilResumed),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "8 Nov 2026".
+String planDateText(DateTime date) {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+/// "Started 8 Nov 2026 · Cancelled 10 Nov 2026" for a cancelled plan.
+String planDatesText(MilkSubscription plan) {
+  final start = plan.shiftSchedules.isEmpty
+      ? plan.startDate
+      : plan.shiftSchedules
+            .map((s) => s.startDate)
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+  final cancelled = plan.cancelledAt;
+  return [
+    'Started ${planDateText(start)}',
+    if (cancelled != null)
+      '${plan.isRejected ? 'Not approved' : 'Cancelled'} '
+          '${planDateText(cancelled)}',
+  ].join(' · ');
 }

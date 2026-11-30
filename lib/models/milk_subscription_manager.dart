@@ -6,6 +6,7 @@ import 'milk_subscription.dart';
 import 'subscription_products.dart';
 import '../database/milk_subscription_repository.dart';
 import '../services/milk_plan_api_client.dart';
+import '../services/route_api_client.dart';
 
 /// Plans of the same milk that deliver in the same shift (made
 /// before deliveries were merged automatically).
@@ -78,6 +79,70 @@ class MilkSubscriptionManager extends ChangeNotifier {
     final result = _queue.then((_) => action());
     _queue = result.then((_) {}, onError: (_) {});
     return result;
+  }
+
+  /// Route shift availability cache.
+  /// Key: routeId, Value: RouteShiftAvailability
+  final Map<String, RouteShiftAvailability> _routeAvailabilityCache = {};
+
+  /// API client for fetching route shift availability.
+  RouteApiClient? _routeApiClient;
+
+  /// Sets the route API client (called when signed in).
+  void setRouteApiClient(RouteApiClient? client) {
+    _routeApiClient = client;
+    _routeAvailabilityCache.clear();
+  }
+
+  /// Clears the route availability cache.
+  void clearRouteAvailabilityCache() {
+    _routeAvailabilityCache.clear();
+  }
+
+  /// Checks if a shift is enabled for a customer's route/area.
+  ///
+  /// This checks the route shift availability configuration.
+  /// Returns true if no route is specified (legacy behavior - all shifts available).
+  Future<bool> isShiftEnabledForRoute(MilkDeliveryShift shift, String routeId) async {
+    // Empty routeId means no route restriction - all shifts available (legacy)
+    if (routeId.isEmpty) return true;
+
+    // Check cache first
+    final cached = _routeAvailabilityCache[routeId];
+    if (cached != null) {
+      return cached.isShiftEnabled(shift);
+    }
+
+    // Fetch from server if API client available
+    if (_routeApiClient != null) {
+      try {
+        final availability = await _routeApiClient!.fetchRouteAvailability(routeId);
+        if (availability != null) {
+          _routeAvailabilityCache[routeId] = availability;
+          return availability.isShiftEnabled(shift);
+        }
+      } catch (e) {
+        // On error, fall back to default (all shifts enabled)
+        debugPrint('Failed to fetch route availability for $routeId: $e');
+      }
+    }
+
+    // Default: all shifts enabled (legacy behavior)
+    return true;
+  }
+
+  /// Fetches and caches availability for all routes.
+  Future<void> fetchAllRouteAvailabilities() async {
+    if (_routeApiClient == null) return;
+    try {
+      final availabilities = await _routeApiClient!.fetchAllRouteAvailabilities();
+      for (final availability in availabilities) {
+        _routeAvailabilityCache[availability.routeId] = availability;
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to fetch all route availabilities: $e');
+    }
   }
 
   /// Restores subscriptions that were previously saved in SQLite.

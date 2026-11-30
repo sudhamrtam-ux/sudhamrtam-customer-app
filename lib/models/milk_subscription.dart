@@ -17,7 +17,83 @@ enum MilkDeliveryShift {
       value == 'early_morning' ? earlyMorning : values.byName(value);
 }
 
-// Each shift has its own quantity and delivery schedule.
+/// Route-based shift availability configuration.
+///
+/// Each delivery route/area can have shifts enabled or disabled.
+/// The owner configures which shifts are available for which routes.
+class RouteShiftAvailability {
+  /// The route/area identifier (e.g., area ID, pin code prefix, zone code)
+  final String routeId;
+
+  /// Which shifts are enabled for this route.
+  /// If a shift is not in this list, it is considered "off" for this route.
+  final Set<MilkDeliveryShift> enabledShifts;
+
+  /// Optional route name for display.
+  final String? routeName;
+
+  RouteShiftAvailability({
+    required this.routeId,
+    Set<MilkDeliveryShift>? enabledShifts,
+    this.routeName,
+  }) : enabledShifts = enabledShifts ?? {
+      MilkDeliveryShift.earlyMorning,
+      MilkDeliveryShift.morning,
+      MilkDeliveryShift.evening,
+    };
+
+  /// Whether a specific shift is enabled for this route.
+  bool isShiftEnabled(MilkDeliveryShift shift) =>
+      enabledShifts.contains(shift);
+
+  RouteShiftAvailability copyWith({
+    String? routeId,
+    Set<MilkDeliveryShift>? enabledShifts,
+    String? routeName,
+  }) =>
+      RouteShiftAvailability(
+        routeId: routeId ?? this.routeId,
+        enabledShifts: enabledShifts ?? this.enabledShifts,
+        routeName: routeName ?? this.routeName,
+      );
+
+  /// Creates a RouteShiftAvailability from JSON.
+  factory RouteShiftAvailability.fromJson(Map<String, dynamic> json) {
+    final shiftsList = json['enabled_shifts'] as List?;
+    final enabledShifts = <MilkDeliveryShift>{};
+    if (shiftsList != null) {
+      for (final s in shiftsList) {
+        try {
+          enabledShifts.add(MilkDeliveryShift.fromApi(s as String));
+        } catch (_) {
+          // Ignore invalid shift names
+        }
+      }
+    }
+    // If no shifts parsed, default to all enabled
+    if (enabledShifts.isEmpty) {
+      enabledShifts.addAll({
+        MilkDeliveryShift.earlyMorning,
+        MilkDeliveryShift.morning,
+        MilkDeliveryShift.evening,
+      });
+    }
+    return RouteShiftAvailability(
+      routeId: json['route_id'] as String? ?? json['routeId'] as String? ?? '',
+      enabledShifts: enabledShifts,
+      routeName: json['route_name'] as String? ?? json['routeName'] as String?,
+    );
+  }
+
+  /// Converts this to JSON for the API.
+  Map<String, Object?> toJson() => {
+    'route_id': routeId,
+    'route_name': routeName,
+    'enabled_shifts': [for (final s in enabledShifts) s.apiName],
+  };
+}
+
+/// Each shift has its own quantity and delivery schedule.
 class MilkShiftSchedule {
   final MilkDeliveryShift shift;
 
@@ -36,7 +112,10 @@ class MilkShiftSchedule {
   final DateTime startDate;
   final DateTime? endDate;
 
-  const MilkShiftSchedule({
+  /// The route/area this schedule belongs to.
+  final String? routeId;
+
+  MilkShiftSchedule({
     required this.shift,
     required this.quantityMl,
     required this.frequency,
@@ -44,6 +123,7 @@ class MilkShiftSchedule {
     this.selectedRandomDates = const [],
     required this.startDate,
     this.endDate,
+    this.routeId,
   });
 
   MilkShiftSchedule copyWith({
@@ -54,6 +134,7 @@ class MilkShiftSchedule {
     List<DateTime>? selectedRandomDates,
     DateTime? startDate,
     DateTime? endDate,
+    String? routeId,
     bool clearEndDate = false,
   }) {
     return MilkShiftSchedule(
@@ -64,6 +145,7 @@ class MilkShiftSchedule {
       selectedRandomDates: selectedRandomDates ?? this.selectedRandomDates,
       startDate: startDate ?? this.startDate,
       endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      routeId: routeId ?? this.routeId,
     );
   }
 }
@@ -72,8 +154,9 @@ class MilkSubscription {
   final String id;
   final String productId;
 
-  // NEW: Independent delivery schedules.
+  // NEW: Independent delivery schedules with route awareness.
   // A subscription may contain any of Early morning, Morning, Evening.
+  // Each schedule may have a routeId specifying which route/area it serves.
   final List<MilkShiftSchedule> shiftSchedules;
 
   // LEGACY FIELDS:
@@ -112,7 +195,7 @@ class MilkSubscription {
   /// why milk starts later than asked.
   final String? approvalNote;
 
-  const MilkSubscription({
+  MilkSubscription({
     required this.id,
     required this.productId,
     this.shiftSchedules = const [],
@@ -131,48 +214,7 @@ class MilkSubscription {
     this.approvalNote,
   });
 
-  /// Vacation days from [today] on.
-  List<DateTime> vacationDaysFrom(DateTime today) {
-    final from = DateTime(today.year, today.month, today.day);
-    return [
-      for (final d in vacationDates)
-        if (!d.isBefore(from)) d,
-    ];
-  }
-
-  /// No milk on [day]: one of the vacation days.
-  bool isVacationDay(DateTime day) => vacationDates.any(
-    (d) => d.year == day.year && d.month == day.month && d.day == day.day,
-  );
-
-  /// A new plan Sudhamrtam has not approved yet: no milk comes.
-  bool get isWaitingForApproval =>
-      approval == 'pending' && status != MilkSubscriptionStatus.cancelled;
-
-  /// Sudhamrtam's approval note, shown until a week after milk starts.
-  String? approvalNoteOn(DateTime today) {
-    final note = approvalNote?.trim();
-    if (note == null || note.isEmpty || approval != 'approved') return null;
-    final until = startDate.add(const Duration(days: 7));
-    return DateTime(today.year, today.month, today.day).isAfter(until)
-        ? null
-        : note;
-  }
-
-  /// Sudhamrtam did not approve this plan; see [rejectReason].
-  bool get isRejected => approval == 'rejected';
-
-  /// Paused with a return date that has not come yet.
-  bool isOnVacation(DateTime today) =>
-      status == MilkSubscriptionStatus.paused &&
-      resumeOn != null &&
-      DateTime(
-        resumeOn!.year,
-        resumeOn!.month,
-        resumeOn!.day,
-      ).isAfter(DateTime(today.year, today.month, today.day));
-
-  // Retrieve a schedule for a specific shift.
+  /// Retrieve a schedule for a specific shift.
   MilkShiftSchedule? scheduleFor(MilkDeliveryShift shift) {
     for (final schedule in shiftSchedules) {
       if (schedule.shift == shift) {
@@ -185,6 +227,18 @@ class MilkSubscription {
   bool get hasMorningDelivery => scheduleFor(MilkDeliveryShift.morning) != null;
 
   bool get hasEveningDelivery => scheduleFor(MilkDeliveryShift.evening) != null;
+
+  /// Whether this plan was rejected by the server.
+  bool get isRejected => approval == 'rejected';
+
+  /// Vacation days from [today] on.
+  List<DateTime> vacationDaysFrom(DateTime today) {
+    final from = DateTime(today.year, today.month, today.day);
+    return [
+      for (final d in vacationDates)
+        if (!d.isBefore(from)) d,
+    ];
+  }
 
   // Sum of configured quantities.
   // This is not necessarily the quantity delivered each day,
@@ -209,7 +263,6 @@ class MilkSubscription {
     List<DateTime>? selectedRandomDates,
     DateTime? startDate,
     DateTime? endDate,
-    bool clearEndDate = false,
     MilkSubscriptionStatus? status,
     DateTime? cancelledAt,
     DateTime? resumeOn,
@@ -225,14 +278,11 @@ class MilkSubscription {
       selectedWeekdays: selectedWeekdays ?? this.selectedWeekdays,
       selectedRandomDates: selectedRandomDates ?? this.selectedRandomDates,
       startDate: startDate ?? this.startDate,
-      endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      endDate: clearResumeOn ? null : (endDate ?? this.endDate),
       status: status ?? this.status,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       resumeOn: clearResumeOn ? null : (resumeOn ?? this.resumeOn),
       vacationDates: vacationDates ?? this.vacationDates,
-      approval: approval,
-      rejectReason: rejectReason,
-      approvalNote: approvalNote,
     );
   }
 }
