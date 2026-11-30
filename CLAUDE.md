@@ -42,7 +42,7 @@ The root-level `verify_*.dart` / `verify_*.py` scripts are one-off manual checks
 Global singletons live in `lib/app/sudhamrtam_app.dart`: `sudhamrtamCart` (`CartManager`) and `sudhamrtamMilkSubscriptions`. Both are `ChangeNotifier`s that screens listen to directly. There is no state-management package.
 
 ### Single SQLite database (`lib/database/milk_database_service.dart`)
-Despite the name, `MilkDatabaseService.instance` owns the **one** app database (`sudhamrtam_milk.db`) for all tables: subscriptions, cart, orders, profiles/addresses, pending submissions, checkout reconciliations. Schema is versioned (currently **v21**; the version history is in the class doc comment).
+Despite the name, `MilkDatabaseService.instance` owns the **one** app database (`sudhamrtam_milk.db`) for all tables: subscriptions, cart, orders, profiles/addresses, pending submissions, checkout reconciliations. Schema is versioned (currently **v24**: v22 any subscription product, v23 billing address, v24 plan approval note; the version history is in the class doc comment).
 - New installs: `_createTables`. Upgrades: `_upgradeDatabase` with cumulative `if (oldVersion < N)` blocks that must never drop customer data.
 - A schema change means bumping `databaseVersion`, adding to both create and upgrade paths, and adding tests (see `sqlite_v8_order_recipient_test.dart` for a self-contained example; older v5–v7 tests depend on fixture DBs under `D:\Sudhamrtam\backups\`).
 - `CustomerOrder.toMap()` omits recipient keys when null, because durable pending payloads are compared byte-for-byte. Keep new optional order fields backward-compatible the same way.
@@ -112,3 +112,6 @@ tearDown(() async {
 
 ## Milk Bills calendar in tiles (owner request 2026-11-29)
 - `MilkCalendar`: the calendar is a bordered tile (`calendarTile`); from 760 px wide the month's notes (vacation `calendarVacation`, coming `calendarComing`, totals `calendarTotals` titled "This month so far" / "Month summary") sit beside it, below on phones. Every day is a bordered box; a day with one delivery done and one missed is green with a red dot (legend "One delivery missed"), not red. Bills show two across from 760 px, bordered.
+
+## Route shift availability (2026-11-30)
+- `RouteApiClient` (`lib/services/route_api_client.dart`, `/v1/routes`) reads which delivery shifts each route offers; `MilkSubscriptionManager.isShiftEnabledForRoute` (cached) is used by each shift card on the Milk Plan setup screen, with the route taken from the default address's `areaId`. **Not wired yet:** nothing calls `setRouteApiClient`, so every shift is available (the same as before); on any error it also falls back to all shifts.
