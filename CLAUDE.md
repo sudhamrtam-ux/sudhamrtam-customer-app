@@ -10,7 +10,7 @@ Separate product from Ayyappa Diksha (`../AyyappaDiksha`, `../ayyappa_diksha_bac
 
 ## Working agreement
 
-- The user is on Windows + VS Code, is new to Flutter, and tests on a Motorola moto g85 5G over USB.
+- The user is on Windows + VS Code, is new to Flutter, and tests on an Android tablet over USB (the moto g85 is no longer used, user decision 2026-11-30).
 - Work one step at a time and wait for explicit user confirmation between steps. Inspect before modifying.
 - Make small, targeted changes. Don't refactor unrelated code. Keep the five-tab shell (Home, Shop, Milk Plan, Cart, Account) working.
 - Clearly label UI placeholders vs. real functionality. Never invent real prices, stock, photos, or claim payment/backend integrations exist.
@@ -24,7 +24,7 @@ flutter test                                      # all unit/widget tests (SQLit
 flutter test test/checkout_validator_test.dart    # single file
 flutter test --plain-name "substring of test name" test/some_test.dart   # single test
 flutter test integration_test/order_restart_test.dart -d <device-id>     # on-device integration tests
-flutter devices                                   # find the moto g85 device id
+flutter devices                                   # find the tablet's device id
 flutter run -d <device-id>
 flutter build apk --release --dart-define=API_BASE_URL=https://api.sudhamrtam.in   # build for customers (bump `version:` in pubspec.yaml first)
 ```
