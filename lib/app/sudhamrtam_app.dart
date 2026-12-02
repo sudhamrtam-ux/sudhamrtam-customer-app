@@ -233,6 +233,9 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
         arrival.tap.type == 'support_reply') {
       sudhamrtamMessengerKey.currentState?.showSnackBar(
         SnackBar(
+          // Flutter keeps a bar with a button until it is tapped;
+          // these close by themselves (2026-12-02).
+          persist: false,
           content: Text(
             [arrival.title, arrival.body].whereType<String>().join('\n'),
           ),
@@ -252,6 +255,9 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
     unawaited(sudhamrtamMessages?.refresh());
     sudhamrtamMessengerKey.currentState?.showSnackBar(
       SnackBar(
+        // Flutter keeps a bar with a button until it is tapped;
+        // these close by themselves (2026-12-02).
+        persist: false,
         content: Text('New message: ${arrival.title ?? 'from Sudhamrtam'}'),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(

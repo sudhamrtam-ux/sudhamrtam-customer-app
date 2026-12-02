@@ -276,6 +276,10 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            // Flutter keeps a bar with a button until it is tapped;
+            // these close by themselves (2026-12-02).
+            persist: false,
+            duration: const Duration(seconds: 8),
             content: Text(problem.message),
             behavior: SnackBarBehavior.floating,
             action: problem.fix == null

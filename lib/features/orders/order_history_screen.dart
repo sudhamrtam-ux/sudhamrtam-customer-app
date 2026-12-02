@@ -19,6 +19,7 @@ import '../support/help_support_screen.dart';
 import '../support/support_conversation_screen.dart';
 import 'order_details_screen.dart';
 import 'order_number.dart';
+import 'server_orders.dart';
 import 'order_status_labels.dart';
 import '../../core/widgets/page_app_bar.dart';
 
@@ -126,6 +127,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   /// (no server, offline, or a local test order).
   Map<String, OrderPaymentStatus> _payments = const {};
 
+  /// The account's orders on the server, also those placed elsewhere
+  /// (2026-12-02); shown, not saved.
+  List<CustomerOrder> _serverOrders = const [];
+
   /// Why the latest statuses could not be read; null when they were
   /// (or there is no server).
   String? _paymentsProblem;
@@ -213,10 +218,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final api = widget.api;
     if (api == null) return;
     try {
-      final payments = await api.fetchPaymentStatuses();
+      final json = await api.fetchOrdersJson();
+      final payments = OrderApiClient.paymentStatusesOf(json);
+      final server = [for (final o in json) ?customerOrderFromServer(o)];
       if (mounted) {
         setState(() {
           _payments = payments;
+          _serverOrders = server;
           _paymentsProblem = null;
         });
       }
@@ -1032,7 +1040,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             return _buildErrorState();
           }
 
-          final orders = snapshot.data ?? <CustomerOrder>[];
+          final orders = withServerOrders(
+            snapshot.data ?? <CustomerOrder>[],
+            _serverOrders,
+          );
 
           // EMPTY STATE
 

@@ -306,6 +306,62 @@ void main() {
     expect(find.text('Get help with this order'), findsOneWidget);
   });
 
+  testWidgets('orders placed elsewhere show too, not saved (2026-12-02)', (
+    tester,
+  ) async {
+    // Placed on another phone: the server has it, this phone does not.
+    const elsewhere = 'bbbb0000bbbb0000bbbb0000bbbb0036';
+    final api = OrderApiClient(
+      baseUrl: 'http://api.test',
+      token: () => 'tok',
+      httpClient: MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'orders': [
+              {
+                'id': elsewhere,
+                'order_ref': 'SUD0000036',
+                'status': 'pending',
+                'fulfillment': 'delivery',
+                'payment_method': 'cash_on_delivery',
+                'payment_status': 'due_on_delivery',
+                'recipient_name': 'Asha',
+                'recipient_phone': '+919876543210',
+                'delivery_address': 'Flat 309, Tower 4',
+                'billing_same_as_delivery': true,
+                'notes': null,
+                'delivery_date': '2026-11-27',
+                'client_created_at': '2026-11-26T08:00:00.000Z',
+                'received_at': '2026-11-26T08:00:01.000Z',
+                'address_id': 'home_1',
+                'items': [
+                  {
+                    'product_id': 'raw_honey',
+                    'product_name': 'Honey (Multi Flower)',
+                    'unit_label': '1 kg',
+                    'quantity': 1,
+                    'unit_price_paise': 55000,
+                  },
+                ],
+                'can_cancel': true,
+                'can_pay_online': false,
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    await open(tester, api: api, until: find.text('Honey (Multi Flower)'));
+    expect(find.text('Order SUD0000036'), findsOneWidget);
+    expect(find.byKey(const Key('cancel-order-$elsewhere')), findsOneWidget);
+    // Shown only: the phone's orders table does not get it.
+    final saved = await tester.runAsync(
+      () => OrderDatabaseService.instance.getOrderById(elsewhere),
+    );
+    expect(saved, isNull);
+  });
+
   // Last: it changes the saved statuses.
   testWidgets('Cancel order: unpaid orders the server allows (2026-11-25)', (
     tester,

@@ -207,6 +207,9 @@ class _HomeScreenState extends State<HomeScreen> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
+        // Flutter keeps a bar with a button until it is tapped;
+        // these close by themselves (2026-12-02).
+        persist: false,
         content: Text(
           added
               ? '${product.name} added to cart'

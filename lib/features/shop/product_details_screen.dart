@@ -120,6 +120,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // Flutter keeps a bar with a button until it is tapped;
+          // these close by themselves (2026-12-02).
+          persist: false,
           content: Text(message),
           duration: const Duration(seconds: 4),
           action: addedQuantity > 0

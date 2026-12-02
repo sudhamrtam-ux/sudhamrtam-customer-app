@@ -370,14 +370,25 @@ class OrderApiClient {
 
   /// The payment status of the customer's recent orders on the
   /// server (one request), by order ID.
-  Future<Map<String, OrderPaymentStatus>> fetchPaymentStatuses() async {
+  Future<Map<String, OrderPaymentStatus>> fetchPaymentStatuses() async =>
+      paymentStatusesOf(await fetchOrdersJson());
+
+  /// The customer's recent orders as the server sends them (`GET
+  /// /v1/orders`, newest first), also those placed on another phone,
+  /// the website or by staff.
+  Future<List<Map<String, dynamic>>> fetchOrdersJson() async {
     final response = await _send('GET', 'v1/orders');
     final orders = _paymentJson(response)['orders'] as List? ?? const [];
-    return {
-      for (final order in orders.cast<Map<String, dynamic>>())
-        order['id'] as String: OrderPaymentStatus.fromOrderJson(order),
-    };
+    return orders.cast<Map<String, dynamic>>();
   }
+
+  /// [fetchPaymentStatuses] from orders already fetched.
+  static Map<String, OrderPaymentStatus> paymentStatusesOf(
+    List<Map<String, dynamic>> orders,
+  ) => {
+    for (final order in orders)
+      order['id'] as String: OrderPaymentStatus.fromOrderJson(order),
+  };
 
   static Map<String, dynamic> _paymentJson(http.Response response) {
     Map<String, dynamic>? json;

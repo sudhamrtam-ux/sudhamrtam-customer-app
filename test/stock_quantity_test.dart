@@ -96,6 +96,8 @@ void main() {
       find.text('Honey (Multi Flower) added to cart (Quantity: 5)'),
       findsOneWidget,
     );
+    // It closes by itself, despite its VIEW CART button (2026-12-02).
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
     // All 5 in the cart: nothing more to add, and it says so.
     await tester.tap(find.byKey(const Key('add-to-cart')));
