@@ -9,6 +9,7 @@ import '../../services/milk_plan_api_client.dart';
 import '../../models/milk_plan_merge.dart';
 import '../../models/subscription_products.dart';
 import 'milk_plan_merge_dialog.dart';
+import 'early_morning_note.dart';
 import 'offered_shifts.dart';
 import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../../core/widgets/page_app_bar.dart';
@@ -94,6 +95,10 @@ class MilkSubscriptionSetupScreen extends StatefulWidget {
   /// lists ([offeredMilkShifts]), or none to check without a server.
   final OfferedShiftsLookup? offeredShifts;
 
+  /// When Early morning is switched on: how to leave the milk (owner
+  /// request 2026-12-02), saved as the milk address's delivery note.
+  final EarlyMorningNoteAsk earlyMorningNote;
+
   const MilkSubscriptionSetupScreen({
     super.key,
     this.productId,
@@ -101,6 +106,7 @@ class MilkSubscriptionSetupScreen extends StatefulWidget {
     this.existingSubscription,
     this.checkAddress = checkMilkAddressLocation,
     this.offeredShifts,
+    this.earlyMorningNote = askEarlyMorningNote,
   });
 
   @override
@@ -658,7 +664,12 @@ class _MilkSubscriptionSetupScreenState
               value: draft.enabled,
               activeTrackColor: const Color(0xFFE5F0D7),
               activeThumbColor: _brandGreen,
-              onChanged: (enabled) => setState(() => draft.enabled = enabled),
+              onChanged: (enabled) {
+                setState(() => draft.enabled = enabled);
+                if (enabled && shift == MilkDeliveryShift.earlyMorning) {
+                  widget.earlyMorningNote(context);
+                }
+              },
             ),
             if (draft.enabled) ...[
               Padding(

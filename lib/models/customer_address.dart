@@ -126,6 +126,8 @@ class CustomerAddress {
     bool? isDefault,
     bool? isBilling,
     DateTime? updatedAt,
+    String? deliveryNote,
+    bool clearDeliveryNote = false,
   }) {
     // Society, block, flat and house are set in the address form,
     // which builds a whole new address.
@@ -156,7 +158,9 @@ class CustomerAddress {
       block: block,
       flat: flat,
       isHouse: isHouse,
-      deliveryNote: deliveryNote,
+      deliveryNote: clearDeliveryNote
+          ? null
+          : (deliveryNote ?? this.deliveryNote),
     );
   }
 
