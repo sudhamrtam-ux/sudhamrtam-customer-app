@@ -46,79 +46,153 @@ class ComboPriceTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soft = ink.withValues(alpha: 0.78);
-    final rule = BorderSide(color: ink.withValues(alpha: 0.35));
+    // White words on a coloured tile, dark words on a plain sheet.
+    final onDark = ink.computeLuminance() > 0.5;
+    final soft = ink.withValues(alpha: 0.72);
+    final rule = ink.withValues(alpha: onDark ? 0.22 : 0.12);
+    final accent = onDark ? const Color(0xFFFFD66B) : const Color(0xFF2E7D32);
+    const digits = [FontFeature.tabularFigures()];
+
     Widget cell(
       String text, {
       bool right = false,
-      bool bold = false,
       bool head = false,
       Key? key,
     }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
       child: Text(
         text,
         key: key,
         textAlign: right ? TextAlign.right : TextAlign.left,
         style: TextStyle(
           color: head ? soft : ink,
-          fontSize: head ? 11.5 : 13,
-          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-          height: 1.3,
+          fontSize: head ? 10.5 : 13,
+          fontWeight: head ? FontWeight.w700 : FontWeight.w500,
+          letterSpacing: head ? 0.6 : 0,
+          height: 1.25,
+          fontFeatures: digits,
         ),
       ),
     );
-    TableRow sum(
-      String label,
-      String amount, {
-      bool bold = false,
-      bool lineAbove = false,
-      Key? key,
-    }) => TableRow(
-      decoration: lineAbove ? BoxDecoration(border: Border(top: rule)) : null,
-      children: [
-        cell(label, bold: bold),
-        const SizedBox(),
-        const SizedBox(),
-        cell(amount, right: true, bold: bold, key: key),
-      ],
-    );
-    return Table(
-      key: const Key('combo-price-table'),
-      defaultColumnWidth: const IntrinsicColumnWidth(),
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(
-          decoration: BoxDecoration(border: Border(bottom: rule)),
-          children: [
-            cell('Product', head: true),
-            cell('Qty', right: true, head: true),
-            cell('Price', right: true, head: true),
-            cell('Amount', right: true, head: true),
-          ],
-        ),
-        for (final l in lines)
-          TableRow(
+
+    Widget sum(String label, String amount, {Color? colour, Key? key}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+          child: Row(
             children: [
-              cell(l.name),
-              cell('${l.quantity}', right: true),
-              cell(_rupees(l.unitPricePaise), right: true),
-              cell(_rupees(l.unitPricePaise * l.quantity), right: true),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(color: colour ?? soft, fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                amount,
+                key: key,
+                style: TextStyle(
+                  color: colour ?? ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: digits,
+                ),
+              ),
             ],
           ),
-        sum('Total', _rupees(fullPaise), lineAbove: true),
-        sum(
-          'Offer discount ($discountLabel)',
-          '− ${_rupees(savingsPaise)}',
-          key: const Key('combo-price-discount'),
+        );
+
+    return Container(
+      key: const Key('combo-price-table'),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+      decoration: BoxDecoration(
+        color: onDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : const Color(0xFFF4F8EE),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: rule),
+      ),
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Table(
+              defaultColumnWidth: const IntrinsicColumnWidth(),
+              columnWidths: const {0: IntrinsicColumnWidth(flex: 1)},
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              children: [
+                TableRow(
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: rule)),
+                  ),
+                  children: [
+                    cell('PRODUCT', head: true),
+                    cell('QTY', right: true, head: true),
+                    cell('PRICE', right: true, head: true),
+                    cell('AMOUNT', right: true, head: true),
+                  ],
+                ),
+                for (final l in lines)
+                  TableRow(
+                    children: [
+                      cell(l.name),
+                      cell('${l.quantity}', right: true),
+                      cell(_rupees(l.unitPricePaise), right: true),
+                      cell(_rupees(l.unitPricePaise * l.quantity), right: true),
+                    ],
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Divider(height: 1, thickness: 1, color: rule),
+            ),
+            sum('Total', _rupees(fullPaise)),
+            sum(
+              'Offer discount ($discountLabel)',
+              '− ${_rupees(savingsPaise)}',
+              colour: accent,
+              key: const Key('combo-price-discount'),
+            ),
+            const SizedBox(height: 6),
+            // What is charged, like a bill's last line.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: onDark
+                    ? Colors.white.withValues(alpha: 0.16)
+                    : const Color(0xFFE3F1D3),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'You pay',
+                      style: TextStyle(
+                        color: onDark ? ink : const Color(0xFF2F5D12),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    _rupees(pricePaise),
+                    key: const Key('combo-price-pay'),
+                    style: TextStyle(
+                      color: onDark ? ink : const Color(0xFF2F5D12),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: digits,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        sum(
-          'You pay',
-          _rupees(pricePaise),
-          bold: true,
-          key: const Key('combo-price-pay'),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -132,27 +206,31 @@ Future<void> showComboPriceDetails(
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
+  // Taller than half the screen when the combo has many products.
+  isScrollControlled: true,
   builder: (context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        key: const Key('combo-price-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'How the offer price is worked out',
-            style: TextStyle(color: Colors.black54),
-          ),
-          const SizedBox(height: 12),
-          table(Colors.black87),
-        ],
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          key: const Key('combo-price-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'How the offer price is worked out',
+              style: TextStyle(color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: table(Colors.black87)),
+          ],
+        ),
       ),
     ),
   ),
