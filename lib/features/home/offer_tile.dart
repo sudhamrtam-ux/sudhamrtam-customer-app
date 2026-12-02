@@ -555,6 +555,8 @@ class ComboTile extends StatelessWidget {
     required this.items,
     this.badge,
     this.chips = const [],
+    this.details,
+    this.onDetails,
     this.saving,
     this.picture,
     this.price,
@@ -594,6 +596,12 @@ class ComboTile extends StatelessWidget {
 
   /// e.g. "2 × Curd 500 g".
   final List<String> chips;
+
+  /// The price table (2026-12-02) in the tile's text colour. A wide tile
+  /// shows it in place of [chips]; a tall one (phones) has no room, so
+  /// it offers "Price details", which calls [onDetails].
+  final Widget Function(Color ink)? details;
+  final VoidCallback? onDetails;
 
   /// e.g. "You save ₹19.50".
   final String? saving;
@@ -683,7 +691,7 @@ class ComboTile extends StatelessWidget {
             : _GiftPanel(items: items, tag: tag),
       ),
     );
-    final bottom = Row(
+    Widget bottomFor({required bool showLink}) => Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
@@ -750,6 +758,21 @@ class ComboTile extends StatelessWidget {
                     Text(
                       footnote!,
                       style: TextStyle(color: soft, fontSize: 11.5),
+                    ),
+                  if (showLink)
+                    InkWell(
+                      key: const Key('combo-price-details'),
+                      onTap: onDetails,
+                      child: Text(
+                        'Price details',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                          decorationColor: ink,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -822,14 +845,28 @@ class ComboTile extends StatelessWidget {
                               headlineText,
                               const SizedBox(height: 4),
                               titleText(2),
-                              if (chipRow != null) ...[
+                              if (details != null) ...[
+                                const SizedBox(height: 10),
+                                // The price table, smaller when needed.
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.topLeft,
+                                      child: details!(ink),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              ] else if (chipRow != null) ...[
                                 const SizedBox(height: 10),
                                 // All the products, smaller when needed.
                                 Expanded(child: chipRow),
                                 const SizedBox(height: 8),
                               ] else
                                 const Spacer(),
-                              bottom,
+                              bottomFor(showLink: false),
                             ],
                           ),
                         ),
@@ -853,7 +890,7 @@ class ComboTile extends StatelessWidget {
                       const SizedBox(height: 10),
                       Expanded(child: Center(child: picturePanel)),
                       const SizedBox(height: 10),
-                      bottom,
+                      bottomFor(showLink: details != null && onDetails != null),
                     ],
                   );
                 },

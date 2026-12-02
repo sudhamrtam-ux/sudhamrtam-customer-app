@@ -5,6 +5,7 @@ import '../../models/combo_offer.dart';
 import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../shop/product_image.dart' show productImageProvider;
 import '../shop/quantity_bill.dart' show billRupees;
+import 'combo_price_table.dart';
 import 'offer_tile.dart';
 
 const _months = [
@@ -110,6 +111,21 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
   }
 
   Widget _comboTile(ComboOffer combo) {
+    Widget table(Color ink) => ComboPriceTable(
+      lines: [
+        for (final i in combo.items)
+          ComboPriceLine(
+            name: '${i.name} ${i.unit}',
+            quantity: i.quantity,
+            unitPricePaise: i.unitPricePaise,
+          ),
+      ],
+      fullPaise: combo.fullPaise,
+      savingsPaise: combo.savingsPaise,
+      pricePaise: combo.pricePaise,
+      discountLabel: offHeadline(combo.discountBp),
+      ink: ink,
+    );
     final inCart = widget.cart.quantityFor(combo.productId);
     final colour = tileColourFor(combo.occasion, combo.tileColour);
     final ends = combo.endsOn;
@@ -130,6 +146,9 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
       chips: [
         for (final i in combo.items) '${i.quantity} × ${i.name} ${i.unit}',
       ],
+      details: table,
+      onDetails: () =>
+          showComboPriceDetails(context, title: combo.title, table: table),
       saving: combo.savingsPaise > 0
           ? 'You save ${billRupees(combo.savingsPaise / 100)}'
           : null,
