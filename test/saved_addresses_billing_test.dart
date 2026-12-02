@@ -65,14 +65,19 @@ void main() {
       if (a.isBilling) a.id,
   ];
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 10; i++) {
+  /// Lets the database (real clock) and the screen (test clock) catch
+  /// up until [done], for up to about 10 s: a fixed wait was too short
+  /// under the full test run's load.
+  Future<void> settle(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 1000 && !done(); i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
     }
   }
+
+  bool shown(String key) => find.byKey(Key(key)).evaluate().isNotEmpty;
 
   testWidgets('Use for bills: one address at a time, and back', (tester) async {
     tester.view.physicalSize = const Size(800, 2000);
@@ -82,20 +87,31 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: SavedAddressesScreen(account: account)),
     );
-    await settle(tester);
+    await settle(tester, () => shown('billing-toggle-office'));
     expect(find.byKey(const Key('billing-chip')), findsNothing);
 
     await tester.tap(find.byKey(const Key('billing-toggle-office')));
-    await settle(tester);
+    await settle(tester, () => shown('billing-chip'));
     expect(await tester.runAsync(billing), ['office']);
     expect(find.byKey(const Key('billing-chip')), findsOneWidget);
 
+    // Home's chip replaces Office's: wait for the screen to show it.
+    Finder chipIn(String id) => find.descendant(
+      of: find.ancestor(
+        of: find.byKey(Key('billing-toggle-$id')),
+        matching: find.byType(Card),
+      ),
+      matching: find.byKey(const Key('billing-chip')),
+    );
     await tester.tap(find.byKey(const Key('billing-toggle-home')));
-    await settle(tester);
+    await settle(tester, () => chipIn('home').evaluate().isNotEmpty);
     expect(await tester.runAsync(billing), ['home']);
 
     await tester.tap(find.byKey(const Key('billing-toggle-home')));
-    await settle(tester);
+    await settle(
+      tester,
+      () => find.text('Use for bills').evaluate().length == 2,
+    );
     expect(await tester.runAsync(billing), isEmpty);
     expect(find.text('Use for bills'), findsNWidgets(2));
   });

@@ -10,6 +10,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sudhamrtam_customer_app/app/sudhamrtam_app.dart';
 import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_database_service.dart';
+import 'package:sudhamrtam_customer_app/database/order_ref_service.dart';
 import 'package:sudhamrtam_customer_app/features/orders/order_history_screen.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
 import 'package:sudhamrtam_customer_app/models/order_item.dart';
@@ -374,6 +375,20 @@ void main() {
     expect(find.text('Cancelled'), findsOneWidget);
     expect(find.byKey(const Key('cancel-order-$one')), findsNothing);
     expect(find.byKey(const Key('pay-online-$one')), findsNothing);
+
+    // The screen goes on saving the status and the order number on the
+    // phone. Wait for that, or under the full run's load a database
+    // timer is still pending when the test ends.
+    Future<bool> savedOnPhone() async =>
+        (await OrderDatabaseService.instance.getOrderById(one))?.status ==
+            OrderStatus.cancelled &&
+        await OrderRefService.instance.refFor(one) == 'SUD0000001';
+    for (var i = 0; i < 500; i++) {
+      if (await tester.runAsync(savedOnPhone) ?? false) break;
+      await settle(tester);
+    }
+    expect(await tester.runAsync(savedOnPhone), isTrue);
+    await settle(tester);
   });
 
   testWidgets("the server's Cancelled and Not delivered are shown and kept", (
