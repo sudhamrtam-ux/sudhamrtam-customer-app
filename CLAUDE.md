@@ -28,11 +28,12 @@ flutter test --plain-name "substring of test name" test/some_test.dart   # singl
 flutter test integration_test/order_restart_test.dart -d <device-id>     # on-device integration tests
 flutter devices                                   # find the tablet's device id
 flutter run -d <device-id>
-flutter build apk --release --dart-define=API_BASE_URL=https://api.sudhamrtam.in   # build for customers (bump `version:` in pubspec.yaml first)
+flutter pub get; flutter build apk --release --dart-define=API_BASE_URL=https://api.sudhamrtam.in   # build for customers (bump `version:` in pubspec.yaml first)
 python tool/build_web.py --zip                    # the sudhamrtam.in website: D:\Sudhamrtam\website_upload.zip
 ```
 
 - Release builds are signed through `android/key.properties` (key in `D:\Sudhamrtam\signing`). Without that file they fall back to the debug key and cannot update installed apps. The address-map Google Maps key is read from `android/maps-key.txt`; without it the map is blank. `android/app/google-services.json` (Firebase) is also needed. All three are git-ignored and must be on the build machine.
+- Run `flutter pub get` before `flutter build apk` after any `pubspec.yaml` change (e.g. the version bump). Otherwise the build refreshes packages itself, writes `GeneratedPluginRegistrant.java` with the test-only `integration_test` plugin, and fails with "package dev.flutter.plugins.integration_test does not exist"; a second build then works (Flutter 3.47.9, found 2 Dec 2026).
 - Kotlin "this and base files have different roots": the user env var `PUB_CACHE=D:\PubCache` keeps packages on the project's drive; an older terminal lacks it (`$env:PUB_CACHE='D:\PubCache'` or open a new one).
 - Widget tests that use the phone database must wait for a result, not a fixed time: loop `runAsync` + `pump` until what you expect shows (or is saved), with a cap of several seconds, and let background saves finish before the test ends (else "A Timer is still pending"). Fixed waits made `order_list_view_test.dart` and `saved_addresses_billing_test.dart` fail under the full run's load (fixed 2 Dec 2026). `milk_plan_early_morning_test.dart` "early morning: closes at 9 PM…" failed once (30 Nov) but not in 4 later full runs; if it fails again, rerun it alone and read its error before changing it.
 
