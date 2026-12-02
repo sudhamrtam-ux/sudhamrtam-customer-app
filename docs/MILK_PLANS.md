@@ -1,0 +1,33 @@
+# Milk plans, milk bills and the app tour
+
+Moved word for word from CLAUDE.md on 2 Dec 2026 to keep CLAUDE.md short. Keep this file up to date when the code changes.
+
+## Milk plan shifts
+
+`MilkDeliveryShift` is `earlyMorning`, `morning`, `evening` (delivery order). The phone stores the enum name; the server uses `early_morning` (`apiName` / `fromApi`). Quantities per delivery follow `lib/models/milk_quantity.dart` (1 L, 500 ml and 750 ml packets: 0.5–10 L, never x.25 L; the server and the v17 schedules CHECK enforce the same). Early morning is last evening's milk kept cold overnight; its changes close at 9 PM the evening before (morning 6 AM, evening 6 PM; the server enforces them by fixing each list at its deadline). Shop orders stay on the morning run. v12 rebuilt `milk_shift_schedules` to allow the new shift (SQLite cannot alter a CHECK).
+
+## Approval, vacation, Reg No and addresses
+
+- Vacation (v18): "Pause → Going on vacation" opens `VacationDaysScreen` (tap any days, or add a date range); `MilkSubscription.vacationDates` holds them, the plan stays active and the server skips those days. The older paused-with-`resumeOn` vacation is still shown but no longer created.
+- Reg No: the server gives each customer `SM-1001`, … once with their first plan approval; the Account tab shows it (`AccountSyncService.refreshRegNo`, kept in `app_settings` key `account_reg_no`, cleared on sign-out). The same number is on every bill.
+- New milk plans wait for Sudhamrtam's approval (`MilkSubscription.approval`, v15): `isWaitingForApproval` shows "Waiting for approval" and no milk is delivered; rejected plans are cancelled with `rejectReason`. `MilkPlanSyncService.refresh` re-reads plans when the app resumes, Home or Milk Plan is opened (at most every 15 s) and on pull-down, so approvals show without a restart. **Not approved** (owner decision 2026-11-28): `NotApprovedCard` (`lib/features/milk_plan/not_approved_card.dart`) on Home and at the top of Subscriptions shows each rejected plan of the last 30 days (`notApproved_<id>`: milk, shifts, "Answered on", "Reason: …") with Change and ask again (`notApprovedRetry_<id>`, `openMilkPlanSetup`), Contact us (`notApprovedContact_<id>`, Help & Support) and OK (`notApprovedOk_<id>`, app setting `plan_not_approved_seen_<id>`); it opens the database only when there is a rejected plan. The server's "Subscription approved / not approved" notification (data type `plan`) refreshes the plans and, tapped, opens Subscriptions. Test: `test/not_approved_card_test.dart`.
+- Addresses carry society (`societyId`/`societyName` from Sudhamrtam's list per area, or typed `societyOther`), `block`, `flat` and `isHouse` (v16). The form requires flat, and society + block unless an independent house; `AddressDetailsCard` on Home asks once (dismissal in `app_settings`) when a saved address lacks them. Deliveries are sorted by them on the server. A society Sudhamrtam gave an address (`SocietyChoice.hasAddress`, from `/v1/areas/{id}/societies`) fills in street, city, state and PIN: the form then asks only flat, block and the optional `deliveryNote` (v19), which partners see on the stop.
+
+## Milk bills
+
+`lib/features/milk_bills/` shows monthly milk bills from the server (`MilkBillApiClient`, global `sudhamrtamMilkBills`; null without a server). They are not stored on the phone. `MilkBillsReminder` at the top of the Milk Plan tab shows unpaid bills and the due date; the Account tab links to the list. Online payment uses the same `PaymentLauncher` as orders, and only the server's check says a bill is paid. Staff record cash payments in the staff app (`../sudhamrtam_staff_app`).
+
+## Milk Bills calendar in tiles (owner request 2026-11-29)
+
+- `MilkCalendar`: the calendar is a bordered tile (`calendarTile`); from 760 px wide the month's notes (vacation `calendarVacation`, coming `calendarComing`, totals `calendarTotals` titled "This month so far" / "Month summary") sit beside it, below on phones. Every day is a bordered box; a day with one delivery done and one missed is green with a red dot (legend "One delivery missed"), not red. Bills show two across from 760 px, bordered.
+
+## Shift switches (owner decisions 2026-11-30)
+
+- Plan and the backend/staff app contract: `docs/SHIFT_SWITCHES.md`. The owner makes each society its own delivery area, so an area's switches apply to everyone there and a listed society can only switch more off (area ∩ society; a house ignores its society). The server sends `shifts` (e.g. `["morning"]`; missing = all) on `/v1/areas` and `/v1/areas/{id}/societies` (`parseOfferedShifts`, `DeliveryArea.shifts`, `SocietyChoice.shifts`) and refuses new customer plans for a switched-off shift with 422 `SHIFT_NOT_OFFERED` (its message is shown as is); staff may still add one.
+- `offeredMilkShifts` / `shiftsOfferedAt` (`lib/features/milk_plan/offered_shifts.dart`) on the milk address (`milkAddress`); null (all shifts) without a server, offline, an unknown area or after 8 s. `MilkSubscriptionSetupScreen(offeredShifts:)` hides switched-off shifts but keeps a shift the edited plan has; a stopped one cannot come back. With a server, Save waits for the check (`setup-checking-shifts`); without one nothing is checked. Tests: `test/shift_switches_test.dart`.
+- Yesterday's `/v1/routes` route-availability code was reverted (8022477): the server never had it.
+- Flaky in the full `flutter test` run only (pass alone, rotate between runs): `order_list_view_test.dart` "Cancel order…", `saved_addresses_billing_test.dart` "Use for bills…", `milk_plan_early_morning_test.dart` "early morning: closes at 9 PM…".
+
+## First-login app tour
+
+- **First-login tour** (owner request and decisions 2026-11-28; `lib/features/tour/app_tour.dart`): on the phone layout only (not the wide website), once per phone after sign-in (existing customers once after updating), `CustomerShell` lays `AppTourOverlay` over the page (`app-tour`): a welcome card ("Show me"), then Shop, Subscriptions, Cart, the Messages bell (passed over when hidden, e.g. without a server) and Account, each lit up with a short text, "n of N", Skip (`tour-skip`) and Next / Done (`tour-next`). Tab rects come from the `NavigationBar` (`_barKey`, five equal slots), the bell from `_bellKey`. Not over another page (signed in during checkout): it starts on the next tab tap. Seen = app setting `app_tour_seen` (set on Done or Skip); Account → "Show the app tour" (`accountShowTour`, phone only) bumps `appTourRequests`. `CustomerShell(signedIn:, tourSeen:, markTourSeen:)` for tests; tests are in `test/site_layout_test.dart` (group "first-login tour", one file starts the whole shell: a second such file made other database tests fail in the full run).
