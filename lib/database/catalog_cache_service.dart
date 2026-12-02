@@ -19,6 +19,9 @@ class CatalogProductData {
   /// or null: the app's built-in photo.
   final String? photoUrl;
 
+  /// How many are left (the server's `stock_left`); null: not counted.
+  final int? stockLeft;
+
   const CatalogProductData({
     required this.id,
     required this.name,
@@ -28,6 +31,7 @@ class CatalogProductData {
     required this.pricePaise,
     required this.isAvailable,
     this.photoUrl,
+    this.stockLeft,
   });
 
   factory CatalogProductData.fromJson(Map<String, Object?> json) {
@@ -46,6 +50,7 @@ class CatalogProductData {
       pricePaise: pricePaise,
       isAvailable: (json['is_available'] as bool?) ?? true,
       photoUrl: json['photo_url'] as String?,
+      stockLeft: (json['stock_left'] as num?)?.toInt(),
     );
   }
 
@@ -58,6 +63,7 @@ class CatalogProductData {
     'price_paise': pricePaise,
     'is_available': isAvailable,
     'photo_url': ?photoUrl,
+    'stock_left': ?stockLeft,
   };
 
   Product toProduct() {
@@ -72,6 +78,9 @@ class CatalogProductData {
       unit: unitLabel,
       icon: productIconFor(id, category),
       isAvailable: isAvailable,
+      stockLeft: stockLeft,
+      // Not more in the cart than is left (the server checks too).
+      maxQuantity: stockLeft != null && stockLeft! > 0 ? stockLeft : null,
     );
   }
 }

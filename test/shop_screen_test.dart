@@ -17,6 +17,7 @@ Map<String, Object?> product(
   String name,
   int paise, {
   bool available = true,
+  int? stockLeft,
 }) => {
   'id': id,
   'name': name,
@@ -26,6 +27,7 @@ Map<String, Object?> product(
   'image_path': null,
   'price_paise': paise,
   'is_available': available,
+  'stock_left': ?stockLeft,
 };
 
 MockClient fakeServer() {
@@ -33,8 +35,15 @@ MockClient fakeServer() {
     (_) async => http.Response(
       jsonEncode({
         'products': [
-          product('paneer', 'Paneer', 80000),
-          product('cow_ghee', 'Cow Ghee', 80000, available: false),
+          product('paneer', 'Paneer', 80000, stockLeft: 3),
+          // Stock left 0: the server sends it as not available.
+          product(
+            'cow_ghee',
+            'Cow Ghee',
+            80000,
+            available: false,
+            stockLeft: 0,
+          ),
         ],
       }),
       200,
@@ -111,7 +120,13 @@ void main() {
 
     expect(find.text('Paneer'), findsOneWidget);
     expect(find.text('₹800 / 1 kg'), findsOneWidget);
-    expect(find.text('Not available'), findsOneWidget);
+    // Stock left (owner request 2026-12-02).
+    expect(find.text('Out of stock'), findsOneWidget);
+    expect(find.text('Only 3 left'), findsOneWidget);
+    expect(find.byKey(const Key('stock-left-cow_ghee')), findsNothing);
+    // Not more in the cart than is left.
+    expect(catalog.productById('paneer')!.maxQuantity, 3);
+    expect(catalog.productById('paneer')!.stockLeft, 3);
     expect(find.textContaining('Delivering to'), findsNothing);
     expect(find.textContaining('delivery area'), findsNothing);
   });

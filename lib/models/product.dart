@@ -18,6 +18,11 @@ class Product {
   /// order); null: the cart's own limit.
   final int? maxQuantity;
 
+  /// How many are left, as the owner typed it (owner request
+  /// 2026-12-02); null: not counted. At 0 the server sends the product
+  /// as not available.
+  final int? stockLeft;
+
   const Product({
     required this.id,
     required this.name,
@@ -28,6 +33,7 @@ class Product {
     required this.icon,
     this.isAvailable = true,
     this.maxQuantity,
+    this.stockLeft,
   });
 
   /// Placeholder for a saved cart item whose product is
@@ -58,6 +64,7 @@ class Product {
       icon: icon,
       isAvailable: isAvailable ?? this.isAvailable,
       maxQuantity: maxQuantity,
+      stockLeft: stockLeft,
     );
   }
 }

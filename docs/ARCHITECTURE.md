@@ -19,3 +19,7 @@ Despite the name, `MilkDatabaseService.instance` owns the **one** app database (
 ## UI
 
 Feature folders live under `lib/features/` (home, shop, milk_plan, cart, checkout, orders, account, shell, plus server-only messages, milk_bills, payment, feedback, support). Each server feature has a client in `lib/services/` that is null/unused without `API_BASE_URL`. `CustomerShell` switches tab bodies by `_selectedIndex`. Products come from `CatalogRepository` (`lib/models/catalog_repository.dart`): the cached `/v1/catalog` response, with the static `ProductCatalog` as offline fallback. Every customer gets the same price in every area (owner decision; there is no area picker). Product IDs are persisted in cart and order rows, so they must stay stable. Theme: `lib/core/theme/app_theme.dart` (Material 3, seeded from `#82B440`).
+
+## Stock left (owner request 2026-12-02)
+
+The owner types how many are left in the staff app (backend migration 0076). `/v1/catalog` sends `stock_left` (`CatalogProductData.stockLeft` → `Product.stockLeft`, null = not counted) and `is_available` false at 0. The shop card shows "Only N left" (`stock-left-<id>`) and "Out of stock" (unavailable products stay visible, faded); the product page shows `details-stock-left` / `details-out-of-stock`. `maxQuantity` = stock left, so the cart takes no more (the server also refuses with `NOT_ENOUGH_STOCK`). Test: "With a server" in `test/shop_screen_test.dart`.

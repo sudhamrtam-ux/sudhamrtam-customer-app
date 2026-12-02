@@ -288,12 +288,22 @@ class _ProductCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 !available
-                    ? 'Not available'
+                    ? 'Out of stock'
                     : sizesOnSale > 1
                     ? 'From ₹${product.price.toStringAsFixed(0)}'
                     : '₹${product.price.toStringAsFixed(0)} / ${product.unit}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: color),
               ),
+              if (available && (product.stockLeft ?? 0) > 0)
+                Text(
+                  'Only ${product.stockLeft} left',
+                  key: Key('stock-left-${product.id}'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB26A00),
+                  ),
+                ),
               if (sizesOnSale > 1)
                 Text(
                   '$sizesOnSale sizes',

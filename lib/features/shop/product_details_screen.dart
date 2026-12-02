@@ -47,9 +47,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              '${widget.productName} is not available in your delivery area.',
-            ),
+            content: Text('${widget.productName} is out of stock right now.'),
           ),
         );
       return;
@@ -223,6 +221,29 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           color: brandGreen,
         ),
       ),
+      // Stock left (owner request 2026-12-02).
+      if (sudhamrtamCatalog.productById(widget.productId) case final p?)
+        if (!p.isAvailable)
+          const Padding(
+            key: Key('details-out-of-stock'),
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'Out of stock',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700),
+            ),
+          )
+        else if ((p.stockLeft ?? 0) > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Only ${p.stockLeft} left',
+              key: const Key('details-stock-left'),
+              style: const TextStyle(
+                color: Color(0xFFB26A00),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
 
       const SizedBox(height: 20),
 
