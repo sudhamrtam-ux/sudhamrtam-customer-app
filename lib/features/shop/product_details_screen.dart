@@ -36,6 +36,21 @@ class ProductDetailsScreen extends StatefulWidget {
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int _quantity = 1;
 
+  /// The most of this product one cart may hold: its stock left when
+  /// the owner counts it (2026-12-02), else 10.
+  int get _maxQuantity =>
+      sudhamrtamCatalog.productById(widget.productId)?.maxQuantity ??
+      _defaultMaxQuantity;
+  static const _defaultMaxQuantity = 10;
+
+  /// "Only 5 left" when the stock sets the limit.
+  bool get _stockLimited =>
+      sudhamrtamCatalog.productById(widget.productId)?.stockLeft != null;
+
+  String get _limitText => _stockLimited
+      ? 'Only $_maxQuantity left.'
+      : 'At most $_maxQuantity of one product can be in the cart.';
+
   // Add the selected product and show an accurate message.
   void _addToCart() {
     // Resolve by ID through the catalog, so area prices and
@@ -62,9 +77,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ? 0
         : existingItems.first.quantity;
 
-    // Add the selected quantity to the shared cart.
-    // CartManager enforces the maximum quantity of 10.
-    sudhamrtamCart.addProduct(product, quantity: _quantity);
+    // Add the selected quantity to the shared cart, never more than the
+    // limit (the cart refuses the whole amount when it would go over).
+    final max = _maxQuantity;
+    final toAdd = _quantity.clamp(0, max - previousQuantity);
+    if (toAdd > 0) sudhamrtamCart.addProduct(product, quantity: toAdd);
 
     // Read the actual quantity after adding.
     final updatedItems = sudhamrtamCart.items.where(
@@ -81,14 +98,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     String message;
 
     if (addedQuantity == 0) {
-      message =
-          'Maximum quantity of 10 reached for '
-          '${widget.productName}.';
+      message = _stockLimited
+          ? 'Only $max left of ${widget.productName}, and they are '
+                'already in your cart.'
+          : 'Maximum quantity of $max reached for '
+                '${widget.productName}.';
     } else if (addedQuantity < _quantity) {
       message =
           '$addedQuantity unit(s) of '
           '${widget.productName} added. '
-          'Maximum quantity of 10 reached.';
+          '${_stockLimited ? 'Only $max left.' : 'Maximum quantity of $max reached.'}';
     } else {
       message =
           '${widget.productName} added to cart '
@@ -264,6 +283,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           final price =
               sudhamrtamCatalog.productById(widget.productId)?.price ??
               widget.price;
+          // The stock may have dropped since the count was chosen.
+          final max = _maxQuantity;
+          if (_quantity > max && max > 0) _quantity = max;
           final inCart = sudhamrtamCart.items
               .where((item) => item.product.id == widget.productId)
               .fold(0, (sum, item) => sum + item.quantity);
@@ -275,7 +297,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 unitPrice: price,
                 unit: widget.unit,
                 inCart: inCart,
-                maxQuantity: 10,
+                maxQuantity: max,
+                limitText: _limitText,
                 onChanged: (q) => setState(() => _quantity = q),
               ),
               const SizedBox(height: 16),

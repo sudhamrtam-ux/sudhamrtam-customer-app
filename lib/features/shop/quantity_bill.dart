@@ -32,6 +32,7 @@ class QuantityBill extends StatelessWidget {
     required this.inCart,
     required this.maxQuantity,
     required this.onChanged,
+    this.limitText,
   });
 
   final int quantity;
@@ -45,6 +46,9 @@ class QuantityBill extends StatelessWidget {
   final int maxQuantity;
   final ValueChanged<int> onChanged;
 
+  /// Shown when the cart would go over [maxQuantity]; e.g. "Only 5 left."
+  final String? limitText;
+
   static const _green = Color(0xFF82B440);
   static const _deep = Color(0xFF4E7A1E);
   static const _line = Color(0xFFDDE8CC);
@@ -54,7 +58,8 @@ class QuantityBill extends StatelessWidget {
     final hasPrice = unitPrice > 0;
     final amount = unitPrice * quantity;
     final after = (inCart + quantity).clamp(0, maxQuantity);
-    final capped = inCart + quantity > maxQuantity;
+    // At the limit: the + stops there, so say why.
+    final capped = inCart + quantity >= maxQuantity;
     final small = TextStyle(
       color: Colors.black.withValues(alpha: 0.6),
       fontSize: 13.5,
@@ -80,7 +85,8 @@ class QuantityBill extends StatelessWidget {
               _Stepper(
                 quantity: quantity,
                 onMinus: quantity > 1 ? () => onChanged(quantity - 1) : null,
-                onPlus: quantity < maxQuantity
+                // Never more than the cart can still take.
+                onPlus: quantity < maxQuantity - inCart
                     ? () => onChanged(quantity + 1)
                     : null,
               ),
@@ -158,7 +164,8 @@ class QuantityBill extends StatelessWidget {
             if (capped) ...[
               const SizedBox(height: 8),
               Text(
-                'At most $maxQuantity of one product can be in the cart.',
+                limitText ??
+                    'At most $maxQuantity of one product can be in the cart.',
                 style: const TextStyle(
                   color: Color(0xFFB26A00),
                   fontSize: 12.5,
