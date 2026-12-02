@@ -158,6 +158,14 @@ class MilkPlanApiClient implements MilkPlanRemote {
       approval: json['approval'] as String?,
       rejectReason: json['reject_reason'] as String?,
       approvalNote: json['approval_note'] as String?,
+      increaseMl: switch (json['increase_shifts']) {
+        final List<dynamic> asked => asked.fold<int>(
+          0,
+          (n, s) => n + ((s as Map)['quantity_ml'] as int),
+        ),
+        _ => null,
+      },
+      increaseRejectReason: json['increase_reject_reason'] as String?,
     );
   }
 

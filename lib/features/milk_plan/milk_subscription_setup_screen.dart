@@ -4,6 +4,7 @@ import '../../core/widgets/site_layout.dart';
 
 import '../../app/sudhamrtam_app.dart';
 import '../account/address_location_gate.dart';
+import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../../models/milk_plan_merge.dart';
@@ -561,10 +562,21 @@ class _MilkSubscriptionSetupScreenState
       final what = _isMilk
           ? 'Milk subscription'
           : '${_offer.name} subscription';
+      // 1 L or more a day extra waits for approval (2026-12-02).
+      final asked = existing == null
+          ? null
+          : sudhamrtamMilkSubscriptions
+                .plansFor(existing.productId)
+                .where((p) => p.id == existing.id)
+                .firstOrNull;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            existing != null
+            asked?.increaseMl != null
+                ? 'More milk asked: ${milkLitresText(asked!.increaseMl!)} a '
+                      'day. Sudhamrtam will approve it soon; until then you '
+                      'get ${milkLitresText(asked.combinedQuantityMl)} a day.'
+                : existing != null
                 ? '$what updated successfully!'
                 : _trial
                 ? '$what saved: 7 days to try. Keep it going any time '

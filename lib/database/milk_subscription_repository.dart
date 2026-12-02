@@ -95,6 +95,8 @@ class MilkSubscriptionRepository {
       'approval': subscription.approval,
       'reject_reason': subscription.rejectReason,
       'approval_note': subscription.approvalNote,
+      'increase_ml': subscription.increaseMl,
+      'increase_reject_reason': subscription.increaseRejectReason,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     // Replacing the parent row may cascade-delete old shifts; explicitly
@@ -198,6 +200,8 @@ class MilkSubscriptionRepository {
             approval: row['approval'] as String?,
             rejectReason: row['reject_reason'] as String?,
             approvalNote: row['approval_note'] as String?,
+            increaseMl: row['increase_ml'] as int?,
+            increaseRejectReason: row['increase_reject_reason'] as String?,
           );
         })
         .toList(growable: false);

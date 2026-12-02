@@ -5,6 +5,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../account/phone_login_screen.dart';
 import '../milk_bills/milk_bills_screen.dart';
+import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
 import '../../models/milk_plan_merge.dart';
@@ -724,6 +725,49 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        // More milk asked for (owner decision 2026-12-02).
+        if (!isCancelled && subscription.increaseMl != null) ...[
+          Container(
+            key: Key('increaseWaiting_${subscription.id}'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3E0),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'More milk asked: ${milkLitresText(subscription.increaseMl!)} a '
+              'day · waiting for approval. Until Sudhamrtam approves it, you '
+              'get ${milkLitresText(subscription.combinedQuantityMl)} a day.',
+              style: const TextStyle(
+                color: Color(0xFF8A4B00),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ] else if (!isCancelled &&
+            subscription.increaseRejectReason != null) ...[
+          Container(
+            key: Key('increaseRejected_${subscription.id}'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDECEA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'More milk not approved: ${subscription.increaseRejectReason} '
+              'You get ${milkLitresText(subscription.combinedQuantityMl)} a '
+              'day.',
+              style: const TextStyle(
+                color: Color(0xFFB3261E),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 8),

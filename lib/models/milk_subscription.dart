@@ -112,6 +112,14 @@ class MilkSubscription {
   /// why milk starts later than asked.
   final String? approvalNote;
 
+  /// More milk asked for and waiting for Sudhamrtam (owner decision
+  /// 2026-12-02: 1 L or more a day extra needs approval): the asked-for
+  /// daily total in ml. The current quantity is delivered meanwhile.
+  final int? increaseMl;
+
+  /// Why the last request for more milk was not approved.
+  final String? increaseRejectReason;
+
   const MilkSubscription({
     required this.id,
     required this.productId,
@@ -129,6 +137,8 @@ class MilkSubscription {
     this.approval,
     this.rejectReason,
     this.approvalNote,
+    this.increaseMl,
+    this.increaseRejectReason,
   });
 
   /// Vacation days from [today] on.
@@ -233,6 +243,8 @@ class MilkSubscription {
       approval: approval,
       rejectReason: rejectReason,
       approvalNote: approvalNote,
+      increaseMl: increaseMl,
+      increaseRejectReason: increaseRejectReason,
     );
   }
 }

@@ -28,12 +28,14 @@ import 'package:sqflite/sqflite.dart';
 /// Version 22: Any subscription product, in ml or whole packs (owner
 /// request 2026-11-25): the milk-only checks are gone; the server
 /// checks each product's quantities.
+/// Version 25: More milk asked for and waiting for approval, and why
+/// a request was not approved (owner decision 2026-12-02).
 class MilkDatabaseService {
   MilkDatabaseService._();
   static const String checkoutReconciliationsTable = 'checkout_reconciliations';
   static final MilkDatabaseService instance = MilkDatabaseService._();
   static const String databaseName = 'sudhamrtam_milk.db';
-  static const int databaseVersion = 24;
+  static const int databaseVersion = 25;
   static const String orderRefsTable = 'order_refs';
   static const String catalogCacheTable = 'catalog_cache';
   static const String appSettingsTable = 'app_settings';
@@ -156,6 +158,7 @@ class MilkDatabaseService {
     await _createOrderRefsTable(db);
     await _addBillingColumns(db);
     await _addPlanApprovalNoteColumn(db);
+    await _addPlanIncreaseColumns(db);
   }
 
   /// Upgrade older database versions without deleting
@@ -275,6 +278,27 @@ class MilkDatabaseService {
 
     if (oldVersion < 24) {
       await _addPlanApprovalNoteColumn(db);
+    }
+
+    if (oldVersion < 25) {
+      await _addPlanIncreaseColumns(db);
+    }
+  }
+
+  /// Version 25 (owner decision 2026-12-02): more milk asked for and
+  /// waiting for approval (daily ml), and why a request was not
+  /// approved; both nullable.
+  Future<void> _addPlanIncreaseColumns(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info($subscriptionsTable)');
+    if (columns.isEmpty) return;
+    for (final (name, type) in [
+      ('increase_ml', 'INTEGER'),
+      ('increase_reject_reason', 'TEXT'),
+    ]) {
+      if (columns.any((c) => c['name'] == name)) continue;
+      await db.execute(
+        'ALTER TABLE $subscriptionsTable ADD COLUMN $name $type',
+      );
     }
   }
 
