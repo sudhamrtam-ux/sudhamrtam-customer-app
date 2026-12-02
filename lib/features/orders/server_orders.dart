@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../models/combo_offer.dart';
 import '../../models/customer_order.dart';
 import '../../models/order_item.dart';
 
@@ -13,12 +14,26 @@ CustomerOrder? customerOrderFromServer(Map<String, dynamic> json) {
   try {
     final items = [
       for (final i in (json['items'] as List).cast<Map<String, dynamic>>())
+        // A combo's products are its one combo line below.
+        if (i['combo_id'] == null)
+          OrderItem(
+            productId: i['product_id'] as String,
+            productName: i['product_name'] as String,
+            unit: i['unit_label'] as String,
+            quantity: (i['quantity'] as num).toInt(),
+            unitPrice: (i['unit_price_paise'] as num) / 100,
+          ),
+      // As the phone keeps a combo: one line at the combo price.
+      for (final c
+          in ((json['combos'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>())
         OrderItem(
-          productId: i['product_id'] as String,
-          productName: i['product_name'] as String,
-          unit: i['unit_label'] as String,
-          quantity: (i['quantity'] as num).toInt(),
-          unitPrice: (i['unit_price_paise'] as num) / 100,
+          productId: comboProductId(c['combo_id'] as String),
+          productName: c['title'] as String,
+          unit:
+              'Combo, save ${_rupees((c['full_paise'] as num).toInt() - (c['price_paise'] as num).toInt())} each',
+          quantity: (c['quantity'] as num).toInt(),
+          unitPrice: (c['price_paise'] as num) / 100,
         ),
     ];
     return CustomerOrder(
@@ -74,3 +89,6 @@ List<CustomerOrder> withServerOrders(
       if (!ids.contains(o.id)) o,
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 }
+
+/// As [ComboOffer.toProduct] writes the saving.
+String _rupees(int paise) => '₹${(paise / 100).toStringAsFixed(2)}';

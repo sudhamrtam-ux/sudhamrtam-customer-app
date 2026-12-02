@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sudhamrtam_customer_app/features/orders/server_orders.dart';
+import 'package:sudhamrtam_customer_app/models/combo_offer.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
 import 'package:sudhamrtam_customer_app/models/order_item.dart';
 
@@ -56,5 +57,48 @@ void main() {
     // Not delivered is shown from the server's status, as for others.
     expect(staff.status, OrderStatus.pending);
     expect(staff.subtotal, 320);
+  });
+
+  test('a combo shows as one line at its price, as on the phone', () {
+    final order = customerOrderFromServer({
+      'id': 'd',
+      'status': 'pending',
+      'fulfillment': 'delivery',
+      'payment_method': 'cash_on_delivery',
+      'delivery_address': 'Flat 3',
+      'billing_same_as_delivery': true,
+      'client_created_at': '2026-12-02T08:00:00.000Z',
+      'items': [
+        {
+          'product_id': 'curd',
+          'product_name': 'Curd',
+          'unit_label': '500 g',
+          'quantity': 1,
+          'unit_price_paise': 6000,
+        },
+        for (final id in ['sesame_oil', 'groundnut_oil'])
+          {
+            'product_id': id,
+            'product_name': id,
+            'unit_label': '1 L',
+            'quantity': 2,
+            'unit_price_paise': 53500,
+            'combo_id': 'oils',
+          },
+      ],
+      'combos': [
+        {
+          'combo_id': 'oils',
+          'title': 'Oils combo',
+          'quantity': 1,
+          'full_paise': 214000,
+          'price_paise': 196880,
+        },
+      ],
+    })!;
+    expect(order.items.map((i) => i.productName), ['Curd', 'Oils combo']);
+    expect(order.items.last.productId, comboProductId('oils'));
+    expect(order.items.last.unit, 'Combo, save ₹171.20 each');
+    expect(order.subtotal, 60 + 1968.80);
   });
 }
