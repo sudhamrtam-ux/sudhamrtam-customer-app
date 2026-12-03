@@ -276,8 +276,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Delivery is free, so the total is the items' subtotal.
-    final total = '₹${widget.order.subtotal.toStringAsFixed(2)}';
+    // Delivery is free: the items less any coupon (2026-12-03).
+    final total = '₹${widget.order.total.toStringAsFixed(2)}';
 
     return SiteScaffold(
       appBar: PageAppBar(title: const Text('Payment')),

@@ -51,7 +51,8 @@ Future<Uint8List> buildOrderReceiptPdf(
   final bold = pw.TextStyle(fontWeight: pw.FontWeight.bold, color: _ink);
   const small = pw.TextStyle(fontSize: 7.5, color: _muted);
   final number = orderRef ?? order.id;
-  final total = _paise(order.subtotal);
+  final total = _paise(order.total);
+  final items = _paise(order.subtotal);
   final isDelivery = order.fulfillmentMethod == FulfillmentMethod.delivery;
 
   pw.Widget box(String title, List<pw.Widget> children) => pw.Expanded(
@@ -301,8 +302,14 @@ Future<Uint8List> buildOrderReceiptPdf(
                           for (final (label, value) in [
                             (
                               'Items (${order.totalQuantity})',
-                              billPdfAmount(total),
+                              billPdfAmount(items),
                             ),
+                            // A discount coupon (2026-12-03).
+                            if (order.hasCoupon)
+                              (
+                                'Coupon ${order.couponCode}',
+                                '- ${billPdfAmount(_paise(order.couponDiscount))}',
+                              ),
                             ('Delivery', 'Free'),
                           ])
                             pw.Row(

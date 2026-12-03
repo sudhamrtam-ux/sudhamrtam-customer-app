@@ -279,8 +279,29 @@ class OrderDetailsScreen extends StatelessWidget {
       _detailRow(
         'Product Subtotal',
         '₹${order.subtotal.toStringAsFixed(2)}',
-        strong: true,
+        strong: !order.hasCoupon,
       ),
+      // A discount coupon (2026-12-03) and what is paid.
+      if (order.hasCoupon) ...[
+        _detailRow(
+          'Coupon ${order.couponCode}',
+          '−₹${order.couponDiscount.toStringAsFixed(2)}',
+        ),
+        if ((order.couponTitle ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              order.couponTitle!,
+              key: const Key('order-details-coupon-title'),
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+          ),
+        _detailRow(
+          'Total',
+          '₹${order.total.toStringAsFixed(2)}',
+          strong: true,
+        ),
+      ],
     ],
   );
 

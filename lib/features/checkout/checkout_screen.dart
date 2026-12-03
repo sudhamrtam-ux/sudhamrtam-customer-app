@@ -35,9 +35,11 @@ class CheckoutScreen extends StatefulWidget {
     this.orderSession,
     PhoneAuthGateway? auth,
     Future<OrderRules> Function()? loadRules,
+    CouponCheck? checkCoupon,
   }) : sendsToServer = sendsToServer ?? OrderDestination.sendsToServer,
        auth = auth ?? sudhamrtamAuth,
-       loadRules = loadRules ?? OrderDestination.server?.fetchRules;
+       loadRules = loadRules ?? OrderDestination.server?.fetchRules,
+       checkCoupon = checkCoupon ?? OrderDestination.server?.checkCoupon;
 
   /// Without a server, local test orders are allowed only in
   /// debug builds. They are saved on this phone only, are not
@@ -54,6 +56,10 @@ class CheckoutScreen extends StatefulWidget {
   /// Loads the owner's order rules (minimum order, cut-off).
   final Future<OrderRules> Function()? loadRules;
 
+  /// Checks a discount coupon with the server (2026-12-03); null: no
+  /// coupons (no server).
+  final CouponCheck? checkCoupon;
+
   /// Optional overrides for deterministic testing.
   final DurableCheckoutCoordinator? coordinator;
   final CheckoutOrderSession? orderSession;
@@ -61,6 +67,13 @@ class CheckoutScreen extends StatefulWidget {
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
+
+/// [OrderApiClient.checkCoupon].
+typedef CouponCheck = Future<CouponOffer?> Function({
+  String? code,
+  required int subtotalPaise,
+  required bool hasCombos,
+});
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   static const String _customerId = 'local_customer';
@@ -114,6 +127,271 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// The delivery date the customer chose (owner decision
   /// 2026-11-15); null: the earliest.
   DateTime? _chosenDate;
+
+  // ---- Discount coupon (owner request 2026-12-03) ------------------
+
+  /// The coupon on this order, as the server checked it for the cart.
+  CouponOffer? _coupon;
+
+  /// Why a coupon was not taken, or could not be checked.
+  String? _couponMessage;
+  bool _couponBusy = false;
+
+  /// The customer removed the automatic coupon: not offered again.
+  bool _autoCouponDeclined = false;
+
+  /// The cart (products in paise, with combos) last checked.
+  (int, bool)? _couponCheckedFor;
+
+  final TextEditingController _couponController = TextEditingController();
+
+  bool get _couponsOffered =>
+      _serverMode && widget.checkCoupon != null && _signedIn;
+
+  /// The products as the server adds them up, in paise.
+  int get _cartPaise => sudhamrtamCart.items.fold(
+    0,
+    (sum, i) => sum + OrderApiClient.toPaise(i.product.price) * i.quantity,
+  );
+
+  bool get _cartHasCombos =>
+      sudhamrtamCart.items.any((i) => isComboProductId(i.product.id));
+
+  /// The coupon shown in the totals: on a retry, the prepared order's.
+  String? get _shownCouponCode => sudhamrtamCart.isCheckoutRecoveryLocked
+      ? (_orderSession.currentOrder?.hasCoupon ?? false
+            ? _orderSession.currentOrder!.couponCode
+            : null)
+      : _coupon?.code;
+
+  /// Its discount in rupees (0 without one).
+  double get _couponRupees => sudhamrtamCart.isCheckoutRecoveryLocked
+      ? (_orderSession.currentOrder?.couponDiscount ?? 0)
+      : (_coupon?.discountPaise ?? 0) / 100;
+
+  /// After the cart changes, checks the coupon again (or looks for an
+  /// automatic one), once per cart.
+  void _keepCouponCurrent(bool isRetry) {
+    if (!_couponsOffered || isRetry || _couponBusy) return;
+    final cart = (_cartPaise, _cartHasCombos);
+    if (_couponCheckedFor == cart) return;
+    _couponCheckedFor = cart;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final typed = _coupon != null && !_coupon!.automatic
+          ? _coupon!.code
+          : null;
+      if (typed == null && _autoCouponDeclined) return;
+      _checkCoupon(typed, quietly: typed == null);
+    });
+  }
+
+  Future<void> _applyTypedCoupon() async {
+    final code = _couponController.text.trim().toUpperCase();
+    if (code.isEmpty || _couponBusy) return;
+    FocusScope.of(context).unfocus();
+    await _checkCoupon(code, quietly: false);
+  }
+
+  void _removeCoupon() {
+    setState(() {
+      if (_coupon?.automatic ?? false) _autoCouponDeclined = true;
+      _coupon = null;
+      _couponMessage = null;
+    });
+  }
+
+  /// Asks the server about [code] (null: the best automatic coupon).
+  /// [quietly]: a failure shows nothing (the automatic look-up).
+  Future<void> _checkCoupon(String? code, {required bool quietly}) async {
+    final check = widget.checkCoupon;
+    if (check == null) return;
+    final cart = (_cartPaise, _cartHasCombos);
+    setState(() {
+      _couponBusy = true;
+      if (!quietly) _couponMessage = null;
+    });
+    try {
+      final offer = await check(
+        code: code,
+        subtotalPaise: cart.$1,
+        hasCombos: cart.$2,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (code == null) {
+          _coupon = offer;
+        } else if (offer != null) {
+          // A typed code replaces an automatic one.
+          _coupon = offer;
+          _couponController.clear();
+          _couponMessage = null;
+        }
+      });
+    } on CouponRefusedException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        // The coupon on the order no longer fits this cart.
+        if (_coupon?.code == code) _coupon = null;
+        if (!quietly) _couponMessage = error.message;
+      });
+    } on OrderApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (_coupon?.code == code) _coupon = null;
+        if (!quietly) _couponMessage = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_coupon?.code == code) _coupon = null;
+        if (!quietly) {
+          _couponMessage = 'Could not check the coupon. Please try again.';
+        }
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _couponBusy = false;
+          _couponCheckedFor = cart;
+        });
+      }
+    }
+  }
+
+  /// The coupon box: the one applied, or a code to type.
+  Widget _buildCouponBox({required bool isRetry}) {
+    final order = _orderSession.currentOrder;
+    // A retry sends the order as it was prepared, coupon included.
+    if (isRetry) {
+      if (order == null || !order.hasCoupon) return const SizedBox.shrink();
+      return _appliedCoupon(
+        order.couponCode!,
+        order.couponTitle ?? '',
+        order.couponDiscountPaise!,
+        canRemove: false,
+      );
+    }
+    final coupon = _coupon;
+    final combos = _cartHasCombos;
+    return Column(
+      key: const Key('checkout-coupon'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (coupon != null)
+          _appliedCoupon(
+            coupon.code,
+            coupon.title,
+            coupon.discountPaise,
+            canRemove: !_isSubmitting,
+          )
+        else if (combos)
+          const Text(
+            'Coupons cannot be used with combo offers: a combo already '
+            'has its saving.',
+            key: Key('coupon-combo-note'),
+            style: TextStyle(color: Colors.black54, fontSize: 13),
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('coupon-code-field'),
+                  controller: _couponController,
+                  textCapitalization: TextCapitalization.characters,
+                  maxLength: 20,
+                  enabled: !_couponBusy && !_isSubmitting,
+                  onSubmitted: (_) => _applyTypedCoupon(),
+                  onChanged: (_) {
+                    if (_couponMessage != null) {
+                      setState(() => _couponMessage = null);
+                    }
+                  },
+                  decoration: const InputDecoration(
+                    hintText: 'Have a coupon code?',
+                    prefixIcon: Icon(Icons.confirmation_number_outlined),
+                    counterText: '',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton(
+                  key: const Key('coupon-apply'),
+                  onPressed: _couponBusy || _isSubmitting
+                      ? null
+                      : _applyTypedCoupon,
+                  child: _couponBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Apply'),
+                ),
+              ),
+            ],
+          ),
+        if (_couponMessage != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _couponMessage!,
+            key: const Key('coupon-message'),
+            style: const TextStyle(color: Color(0xFFB3261E), fontSize: 13),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _appliedCoupon(
+    String code,
+    String title,
+    int discountPaise, {
+    required bool canRemove,
+  }) => Container(
+    key: const Key('coupon-applied'),
+    padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF1F8E6),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: _brandGreen),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.local_offer, color: _brandGreen),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$code applied · you save '
+                '₹${(discountPaise / 100).toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              if (title.isNotEmpty)
+                Text(
+                  title,
+                  style: const TextStyle(color: Colors.black54, fontSize: 13),
+                ),
+            ],
+          ),
+        ),
+        if (canRemove)
+          TextButton(
+            key: const Key('coupon-remove'),
+            onPressed: _removeCoupon,
+            child: const Text('Remove'),
+          ),
+      ],
+    ),
+  );
 
   bool get _serverMode => widget.sendsToServer;
 
@@ -311,6 +589,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       // New prices reach the cart through the catalog.
       if (rejection.isPriceChange) await sudhamrtamCatalog.refresh();
 
+      // The coupon ended or changed: check again for the cart as it is.
+      if (rejection.isCouponChange) {
+        _coupon = null;
+        _couponCheckedFor = null;
+      }
+
       // A combo that ended comes out of the cart; one whose price
       // changed stays, at its new price.
       if (rejection.isComboChange) {
@@ -480,6 +764,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void dispose() {
     _deliveryInstructionsController.dispose();
+    _couponController.dispose();
     super.dispose();
   }
 
@@ -595,6 +880,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               : null,
           deliveryDate: isDelivery ? _chosenDateIso() : null,
           billing: isDelivery ? _billingAddress : null,
+          couponCode: _couponsOffered ? _coupon?.code : null,
+          couponTitle: _couponsOffered ? _coupon?.title : null,
+          couponDiscountPaise: _couponsOffered ? _coupon?.discountPaise : null,
         ),
       );
 
@@ -1251,6 +1539,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   value: subtotalText,
                   icon: Icons.currency_rupee,
                 ),
+
+                if (_shownCouponCode != null && !hasUnpricedProducts) ...[
+                  _reviewRow(
+                    label: 'Coupon $_shownCouponCode',
+                    value: '−₹${_couponRupees.toStringAsFixed(2)}',
+                    icon: Icons.local_offer_outlined,
+                  ),
+                  _reviewRow(
+                    label: 'Total to pay',
+                    value:
+                        '₹${(sudhamrtamCart.subtotal - _couponRupees).toStringAsFixed(2)}',
+                    icon: Icons.payments_outlined,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1760,14 +2062,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             'Items ($itemsLabel)',
             hasUnpricedProducts ? 'Pending' : rupees(subtotal),
           ),
+          if (_shownCouponCode != null && !hasUnpricedProducts)
+            _summaryLine(
+              'Coupon $_shownCouponCode',
+              '−${rupees(_couponRupees)}',
+            ),
           if (_serverMode && rules != null)
             _summaryLine('Delivery', fee == 0 ? 'Free' : rupees(fee)),
           const Divider(height: 18),
           _summaryLine(
             'Order total',
-            hasUnpricedProducts ? 'Pending' : rupees(subtotal + fee),
+            hasUnpricedProducts
+                ? 'Pending'
+                : rupees(subtotal - _couponRupees + fee),
             bold: true,
           ),
+          if (_couponsOffered || _shownCouponCode != null) ...[
+            const SizedBox(height: 12),
+            _buildCouponBox(isRetry: isRetry),
+          ],
           const SizedBox(height: 10),
           if (isDelivery && _serverMode && rules != null)
             _summaryChoice(
@@ -1934,11 +2247,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           // A retry resubmits the original durable order,
           // so the current on-screen selections do not apply.
           final isRetry = sudhamrtamCart.isCheckoutRecoveryLocked;
+          _keepCouponCurrent(isRetry);
 
           final canPlaceOrder =
               _ordersEnabled &&
               !_isSubmitting &&
               _rejection == null &&
+              !_couponBusy &&
               (!_serverMode || _signedIn) &&
               (isRetry ||
                   (checkoutReady &&
@@ -2195,6 +2510,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
 
               const SizedBox(height: 24),
+
+              // Discount coupon (owner request 2026-12-03).
+              if (_couponsOffered || _shownCouponCode != null) ...[
+                _sectionTitle('Coupon'),
+                _buildCouponBox(isRetry: isRetry),
+                const SizedBox(height: 24),
+              ],
 
               // New read-only checkout summary.
               _buildFinalCheckoutReview(

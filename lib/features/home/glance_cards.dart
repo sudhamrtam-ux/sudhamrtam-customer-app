@@ -266,7 +266,7 @@ class _LastOrderCardState extends State<LastOrderCard> {
       title:
           '${orderTitle(order.id, _ref)} · $items '
           '${items == 1 ? 'item' : 'items'} · '
-          '₹${order.subtotal.toStringAsFixed(0)}',
+          '₹${order.total.toStringAsFixed(0)}',
       subtitle: said.line,
       onTap: () async {
         await Navigator.of(context).push(

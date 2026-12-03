@@ -26,6 +26,9 @@ class OrderPreparationService {
     String? deliveryInstructions,
     String? deliveryDate,
     CustomerAddress? billing,
+    String? couponCode,
+    String? couponTitle,
+    int? couponDiscountPaise,
   }) {
     final normalizedAddress = deliveryAddress?.trim();
     final normalizedRecipientName = recipientName?.trim();
@@ -93,6 +96,10 @@ class OrderPreparationService {
       billingAddress: isDelivery && billedElsewhere
           ? billing.formattedAddress
           : null,
+      // A coupon the server accepted for this cart (2026-12-03).
+      couponCode: couponCode,
+      couponTitle: couponCode == null ? null : couponTitle,
+      couponDiscountPaise: couponCode == null ? null : couponDiscountPaise,
       notes:
           fulfillmentMethod == FulfillmentMethod.delivery &&
               normalizedInstructions != null &&

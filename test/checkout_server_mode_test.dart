@@ -174,6 +174,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     OrderRules serverRules = rules,
+    CouponCheck? checkCoupon,
   }) async {
     tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 1;
@@ -187,6 +188,7 @@ void main() {
           coordinator: coordinator,
           auth: auth,
           loadRules: () async => serverRules,
+          checkCoupon: checkCoupon,
           orderSession: CheckoutOrderSession(
             loadPendingOrder: () async => null,
           ),
@@ -434,5 +436,167 @@ void main() {
 
     expect(coordinator.received, hasLength(2));
     expect(coordinator.received[1].id, coordinator.received[0].id);
+  });
+
+  group('discount coupons (2026-12-03)', () {
+    /// Like the server: WELCOME10 (10%) is automatic; SAVE30 is typed
+    /// (₹30 off orders of ₹150 or more); others are not valid.
+    late List<String?> asked;
+    late bool welcomeOffered;
+    Future<CouponOffer?> fakeCheck({
+      String? code,
+      required int subtotalPaise,
+      required bool hasCombos,
+    }) async {
+      asked.add(code);
+      if (code == null) {
+        return welcomeOffered
+            ? CouponOffer(
+                code: 'WELCOME10',
+                title: '10% off your first order',
+                discountPaise: subtotalPaise ~/ 10,
+                automatic: true,
+              )
+            : null;
+      }
+      if (code == 'SAVE30') {
+        if (subtotalPaise < 15000) {
+          throw const CouponRefusedException(
+            'COUPON_MIN_ORDER',
+            'Add ₹50 more to use this coupon (orders of ₹150 or more).',
+          );
+        }
+        return const CouponOffer(
+          code: 'SAVE30',
+          title: '₹30 off',
+          discountPaise: 3000,
+        );
+      }
+      throw const CouponRefusedException(
+        'COUPON_NOT_FOUND',
+        'This coupon code is not valid.',
+      );
+    }
+
+    setUp(() {
+      asked = [];
+      welcomeOffered = true;
+    });
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+    }
+
+    testWidgets('an automatic coupon is applied and goes with the order', (
+      tester,
+    ) async {
+      await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+      await pump(tester, checkCoupon: fakeCheck);
+      await settle(tester);
+
+      expect(asked, [null]);
+      expect(find.text('WELCOME10 applied · you save ₹20.00'), findsOneWidget);
+      expect(find.text('10% off your first order'), findsOneWidget);
+      expect(find.text('Coupon WELCOME10'), findsOneWidget);
+      expect(find.text('₹180.00'), findsOneWidget); // Total to pay
+
+      await tester.tap(button('Place Order'));
+      await tester.pump();
+      final order = coordinator.received.single;
+      expect(order.couponCode, 'WELCOME10');
+      expect(order.couponTitle, '10% off your first order');
+      expect(order.couponDiscountPaise, 2000);
+      expect(OrderApiClient.requestBody(order)['coupon_discount_paise'], 2000);
+    });
+
+    testWidgets('removed: not offered again, the order has none', (
+      tester,
+    ) async {
+      await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+      await pump(tester, checkCoupon: fakeCheck);
+      await settle(tester);
+
+      await tester.tap(find.byKey(const Key('coupon-remove')));
+      await settle(tester);
+      expect(find.byKey(const Key('coupon-applied')), findsNothing);
+      expect(find.byKey(const Key('coupon-code-field')), findsOneWidget);
+
+      // The cart changes: still not offered again.
+      await tester.runAsync(() => setCart(5));
+      await settle(tester);
+      expect(find.byKey(const Key('coupon-applied')), findsNothing);
+      expect(asked, [null]);
+
+      await tester.tap(button('Place Order'));
+      await tester.pump();
+      expect(coordinator.received.single.couponCode, isNull);
+      expect(
+        OrderApiClient.requestBody(coordinator.received.single)
+            .containsKey('coupon_code'),
+        isFalse,
+      );
+    });
+
+    testWidgets('a typed code: refused with the reason, then applied, and '
+        'checked again when the cart changes', (tester) async {
+      welcomeOffered = false;
+      await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+      await pump(tester, checkCoupon: fakeCheck);
+      await settle(tester);
+      expect(find.byKey(const Key('coupon-applied')), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('coupon-code-field')),
+        'nope',
+      );
+      await tester.tap(find.byKey(const Key('coupon-apply')));
+      await settle(tester);
+      expect(find.text('This coupon code is not valid.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('coupon-code-field')),
+        'save30',
+      );
+      await tester.tap(find.byKey(const Key('coupon-apply')));
+      await settle(tester);
+      expect(asked.last, 'SAVE30');
+      expect(find.text('SAVE30 applied · you save ₹30.00'), findsOneWidget);
+      expect(find.text('₹170.00'), findsOneWidget);
+
+      // Fewer products: below its minimum, so it comes off with why.
+      await tester.runAsync(() => setCart(2));
+      await settle(tester);
+      expect(find.byKey(const Key('coupon-applied')), findsNothing);
+      expect(
+        find.text('Add ₹50 more to use this coupon (orders of ₹150 or more).'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a retry sends the same order with its coupon', (tester) async {
+      await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+      coordinator.failNext = const OrderApiException(
+        'No internet connection. Your order is kept; please try again.',
+      );
+      await pump(tester, checkCoupon: fakeCheck);
+      await settle(tester);
+
+      await tester.tap(button('Place Order'));
+      await tester.pump();
+      // Locked to the prepared order: its coupon, which cannot be removed.
+      expect(find.byKey(const Key('coupon-remove')), findsNothing);
+      expect(find.text('WELCOME10 applied · you save ₹20.00'), findsOneWidget);
+
+      await tester.tap(button('Retry Order'));
+      await tester.pump();
+      expect(coordinator.received, hasLength(2));
+      expect(coordinator.received[1].id, coordinator.received[0].id);
+      expect(coordinator.received[1].couponDiscountPaise, 2000);
+    });
   });
 }

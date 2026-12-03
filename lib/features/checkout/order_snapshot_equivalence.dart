@@ -50,6 +50,12 @@ class OrderSnapshotEquivalence {
       return false;
     }
 
+    // The coupon is part of what was sent (v26).
+    if (prepared.couponCode != saved.couponCode ||
+        prepared.couponDiscountPaise != saved.couponDiscountPaise) {
+      return false;
+    }
+
     if (!_validItems(prepared.items) || !_validItems(saved.items)) {
       return false;
     }

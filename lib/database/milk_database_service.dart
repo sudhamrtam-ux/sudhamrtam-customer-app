@@ -30,12 +30,13 @@ import 'package:sqflite/sqflite.dart';
 /// checks each product's quantities.
 /// Version 25: More milk asked for and waiting for approval, and why
 /// a request was not approved (owner decision 2026-12-02).
+/// Version 26: A discount coupon on orders (owner request 2026-12-03).
 class MilkDatabaseService {
   MilkDatabaseService._();
   static const String checkoutReconciliationsTable = 'checkout_reconciliations';
   static final MilkDatabaseService instance = MilkDatabaseService._();
   static const String databaseName = 'sudhamrtam_milk.db';
-  static const int databaseVersion = 25;
+  static const int databaseVersion = 26;
   static const String orderRefsTable = 'order_refs';
   static const String catalogCacheTable = 'catalog_cache';
   static const String appSettingsTable = 'app_settings';
@@ -159,6 +160,7 @@ class MilkDatabaseService {
     await _addBillingColumns(db);
     await _addPlanApprovalNoteColumn(db);
     await _addPlanIncreaseColumns(db);
+    await _addOrderCouponColumns(db);
   }
 
   /// Upgrade older database versions without deleting
@@ -282,6 +284,28 @@ class MilkDatabaseService {
 
     if (oldVersion < 25) {
       await _addPlanIncreaseColumns(db);
+    }
+
+    if (oldVersion < 26) {
+      await _addOrderCouponColumns(db);
+    }
+  }
+
+  /// Version 26 (owner request 2026-12-03): the coupon on an order, its
+  /// title and its discount in paise; all nullable.
+  Future<void> _addOrderCouponColumns(Database db) async {
+    final columns = {
+      for (final c in await db.rawQuery('PRAGMA table_info($ordersTable)'))
+        c['name'],
+    };
+    if (columns.isEmpty) return;
+    for (final (name, type) in [
+      ('coupon_code', 'TEXT'),
+      ('coupon_title', 'TEXT'),
+      ('coupon_discount_paise', 'INTEGER'),
+    ]) {
+      if (columns.contains(name)) continue;
+      await db.execute('ALTER TABLE $ordersTable ADD COLUMN $name $type');
     }
   }
 

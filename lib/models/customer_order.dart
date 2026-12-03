@@ -64,6 +64,18 @@ class CustomerOrder {
 
   bool get billedElsewhere => billingAddress != null;
 
+  // A discount coupon (schema v26, owner request 2026-12-03): its code
+  // and title, and what it took off in paise, as the server checked it
+  // at checkout. All null without a coupon.
+  final String? couponCode;
+  final String? couponTitle;
+  final int? couponDiscountPaise;
+
+  bool get hasCoupon => couponCode != null && (couponDiscountPaise ?? 0) > 0;
+
+  /// The coupon's discount in rupees (0 without one).
+  double get couponDiscount => (couponDiscountPaise ?? 0) / 100;
+
   CustomerOrder({
     required this.id,
     required this.createdAt,
@@ -81,6 +93,9 @@ class CustomerOrder {
     this.billingName,
     this.billingPhone,
     this.billingAddress,
+    this.couponCode,
+    this.couponTitle,
+    this.couponDiscountPaise,
   }) : items = List<OrderItem>.unmodifiable(items) {
     if (id.trim().isEmpty) {
       throw ArgumentError('Order ID cannot be empty.');
@@ -107,6 +122,9 @@ class CustomerOrder {
   double get subtotal =>
       items.fold<double>(0.0, (total, item) => total + item.totalPrice);
 
+  /// What is paid: the products less the coupon's discount.
+  double get total => subtotal - couponDiscount;
+
   /// True if all products have configured positive prices.
   bool get hasValidPrices => items.every((item) => item.unitPrice > 0);
 
@@ -129,6 +147,9 @@ class CustomerOrder {
       billingName: billingName,
       billingPhone: billingPhone,
       billingAddress: billingAddress,
+      couponCode: couponCode,
+      couponTitle: couponTitle,
+      couponDiscountPaise: couponDiscountPaise,
     );
   }
 
@@ -159,6 +180,11 @@ class CustomerOrder {
       if (billingName != null) 'billing_name': billingName,
       if (billingPhone != null) 'billing_phone': billingPhone,
       if (billingAddress != null) 'billing_address': billingAddress,
+      // Same rule for the coupon (v26).
+      if (couponCode != null) 'coupon_code': couponCode,
+      if (couponTitle != null) 'coupon_title': couponTitle,
+      if (couponDiscountPaise != null)
+        'coupon_discount_paise': couponDiscountPaise,
     };
   }
 
@@ -188,6 +214,9 @@ class CustomerOrder {
       billingName: map['billing_name'] as String?,
       billingPhone: map['billing_phone'] as String?,
       billingAddress: map['billing_address'] as String?,
+      couponCode: map['coupon_code'] as String?,
+      couponTitle: map['coupon_title'] as String?,
+      couponDiscountPaise: (map['coupon_discount_paise'] as num?)?.toInt(),
     );
   }
 }

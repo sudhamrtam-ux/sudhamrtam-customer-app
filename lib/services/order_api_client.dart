@@ -33,6 +33,9 @@ class OrderRejectedException implements Exception {
   /// A combo offer ended, changed price or is over its limit.
   bool get isComboChange => code == 'COMBO_CHANGED' || code == 'COMBO_LIMIT';
 
+  /// The coupon can no longer be used, or now takes off another amount.
+  bool get isCouponChange => code.startsWith('COUPON_');
+
   @override
   String toString() => message;
 }
@@ -47,6 +50,40 @@ class PaymentRejectedException implements Exception {
   const PaymentRejectedException(this.code, this.message);
 
   bool get isAlreadyPaid => code == 'ALREADY_PAID';
+
+  @override
+  String toString() => message;
+}
+
+/// A discount coupon the server accepted for a cart (2026-12-03).
+class CouponOffer {
+  const CouponOffer({
+    required this.code,
+    required this.title,
+    required this.discountPaise,
+    this.automatic = false,
+  });
+
+  /// e.g. WELCOME10.
+  final String code;
+
+  /// e.g. "10% off your first order".
+  final String title;
+
+  /// What it takes off this cart.
+  final int discountPaise;
+
+  /// Offered without typing (introductory, subscription...).
+  final bool automatic;
+}
+
+/// The server will not take this coupon for this cart; [message] says
+/// why, for the customer ("This coupon is only for your first order.").
+class CouponRefusedException implements Exception {
+  const CouponRefusedException(this.code, this.message);
+
+  final String code;
+  final String message;
 
   @override
   String toString() => message;
@@ -224,6 +261,13 @@ class OrderApiClient {
     // Left out when billed to the delivery address (2026-11-26).
     if (order.billingAddressId != null)
       'billing_address_id': order.billingAddressId,
+    // A coupon and what it took off when the customer saw the total
+    // (2026-12-03); left out without one, so earlier orders send the
+    // same body.
+    if (order.couponCode != null) ...{
+      'coupon_code': order.couponCode,
+      'coupon_discount_paise': order.couponDiscountPaise,
+    },
     'items': [
       for (final item in order.items)
         if (!isComboProductId(item.productId))
@@ -246,6 +290,64 @@ class OrderApiClient {
             },
       ],
   };
+
+  /// The coupon for a cart of products worth [subtotalPaise]: the one
+  /// with [code], or without a code the automatic one that saves most
+  /// (null: none). Throws [CouponRefusedException] when the code cannot
+  /// be used, [OrderApiException] when the server cannot be reached.
+  Future<CouponOffer?> checkCoupon({
+    String? code,
+    required int subtotalPaise,
+    required bool hasCombos,
+  }) async {
+    final response = await _send(
+      'POST',
+      'v1/coupons/check',
+      body: {
+        'code': ?code,
+        'subtotal_paise': subtotalPaise,
+        'has_combos': hasCombos,
+      },
+    );
+    Map<String, dynamic>? json;
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) json = decoded;
+    } catch (_) {
+      // Not JSON.
+    }
+    final status = response.statusCode;
+    if (status == 200 && json != null) {
+      final coupon = json['coupon'];
+      if (coupon is! Map) return null;
+      return CouponOffer(
+        code: coupon['code'] as String,
+        title: coupon['title'] as String,
+        discountPaise: (json['discount_paise'] as num).toInt(),
+        automatic: coupon['automatic'] as bool? ?? false,
+      );
+    }
+    if (status == 422 && json?['error'] is String) {
+      throw CouponRefusedException(
+        json!['error'] as String,
+        json['message'] as String? ?? 'This coupon cannot be used.',
+      );
+    }
+    if (status == 401) {
+      throw const OrderApiException('Please sign in again to use a coupon.');
+    }
+    // An older server without coupons, or a problem there.
+    if (status == 404) {
+      throw const CouponRefusedException(
+        'COUPON_NOT_FOUND',
+        'This coupon code is not valid.',
+      );
+    }
+    throw OrderApiException(
+      'Could not check the coupon right now (error $status). '
+      'Please try again.',
+    );
+  }
 
   /// Places [order] (or confirms it was already placed); returns the
   /// server's short order number ("SUD0000001"), if it gave one.

@@ -69,6 +69,12 @@ CustomerOrder? customerOrderFromServer(Map<String, dynamic> json) {
       billingAddress: json['billing_same_as_delivery'] == true
           ? null
           : json['billing_address'] as String?,
+      // A coupon (2026-12-03): the order's discount is the coupon's.
+      couponCode: json['coupon_code'] as String?,
+      couponTitle: json['coupon_title'] as String?,
+      couponDiscountPaise: json['coupon_code'] == null
+          ? null
+          : (json['discount_paise'] as num?)?.toInt(),
     );
   } catch (error) {
     debugPrint('My Orders: a server order could not be read: $error');

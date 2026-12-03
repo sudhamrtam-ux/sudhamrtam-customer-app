@@ -279,7 +279,7 @@ class _CheckoutRecoveryGateScreenState
         if (hasPrices) ...[
           const SizedBox(height: 6),
           Text(
-            'Total: ₹${order.subtotal.toStringAsFixed(2)}',
+            'Total: ₹${order.total.toStringAsFixed(2)}',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],

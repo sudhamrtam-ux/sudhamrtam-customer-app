@@ -200,7 +200,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         for (final i in order.items)
           '${i.quantity} × ${i.productName} (${i.unit})',
       ],
-      total: '₹${order.subtotal.toStringAsFixed(2)}',
+      total: '₹${order.total.toStringAsFixed(2)}',
     );
     await navigator.push(
       MaterialPageRoute<void>(
@@ -573,7 +573,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final placed = _headerField('ORDER PLACED', longDate(order.createdAt));
     final total = _headerField(
       'TOTAL',
-      '₹${order.subtotal.toStringAsFixed(2)}',
+      '₹${order.total.toStringAsFixed(2)}',
       align: wide ? CrossAxisAlignment.start : CrossAxisAlignment.end,
     );
     final deliverTo = _headerField(
