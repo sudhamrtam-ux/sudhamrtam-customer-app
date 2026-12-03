@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudhamrtam App Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and warm: a friendly printed welcome leaflet that comes with the first bottle
+   IDEA the app's own look: the same green, the same Roboto, the same rounded white cards
+   PICTURE three real app screens standing on the green field, the way they look on a phone
+   COLOUR brand green #82B440 field, deep leaf ink, white cards; marigold only for closing times
+   TYPE Roboto 700 for titles, Roboto 400/500 for text, the app's own font
+   LAYOUT green band with title and three phones; steps below, text beside its screen; one column on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f0,#121a0d);
+--card:light-dark(#ffffff,#1b2614);
+--ink:light-dark(#1e2b14,#e9f0de);
+--soft:light-dark(#4f5d45,#b4c2a6);
+--line:light-dark(#dfe6d3,#2e3d24);
+--green:#82b440;
+--deep:light-dark(#4f7d1f,#a6d36a);
+--tint:light-dark(#eef5e2,#22321a);
+--gold:light-dark(#9a5d00,#f2b445);
+--goldbg:light-dark(#fff3d6,#3a2b0c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Roboto,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.06;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin-bottom:10px}
+h3{font-size:18px;line-height:1.3;margin-bottom:6px}
+p{margin:0 0 12px}
+.wrap{max-width:1140px;margin:0 auto}
+.band{padding:clamp(28px,4.5vw,60px) max(5vw,16px)}
+.hero{background:linear-gradient(160deg,#8cc04a,#5f9a2a);color:#fff;padding-bottom:0}
+.hero .lead{font-size:18px;max-width:34em;margin-top:14px;color:#f2f8ea}
+.hero .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
+.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500;white-space:nowrap}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2.5vw,28px);margin-top:clamp(24px,4vw,44px);align-items:end;max-width:880px;margin-inline:auto}
+.phone{border-radius:26px 26px 0 0;overflow:hidden;background:#fff;box-shadow:0 -2px 0 rgba(255,255,255,.4),0 18px 40px rgba(20,40,5,.28);aspect-ratio:1080/1530}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+.phones .phone:nth-child(2){aspect-ratio:1080/1650}
+nav.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.steps .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:none}
+nav.steps a{flex:none;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px;padding:8px 14px 8px 8px;border-radius:999px;min-height:44px}
+nav.steps a:hover,nav.steps a:focus-visible{background:var(--tint);outline:none}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;font-size:14px;flex:none}
+.start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card .n{margin-bottom:12px;width:34px;height:34px;font-size:16px}
+.card p:last-child{margin-bottom:0}
+.where{display:inline-block;background:var(--tint);color:var(--deep);font-weight:500;border-radius:8px;padding:1px 8px;white-space:nowrap}
+section.step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(24px,5vw,64px);align-items:start;padding-block:clamp(32px,5vw,56px);border-top:1px solid var(--line)}
+section.step.flip{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)}
+section.step.flip .shot{order:-1}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.head .n{width:36px;height:36px;font-size:17px}
+.head h2{margin:0}
+ol.do{margin:6px 0 16px;padding:0;list-style:none;counter-reset:d}
+ol.do li{counter-increment:d;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line)}
+ol.do li:last-child{border-bottom:0}
+ol.do li::before{content:counter(d);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--green);color:var(--deep);display:grid;place-items:center;font-size:13px;font-weight:700}
+b{font-weight:700}
+.shot{border-radius:24px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 12px 30px rgba(30,50,10,.12);aspect-ratio:1080/1560;max-width:340px;width:100%;justify-self:center}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+.cap{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
+.note{background:var(--tint);border-radius:14px;padding:14px 16px;margin:14px 0 0}
+.note b{color:var(--deep)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:15px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:6px 0 14px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;font-weight:500;color:var(--soft);background:var(--tint)}
+tr:last-child td{border-bottom:0}
+td.t{white-space:nowrap;font-weight:700;color:var(--gold)}
+.time{background:var(--goldbg);color:var(--gold);font-weight:700;border-radius:6px;padding:0 6px;white-space:nowrap}
+.help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+footer{background:#4f7d1f;color:#eef6e2;text-align:center;font-size:15px}
+footer a{color:#fff}
+@media(max-width:860px){.start,.help{grid-template-columns:minmax(0,1fr)}section.step,section.step.flip{grid-template-columns:minmax(0,1fr)}section.step.flip .shot{order:0}.shot{max-width:300px}}
+@media(max-width:600px){body{font-size:16px}.phones{gap:8px}.phone{border-radius:16px 16px 0 0}th,td{padding:9px 10px;font-size:14px}}
+@media print{nav.steps{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}section.step{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Your Sudhamrtam app,<br>step by step</h1>
+    <p class="lead">Sign in with your mobile number, add your address and start your milk. It takes about five minutes. After that, everything is in one place: your milk, the shop and your monthly bill.</p>
+    <div class="meta"><span class="pill">Fresh milk at your door</span><span class="pill">Ghee, honey and wood-pressed oils</span><span class="pill">Pause any time you travel</span></div>
+    <div class="phones" aria-hidden="true">
+      <div class="phone"><img src="2-shop.png" alt=""></div>
+      <div class="phone"><img src="6-subscriptions.png" alt=""></div>
+      <div class="phone"><img src="7-bill.png" alt=""></div>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" aria-label="Steps">
+  <div class="wrap">
+    <a href="#begin"><span class="n">1</span>Get started</a>
+    <a href="#milk"><span class="n">2</span>Start your milk</a>
+    <a href="#change"><span class="n">3</span>Change or pause</a>
+    <a href="#shop"><span class="n">4</span>Shop</a>
+    <a href="#bills"><span class="n">5</span>Milk bills</a>
+    <a href="#help"><span class="n">6</span>Help</a>
+  </div>
+</nav>
+
+<main class="band" style="padding-top:clamp(28px,4vw,48px)">
+<div class="wrap">
+
+  <div id="begin">
+    <div class="head"><span class="n">1</span><h2>Get started</h2></div>
+    <p style="max-width:44em;color:var(--soft)">Three short things, once. Our new app starts fresh, so please sign in again even if you used Sudhamrtam before.</p>
+    <div class="start">
+      <div class="card">
+        <span class="n">a</span>
+        <h3>Install the app</h3>
+        <p>Open the Google Play link we sent you on WhatsApp and tap <b>Install</b>. No Android phone? Open <b>sudhamrtam.in</b> in any browser. It works the same way.</p>
+      </div>
+      <div class="card">
+        <span class="n">b</span>
+        <h3>Sign in with your number</h3>
+        <p>Go to <span class="where">Account</span> and tap <b>Sign in with phone</b>. Type your 10-digit mobile number and tap <b>Send code</b>. A 6-digit code comes on <b>WhatsApp</b>. Type it and tap <b>Verify and sign in</b>.</p>
+        <p>A short tour shows you around the app. You can see it again any time from Account.</p>
+      </div>
+      <div class="card">
+        <span class="n">c</span>
+        <h3>Add your address</h3>
+        <p>Choose your <b>area</b> and your <b>society</b>, and we fill in the address. Then add your <b>block or tower</b> and <b>flat number</b>. For an independent house, type the full address.</p>
+        <p>Mark your home on the map so the delivery partner finds your door.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="step" id="milk" style="margin-top:clamp(32px,5vw,56px)">
+    <div>
+      <div class="head"><span class="n">2</span><h2>Start your milk subscription</h2></div>
+      <p>Your daily milk is set up once. After that it comes by itself.</p>
+      <ol class="do">
+        <li>Open the <span class="where">Subscriptions</span> tab.</li>
+        <li>Under <b>Start a new subscription</b>, tap <b>Cow Milk</b> or <b>Buffalo Milk</b>.</li>
+        <li>Choose when it comes. You can pick more than one time:
+          <div class="chips"><span class="chip">Early morning</span><span class="chip">Morning</span><span class="chip">Evening</span></div></li>
+        <li>Choose how much for each time, from <b>500 ml</b> upwards (500 ml, 750 ml, 1 L…).</li>
+        <li>Choose how often: <b>Daily</b>, <b>Alternate Days</b> or <b>Choose weekdays</b>.</li>
+        <li>Pick the day your milk starts, then tap <b>Save Subscription</b>.</li>
+      </ol>
+      <div class="note"><b>We check every new subscription.</b> It shows “Waiting for approval” until we confirm it. You get a phone notification and a note such as “Your milk starts on…”. Your customer number (Reg No, like SM-1001) then appears in Account and on every bill.</div>
+      <div class="note" style="margin-top:10px"><b>Early morning?</b> The app asks how we should leave it: don't ring the bell, hang the bag on the door handle, leave it with security, and so on.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="6-subscriptions.png" alt="The Subscriptions tab: Milk Bills at the top, Start a new subscription with Cow Milk and Buffalo Milk, and My subscriptions below."></div>
+      <p class="cap">The Subscriptions tab</p>
+    </div>
+  </section>
+
+  <section class="step" id="change">
+    <div>
+      <div class="head"><span class="n">3</span><h2>Change, pause or go on vacation</h2></div>
+      <p>Open <span class="where">Subscriptions</span> and tap your milk. You can change the quantity, pause it, or tap <b>Going on vacation</b> and pick the days you're away. Milk restarts by itself after those days.</p>
+      <p>Make a change before the time below and it counts for that delivery:</p>
+      <table>
+        <thead><tr><th>Delivery</th><th>Change by</th></tr></thead>
+        <tbody>
+          <tr><td>Early morning</td><td class="t">9 PM the evening before</td></tr>
+          <tr><td>Morning</td><td class="t">6 AM that morning</td></tr>
+          <tr><td>Evening</td><td class="t">6 PM that evening</td></tr>
+        </tbody>
+      </table>
+      <p>Tap <b>Delivery calendar</b> to see every day: what was delivered, what's coming and your vacation days.</p>
+      <div class="note"><b>Adding 1 litre or more a day?</b> We confirm big increases first, so we have the milk ready for you. Until then your usual quantity keeps coming.</div>
+    </div>
+    <div class="shot" style="aspect-ratio:auto;border:0;box-shadow:none;background:none;max-width:none">
+      <div class="card" style="height:100%">
+        <h3>A week away? Two taps.</h3>
+        <ol class="do" style="margin-bottom:0">
+          <li>Subscriptions → your milk → <b>Pause</b></li>
+          <li><b>Going on vacation</b></li>
+          <li>Tap the days, or add a date range</li>
+          <li><b>Save vacation days</b></li>
+        </ol>
+        <p style="margin:12px 0 0;color:var(--soft)">No milk, and no charge, on those days.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step flip" id="shop">
+    <div>
+      <div class="shot"><img src="2-shop.png" alt="The Shop tab with dairy, ghee, honey and oils."></div>
+      <p class="cap">The Shop tab</p>
+    </div>
+    <div>
+      <div class="head"><span class="n">4</span><h2>Shop for ghee, honey and oils</h2></div>
+      <ol class="do">
+        <li>Open <span class="where">Shop</span>, pick a product and its pack size, and tap add.</li>
+        <li>Open <span class="where">Cart</span> to check your items, then tap through to checkout.</li>
+        <li>Choose <b>Cash on Delivery</b> or <b>Pay Online</b> (UPI, card or net banking), then <b>Place Order</b>.</li>
+      </ol>
+      <div class="note"><b>Order by <span class="time">9 PM</span>, and it comes the next morning</b> with your milk. You can cancel before 9 PM in <b>My Orders</b> (Account).</div>
+      <div class="note" style="margin-top:10px"><b>Offers apply by themselves.</b> Have a coupon code? Tap <b>Have a coupon code?</b> at checkout. Combo offers show exactly how the price is worked out.</div>
+    </div>
+  </section>
+
+  <section class="step" id="bills">
+    <div>
+      <div class="head"><span class="n">5</span><h2>Your monthly milk bill</h2></div>
+      <p>Once a month you get one bill for your milk, with every delivery listed day by day.</p>
+      <ol class="do">
+        <li>Open <span class="where">Subscriptions</span> and tap <b>Milk Bills</b> at the top.</li>
+        <li>Tap a month to see the full bill, and the PDF button to save or share it.</li>
+        <li>Pay online in the app, or pay the delivery partner in cash or by UPI.</li>
+      </ol>
+      <div class="note"><b>An unpaid bill shows at the top of Subscriptions</b> with its due date: tap it to pay. It shows paid as soon as we receive your payment.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="7-bill.png" alt="A monthly milk bill with the total, Paid in cash, and deliveries day by day."></div>
+      <p class="cap">A monthly bill, day by day</p>
+    </div>
+  </section>
+
+  <section id="help" style="padding-top:clamp(32px,5vw,56px);border-top:1px solid var(--line)">
+    <div class="head"><span class="n">6</span><h2>Need help?</h2></div>
+    <div class="help">
+      <div class="card"><h3>Ask us in the app</h3><p><span class="where">Account</span> → <b>Help &amp; Support</b>. Write your question and our team replies right there.</p></div>
+      <div class="card"><h3>Messages and notices</h3><p>The bell at the top shows our messages: plan approvals, delivery notices and offers.</p></div>
+      <div class="card"><h3>Write to us</h3><p>Email <b>Contact@sudhamrtam.in</b>, or reply on our WhatsApp. We're glad to help you set up.</p></div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p style="margin:0 0 4px;font-weight:500;font-size:17px;color:#fff">Sudhamrtam: fresh milk and more, delivered to your door.</p>
+    <p style="margin:0"><a href="https://sudhamrtam.in">sudhamrtam.in</a> · Contact@sudhamrtam.in</p>
+  </div>
+</footer>
+
+</body>
+</html>
