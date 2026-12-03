@@ -761,7 +761,8 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'More milk not approved: ${subscription.increaseRejectReason} '
+              'More milk not approved: '
+              '${endSentence(subscription.increaseRejectReason!)} '
               'You get ${milkLitresText(subscription.combinedQuantityMl)} a '
               'day.',
               style: const TextStyle(
@@ -1688,4 +1689,12 @@ Future<void> openMilkPlanSetup(BuildContext context, String productId) async {
       builder: (context) => MilkSubscriptionSetupScreen(productId: productId),
     ),
   );
+}
+
+/// [text] as one sentence: a full stop added unless it already ends
+/// with one (or ! or ?), so a reason does not run into the next
+/// sentence (owner 2026-12-03).
+String endSentence(String text) {
+  final t = text.trim();
+  return t.isEmpty || '.!?'.contains(t[t.length - 1]) ? t : '$t.';
 }

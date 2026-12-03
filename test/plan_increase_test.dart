@@ -67,6 +67,15 @@ void main() {
     );
   });
 
+  test('a reason ends its sentence before "You get" (2026-12-03)', () {
+    expect(
+      endSentence(' Will try from next month '),
+      'Will try from next month.',
+    );
+    expect(endSentence('Only 1 L for now.'), 'Only 1 L for now.');
+    expect(endSentence('Sorry!'), 'Sorry!');
+  });
+
   group('on the phone', () {
     late Directory directory;
     late String path;
@@ -114,6 +123,29 @@ void main() {
       saved = await repository.loadSubscriptions();
       expect(saved.map((p) => p.id), containsAll(['p1', 'p2']));
       expect(saved.every((p) => p.increaseMl == null), isTrue);
+    });
+
+    testWidgets('not approved: the reason, a full stop, then the quantity', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 6000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() => MilkDatabaseService.instance.database);
+      await sudhamrtamMilkSubscriptions.loadSavedSubscriptions([
+        plan('p2', reason: 'Will try to accommodate from next month'),
+      ]);
+      await tester.pumpWidget(const MaterialApp(home: MilkPlanScreen()));
+      await tester.pump();
+      expect(
+        find.text(
+          'More milk not approved: Will try to accommodate from next month. '
+          'You get 1.00 L a day.',
+        ),
+        findsOneWidget,
+      );
+      // The app's one plan list, empty again for the next test.
+      await tester.runAsync(sudhamrtamMilkSubscriptions.forgetAll);
     });
 
     testWidgets('the card says more milk waits; until then 1 L', (
