@@ -8,7 +8,8 @@ import '../../models/order_item.dart';
 /// Orders (2026-12-02): orders placed on another phone, the website or
 /// by staff showed nowhere, because My Orders listed only this phone's.
 /// Shown only, never saved: the phone's orders are not cleared at sign
-/// out, so saving them could show them to the next account here.
+/// out, so saving them could show them to the next account here. Once
+/// the server's list is read, [serverOrdersWin] decides what shows.
 /// Null when the order cannot be read.
 CustomerOrder? customerOrderFromServer(Map<String, dynamic> json) {
   try {
@@ -94,6 +95,44 @@ List<CustomerOrder> withServerOrders(
     for (final o in server)
       if (!ids.contains(o.id)) o,
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+}
+
+/// The most orders `GET /v1/orders` sends (the server's
+/// `listOrders` limit): the newest ones.
+const int serverOrderLimit = 50;
+
+/// When the server's list was read (owner decision 2026-12-04, after
+/// the fresh start cleared the server): the server's orders, each as
+/// the phone's copy when it has one, newest first. A phone order the
+/// server does not have was removed there and is not shown: with a
+/// server, an order is saved on the phone only after the server took
+/// it. [serverIds] are all the ids the server sent, also of orders the
+/// app could not read ([customerOrderFromServer] null): the phone's
+/// copy of those still shows. Phone orders older than the server's
+/// list reaches (it sends [serverOrderLimit] at most) are still shown.
+List<CustomerOrder> serverOrdersWin(
+  List<CustomerOrder> local,
+  List<CustomerOrder> server, {
+  Iterable<String>? serverIds,
+}) {
+  final onServer = {...?serverIds, for (final o in server) o.id};
+  final phone = {for (final o in local) o.id: o};
+  final shown = [
+    for (final o in local)
+      if (onServer.contains(o.id)) o,
+    for (final o in server)
+      if (!phone.containsKey(o.id)) o,
+  ];
+  if (onServer.length >= serverOrderLimit && shown.isNotEmpty) {
+    final reachesBack = shown
+        .map((o) => o.createdAt)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    shown.addAll([
+      for (final o in local)
+        if (!onServer.contains(o.id) && o.createdAt.isBefore(reachesBack)) o,
+    ]);
+  }
+  return shown..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 }
 
 /// As [ComboOffer.toProduct] writes the saving.

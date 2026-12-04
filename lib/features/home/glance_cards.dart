@@ -8,6 +8,7 @@ import '../messages/message_inbox.dart';
 import '../messages/messages_screen.dart';
 import '../orders/order_details_screen.dart';
 import '../orders/order_number.dart';
+import '../orders/server_orders.dart';
 
 /// Cards for the top of Home (owner, 2026-11-17): the customer's last
 /// order and new messages, each shown only when there is something to
@@ -121,9 +122,23 @@ class GlanceCard extends StatelessWidget {
 typedef OrderStatusLookup =
     Future<({String status, String? orderRef})?> Function(String orderId);
 
+/// The newest order as My Orders shows it: once the server's list is
+/// read, an order the server no longer has is not shown (2026-12-04);
+/// offline or signed out, the phone's newest.
 Future<CustomerOrder?> _latestOrder() async {
-  final orders = await OrderDatabaseService.instance.getAllOrders();
-  return orders.firstOrNull;
+  final local = await OrderDatabaseService.instance.getAllOrders();
+  final server = OrderDestination.server;
+  if (server == null) return local.firstOrNull;
+  try {
+    final json = await server.fetchOrdersJson();
+    return serverOrdersWin(
+      local,
+      [for (final o in json) ?customerOrderFromServer(o)],
+      serverIds: [for (final o in json) ?o['id'] as String?],
+    ).firstOrNull;
+  } catch (_) {
+    return local.firstOrNull;
+  }
 }
 
 Future<({String status, String? orderRef})?> _serverStatus(

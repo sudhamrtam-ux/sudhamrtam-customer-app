@@ -131,6 +131,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   /// (2026-12-02); shown, not saved.
   List<CustomerOrder> _serverOrders = const [];
 
+  /// The server's list was read at least once: it decides what shows
+  /// ([serverOrdersWin]). Until then, or offline, the phone's orders.
+  bool _serverAnswered = false;
+
+  /// Waiting for the server's first answer: the list waits too, so
+  /// orders the server no longer has do not flash up.
+  late bool _serverPending = widget.api != null;
+
   /// Why the latest statuses could not be read; null when they were
   /// (or there is no server).
   String? _paymentsProblem;
@@ -225,6 +233,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         setState(() {
           _payments = payments;
           _serverOrders = server;
+          _serverAnswered = true;
+          _serverPending = false;
           _paymentsProblem = null;
         });
       }
@@ -244,11 +254,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       // the status saved here.
       debugPrint('My Orders: latest statuses not loaded: $error');
       if (mounted) {
-        setState(
-          () => _paymentsProblem = error is OrderApiException
+        setState(() {
+          _serverPending = false;
+          _paymentsProblem = error is OrderApiException
               ? error.message
-              : 'Could not read the latest order statuses.',
-        );
+              : 'Could not read the latest order statuses.';
+        });
       }
     }
   }
@@ -1028,7 +1039,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         builder: (context, snapshot) {
           // LOADING STATE
 
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (snapshot.connectionState != ConnectionState.done ||
+              _serverPending) {
             return const Center(
               child: CircularProgressIndicator(color: _brandGreen),
             );
@@ -1040,10 +1052,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             return _buildErrorState();
           }
 
-          final orders = withServerOrders(
-            snapshot.data ?? <CustomerOrder>[],
-            _serverOrders,
-          );
+          final local = snapshot.data ?? <CustomerOrder>[];
+          final orders = _serverAnswered
+              ? serverOrdersWin(local, _serverOrders, serverIds: _payments.keys)
+              : withServerOrders(local, _serverOrders);
 
           // EMPTY STATE
 

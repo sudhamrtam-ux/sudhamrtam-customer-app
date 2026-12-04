@@ -362,6 +362,38 @@ void main() {
     expect(saved, isNull);
   });
 
+  testWidgets(
+    'the server has none of the phone orders (fresh start 2026-12-04): none show',
+    (tester) async {
+      final api = OrderApiClient(
+        baseUrl: 'http://api.test',
+        token: () => 'tok',
+        httpClient: MockClient(
+          (request) async => http.Response(jsonEncode({'orders': []}), 200),
+        ),
+      );
+      await open(tester, api: api, until: find.text('No Orders Yet'));
+      expect(find.text('Buffalo Milk'), findsNothing);
+      // Still on the phone: only not shown.
+      final saved = await tester.runAsync(
+        () => OrderDatabaseService.instance.getAllOrders(),
+      );
+      expect(saved, hasLength(2));
+    },
+  );
+
+  testWidgets('offline: the phone orders still show', (tester) async {
+    final api = OrderApiClient(
+      baseUrl: 'http://api.test',
+      token: () => 'tok',
+      httpClient: MockClient(
+        (request) async => throw const SocketException('offline'),
+      ),
+    );
+    await open(tester, api: api, until: find.text('Buffalo Milk'));
+    expect(find.text('No Orders Yet'), findsNothing);
+  });
+
   // Last: it changes the saved statuses.
   testWidgets('Cancel order: unpaid orders the server allows (2026-11-25)', (
     tester,
