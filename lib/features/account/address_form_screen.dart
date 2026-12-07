@@ -176,6 +176,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         if (_inSociety && !list.any((s) => s.id == _society)) {
           _society = null;
         }
+        // An area with just one society (such as Praneeth Pranav
+        // Flora, its own area): chosen for the customer, so its address
+        // fills in at once (owner, 2026-12-07). "Not in a listed
+        // society" stays a choice.
+        if (_society == null && list.length == 1) {
+          _society = list.single.id;
+        }
       });
     } catch (_) {
       // Without the list the customer types the whole address.

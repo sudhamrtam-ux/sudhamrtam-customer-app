@@ -177,7 +177,11 @@ void main() {
             ],
             loadSocieties: (area) async {
               asked.add(area);
-              return const [SocietyChoice(id: 's1', name: 'Green Towers')];
+              // Two, so neither is chosen for the customer.
+              return const [
+                SocietyChoice(id: 's1', name: 'Green Towers'),
+                SocietyChoice(id: 's2', name: 'Lake View'),
+              ];
             },
           ),
         ),
@@ -337,6 +341,62 @@ void main() {
       expect(AddressJson.toJson(a)['delivery_note'], 'Leave at the door');
     });
 
+    testWidgets('an area with one society chooses it and fills its address', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 5000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AddressFormScreen(
+            account: AccountSyncService.localOnly(),
+            findLocation: fakeFindLocation,
+            mapBuilder: fakeMap,
+            loadAreas: () async => const [
+              DeliveryArea(id: 'nizampet', name: 'Nizampet'),
+              DeliveryArea(id: 'ppf', name: 'Praneeth Pranav Flora'),
+            ],
+            loadSocieties: (area) async => area == 'ppf'
+                ? const [
+                    SocietyChoice(
+                      id: 'ppf',
+                      name: 'Praneeth Pranav Flora',
+                      addressLine1: 'Bahadurpally Road, Bowrampet',
+                      city: 'Hyderabad',
+                      state: 'Telangana',
+                      postalCode: '500043',
+                    ),
+                  ]
+                : const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Only the area is picked: the society and its address follow.
+      await tester.tap(find.byKey(const Key('areaField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Praneeth Pranav Flora').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('societyAddress')), findsOneWidget);
+      expect(
+        find.text(
+          'Bahadurpally Road, Bowrampet, Hyderabad, Telangana, 500043',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('blockField')), findsOneWidget);
+
+      // An area with no societies: nothing is chosen.
+      await tester.tap(find.byKey(const Key('areaField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nizampet').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('societyAddress')), findsNothing);
+      expect(find.byKey(const Key('blockField')), findsNothing);
+    });
+
     test(
       'v18 to v19 keeps addresses and adds an empty delivery note',
       () async {
@@ -403,7 +463,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Nizampet').last);
         await tester.pumpAndSettle();
-        await tester.tap(find.textContaining('Society / Apartment').first);
+        // The only society is chosen for them; they change it.
+        await tester.tap(find.text('Green Towers').first);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('noSocietyOption')).last);
         await tester.pumpAndSettle();
