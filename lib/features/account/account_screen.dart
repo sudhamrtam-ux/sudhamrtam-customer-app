@@ -456,56 +456,160 @@ class _SignInCard extends StatelessWidget {
           );
         }
 
-        // The name, with the number under it (owner, 2026-11-24).
-        return Card(
-          child: ListTile(
-            leading: const Icon(Icons.verified_user, color: _brandGreen),
-            title: SignedInName(
-              auth: gateway,
-              builder: (context, _, name) => Text(
-                'Signed in as ${name ?? phoneText(user.phoneNumber)}',
-                key: const Key('accountSignedInAs'),
-              ),
-            ),
-            // The number, and the Reg No on every bill (once a plan is
-            // approved).
-            subtitle: _RegNoLine(phone: phoneText(user.phoneNumber)),
-            trailing: TextButton(
-              onPressed: gateway.signOut,
-              child: const Text('Sign out'),
-            ),
-          ),
+        // The name, with the number under it (owner, 2026-11-24); laid
+        // out as a tidy card (owner, 2026-12-07).
+        return _SignedInCard(
+          gateway: gateway,
+          phone: phoneText(user.phoneNumber),
         );
       },
     );
   }
 }
 
-/// "+91 90523 01616 · Reg No: SM-1002 · Phone number verified": the
-/// Reg No is the number on every bill (owner decision 2026-11-11), once
-/// a plan is approved.
-class _RegNoLine extends StatefulWidget {
-  const _RegNoLine({required this.phone});
+/// The signed-in card: a small "Signed in" label, the name (or the
+/// number when no name is saved) in bold, the number under a name, and
+/// pills for "Verified" and the Reg No. The Reg No is the number on
+/// every bill (owner decision 2026-11-11), once a plan is approved.
+class _SignedInCard extends StatefulWidget {
+  const _SignedInCard({required this.gateway, required this.phone});
 
+  final PhoneAuthGateway gateway;
   final String phone;
 
   @override
-  State<_RegNoLine> createState() => _RegNoLineState();
+  State<_SignedInCard> createState() => _SignedInCardState();
 }
 
-class _RegNoLineState extends State<_RegNoLine> {
+class _SignedInCardState extends State<_SignedInCard> {
   late final Future<String?> _regNo = sudhamrtamAccount.refreshRegNo();
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String?>(
-    future: _regNo,
-    builder: (context, regNo) => Text(
-      [
-        if (widget.phone.isNotEmpty) widget.phone,
-        if (regNo.data != null) 'Reg No: ${regNo.data}',
-        'Phone number verified',
-      ].join(' · '),
-      key: const Key('accountRegNo'),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: Color(0xFFEAF3DC),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.verified_user, color: _cardGreen),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: SignedInName(
+                auth: widget.gateway,
+                builder: (context, _, name) {
+                  final hasName = name != null && name.trim().isNotEmpty;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SIGNED IN',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          hasName ? name : widget.phone,
+                          key: const Key('accountSignedInAs'),
+                          maxLines: 1,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (hasName && widget.phone.isNotEmpty)
+                        Text(
+                          widget.phone,
+                          maxLines: 1,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      FutureBuilder<String?>(
+                        future: _regNo,
+                        builder: (context, regNo) => Wrap(
+                          key: const Key('accountRegNo'),
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            const _Pill(
+                              icon: Icons.check_circle,
+                              text: 'Verified',
+                              color: _cardGreen,
+                            ),
+                            if (regNo.data != null)
+                              _Pill(
+                                icon: Icons.badge_outlined,
+                                text: 'Reg No ${regNo.data}',
+                                color: muted,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            TextButton.icon(
+              onPressed: widget.gateway.signOut,
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Sign out'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const Color _cardGreen = Color(0xFF82B440);
+
+/// A small rounded label with an icon, for "Verified" and the Reg No.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text, required this.color});
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: color),
+        ),
+      ],
     ),
   );
 }

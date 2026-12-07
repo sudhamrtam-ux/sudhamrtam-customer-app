@@ -134,8 +134,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PhoneLoginScreen), findsNothing);
-      // No name saved yet: the number, easy to read.
-      expect(find.text('Signed in as +91 99999 00001'), findsOneWidget);
+      // No name saved yet: the number, easy to read, shown once.
+      expect(find.text('SIGNED IN'), findsOneWidget);
+      expect(find.text('+91 99999 00001'), findsOneWidget);
+      expect(find.text('Verified'), findsOneWidget);
     });
 
     testWidgets('signed in: the name, not the number', (tester) async {
