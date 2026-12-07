@@ -21,6 +21,53 @@ const earlyMorningChoices = [
   'Put in my milk box',
 ];
 
+/// The raw-milk warning (owner request 2026-12-07): early morning milk
+/// is raw and should be boiled soon after it arrives. Shown in the
+/// Early morning popup and on the Early morning card of a milk plan.
+class RawMilkNote extends StatelessWidget {
+  const RawMilkNote({super.key});
+
+  static const title = 'This is raw milk';
+  static const body =
+      'Please boil it as soon as possible, preferably within 3 hours of '
+      'delivery.';
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('raw-milk-note'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4D6),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE0A100)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.local_fire_department_outlined, color: Color(0xFFB26A00)),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$title. ',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  TextSpan(text: body),
+                ],
+              ),
+              style: TextStyle(color: Color(0xFF5A3A00), height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The delivery note's limit (the server's too).
 const deliveryNoteMaxLength = 200;
 
@@ -162,6 +209,8 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
             const Text(
               'We come before sunrise. How should we leave your milk?',
             ),
+            const SizedBox(height: 12),
+            const RawMilkNote(),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

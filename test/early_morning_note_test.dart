@@ -64,6 +64,12 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('Early morning delivery'), findsOneWidget);
+    // Raw milk: boil it soon (owner request 2026-12-07).
+    expect(find.byKey(const Key('raw-milk-note')), findsOneWidget);
+    expect(
+      find.textContaining('within 3 hours', findRichText: true),
+      findsOneWidget,
+    );
     FilterChip chip(int i) => tester.widget(find.byKey(Key('em-choice-$i')));
     expect(chip(1).selected, isTrue); // Ring the bell
     expect(find.text('Gate 2'), findsOneWidget);
@@ -132,9 +138,12 @@ void main() {
       await tester.tap(find.byKey(const Key('shift-evening')));
       await tester.pump();
       expect(asked, 0);
+      expect(find.byKey(const Key('raw-milk-note')), findsNothing);
       await tester.tap(find.byKey(const Key('shift-earlyMorning')));
       await tester.pump();
       expect(asked, 1);
+      // The raw-milk warning shows on the Early morning card (2026-12-07).
+      expect(find.byKey(const Key('raw-milk-note')), findsOneWidget);
       // Switching it off asks nothing.
       await tester.tap(find.byKey(const Key('shift-earlyMorning')));
       await tester.pump();

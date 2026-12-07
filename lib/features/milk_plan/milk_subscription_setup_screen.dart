@@ -691,6 +691,11 @@ class _MilkSubscriptionSetupScreenState
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ),
+              if (shift == MilkDeliveryShift.earlyMorning && _isMilk) ...[
+                const SizedBox(height: 8),
+                const RawMilkNote(),
+                const SizedBox(height: 8),
+              ],
               const Divider(),
               const SizedBox(height: 12),
               const Text(
