@@ -442,13 +442,16 @@ void main() {
     /// Like the server: WELCOME10 (10%) is automatic; SAVE30 is typed
     /// (₹30 off orders of ₹150 or more); others are not valid.
     late List<String?> asked;
+    late List<String?> askedFor;
     late bool welcomeOffered;
     Future<CouponOffer?> fakeCheck({
       String? code,
       required int subtotalPaise,
       required bool hasCombos,
+      String? addressId,
     }) async {
       asked.add(code);
+      askedFor.add(addressId);
       if (code == null) {
         return welcomeOffered
             ? CouponOffer(
@@ -480,6 +483,7 @@ void main() {
 
     setUp(() {
       asked = [];
+      askedFor = [];
       welcomeOffered = true;
     });
 
@@ -500,6 +504,9 @@ void main() {
       await settle(tester);
 
       expect(asked, [null]);
+      // Checked for the delivery address: coupons can be for some
+      // routes or communities only (2026-12-08).
+      expect(askedFor, ['home_1']);
       expect(find.text('WELCOME10 applied · you save ₹20.00'), findsOneWidget);
       expect(find.text('10% off your first order'), findsOneWidget);
       expect(find.text('Coupon WELCOME10'), findsOneWidget);
@@ -512,6 +519,23 @@ void main() {
       expect(order.couponTitle, '10% off your first order');
       expect(order.couponDiscountPaise, 2000);
       expect(OrderApiClient.requestBody(order)['coupon_discount_paise'], 2000);
+    });
+
+    testWidgets('another delivery address: the coupon is checked again', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => setUpAddress(areaId: 'nizampet', withOffice: true),
+      );
+      await pump(tester, checkCoupon: fakeCheck);
+      await settle(tester);
+      expect(askedFor, ['home_1']);
+
+      final office = find.textContaining('Plot 7, Industrial Estate');
+      await tester.ensureVisible(office.first);
+      await tester.tap(office.first);
+      await settle(tester);
+      expect(askedFor, ['home_1', 'office_1']);
     });
 
     testWidgets('removed: not offered again, the order has none', (

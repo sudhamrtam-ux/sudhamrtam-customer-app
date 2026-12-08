@@ -73,6 +73,7 @@ typedef CouponCheck = Future<CouponOffer?> Function({
   String? code,
   required int subtotalPaise,
   required bool hasCombos,
+  String? addressId,
 });
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
@@ -140,8 +141,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// The customer removed the automatic coupon: not offered again.
   bool _autoCouponDeclined = false;
 
-  /// The cart (products in paise, with combos) last checked.
-  (int, bool)? _couponCheckedFor;
+  /// The cart (products in paise, with combos) and delivery address
+  /// last checked: coupons can be for some routes or communities only.
+  (int, bool, String?)? _couponCheckedFor;
 
   final TextEditingController _couponController = TextEditingController();
 
@@ -156,6 +158,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   bool get _cartHasCombos =>
       sudhamrtamCart.items.any((i) => isComboProductId(i.product.id));
+
+  /// The address coupons are checked for: the delivery address; null
+  /// for pickup (the server then uses the default address).
+  String? get _couponAddressId =>
+      _fulfillmentMethod == FulfillmentMethod.delivery
+      ? _selectedAddressId
+      : null;
 
   /// The coupon shown in the totals: on a retry, the prepared order's.
   String? get _shownCouponCode => sudhamrtamCart.isCheckoutRecoveryLocked
@@ -173,7 +182,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// automatic one), once per cart.
   void _keepCouponCurrent(bool isRetry) {
     if (!_couponsOffered || isRetry || _couponBusy) return;
-    final cart = (_cartPaise, _cartHasCombos);
+    // Wait for the delivery address: asking first would ask twice.
+    if (_fulfillmentMethod == FulfillmentMethod.delivery &&
+        _addressesLoading) {
+      return;
+    }
+    final cart = (_cartPaise, _cartHasCombos, _couponAddressId);
     if (_couponCheckedFor == cart) return;
     _couponCheckedFor = cart;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -206,7 +220,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _checkCoupon(String? code, {required bool quietly}) async {
     final check = widget.checkCoupon;
     if (check == null) return;
-    final cart = (_cartPaise, _cartHasCombos);
+    final cart = (_cartPaise, _cartHasCombos, _couponAddressId);
     setState(() {
       _couponBusy = true;
       if (!quietly) _couponMessage = null;
@@ -216,6 +230,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         code: code,
         subtotalPaise: cart.$1,
         hasCombos: cart.$2,
+        addressId: cart.$3,
       );
       if (!mounted) return;
       setState(() {

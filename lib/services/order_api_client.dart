@@ -295,20 +295,30 @@ class OrderApiClient {
   /// with [code], or without a code the automatic one that saves most
   /// (null: none). Throws [CouponRefusedException] when the code cannot
   /// be used, [OrderApiException] when the server cannot be reached.
+  /// [addressId]: the delivery address, for coupons limited to routes or
+  /// communities (2026-12-08); null for pickup (the default address).
   Future<CouponOffer?> checkCoupon({
     String? code,
     required int subtotalPaise,
     required bool hasCombos,
+    String? addressId,
   }) async {
-    final response = await _send(
+    Future<http.Response> ask({required bool withAddress}) => _send(
       'POST',
       'v1/coupons/check',
       body: {
         'code': ?code,
         'subtotal_paise': subtotalPaise,
         'has_combos': hasCombos,
+        if (withAddress) 'address_id': ?addressId,
       },
     );
+    var response = await ask(withAddress: true);
+    // A server before 2026-12-08 refuses the address (400): ask
+    // without it; the order is checked for its address anyway.
+    if (response.statusCode == 400 && addressId != null) {
+      response = await ask(withAddress: false);
+    }
     Map<String, dynamic>? json;
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
