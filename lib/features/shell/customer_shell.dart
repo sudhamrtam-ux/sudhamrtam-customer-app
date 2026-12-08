@@ -16,6 +16,7 @@ import '../cart/site_cart_rail.dart';
 import '../milk_plan/milk_plan_screen.dart';
 import '../milk_plan/milk_sqlite_test_screen.dart';
 import '../account/account_screen.dart';
+import '../account/profile_details_screen.dart';
 import '../tour/app_tour.dart';
 
 class CustomerShell extends StatefulWidget {
@@ -48,6 +49,7 @@ class _CustomerShellState extends State<CustomerShell> {
   final _bellKey = GlobalKey();
   bool _touring = false;
   bool _checkingTour = false;
+  bool _askingName = false;
 
   bool get _signedIn => widget.signedIn?.call() ?? sudhamrtamAccount.isSignedIn;
 
@@ -74,6 +76,9 @@ class _CustomerShellState extends State<CustomerShell> {
   /// over another page (e.g. signing in during checkout): then on the
   /// next tab tap.
   Future<void> _maybeStartTour() async {
+    if (!mounted || _touring || _checkingTour || _askingName) return;
+    // The name comes first; the tour after it.
+    await _maybeAskName();
     if (!mounted || _touring || _checkingTour) return;
     if (isWideSite(context) || !_signedIn) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
@@ -87,6 +92,25 @@ class _CustomerShellState extends State<CustomerShell> {
       _checkingTour = false;
     }
     if (mounted && !isWideSite(context)) setState(() => _touring = true);
+  }
+
+  /// A customer who signed in before names were required, and has
+  /// none, is asked once the account is fetched (owner decision
+  /// 2026-12-08). Not over another page: there the sign-in asks.
+  Future<void> _maybeAskName() async {
+    if (_askingName || !_signedIn) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _askingName = true;
+    try {
+      if (!await sudhamrtamAccount.needsName() || !mounted) return;
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(builder: (_) => ProfileDetailsScreen()),
+      );
+    } catch (_) {
+      // Never in the way of the app when the phone cannot tell.
+    } finally {
+      _askingName = false;
+    }
   }
 
   /// Account → "Show the app tour".

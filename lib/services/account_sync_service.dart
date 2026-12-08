@@ -77,6 +77,23 @@ class AccountSyncService extends ChangeNotifier {
 
   bool get isSignedIn => api != null && auth?.currentUser != null;
 
+  /// The account whose copy the phone last fetched from the server.
+  String? _syncedUid;
+
+  /// Whether the phone's copy came from the server for the signed-in
+  /// account (since this app start), so it can be trusted to say
+  /// what the account lacks.
+  bool get isSynced => isSignedIn && _syncedUid == auth!.currentUser!.uid;
+
+  /// Whether the signed-in account still has no name (owner decision
+  /// 2026-12-08: a name is required). False when signed out, or when
+  /// the server could not be reached: then nobody is asked wrongly.
+  Future<bool> needsName() async {
+    if (!isSynced) return false;
+    final profile = await _profiles.getProfileById(localCustomerId);
+    return (profile?.fullName.trim() ?? '').isEmpty;
+  }
+
   /// The signed-in phone number without +91, if signed in.
   String? get verifiedPhone {
     final phone = isSignedIn ? auth!.currentUser!.phoneNumber : null;
@@ -123,6 +140,7 @@ class AccountSyncService extends ChangeNotifier {
       } else {
         await _pull(client);
       }
+      _syncedUid = user.uid;
       lastSyncError = null;
     } on AccountApiException catch (error) {
       lastSyncError = error.message;
@@ -215,6 +233,7 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   Future<void> _onSignedOut() => _serial(() async {
+    _syncedUid = null;
     await _profiles.deleteProfile(localCustomerId);
     await _setSetting(_linkedKey, null);
     await _setSetting(_unsyncedKey, null);

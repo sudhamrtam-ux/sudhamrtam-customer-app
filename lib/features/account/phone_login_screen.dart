@@ -6,18 +6,26 @@ import '../../core/widgets/site_layout.dart';
 
 import 'package:flutter/services.dart';
 
+import '../../app/sudhamrtam_app.dart';
+import '../../services/account_sync_service.dart';
 import '../../services/phone_auth_service.dart';
+import 'profile_details_screen.dart';
 import '../../core/widgets/page_app_bar.dart';
 
 const _green = Color(0xFF82B440);
 
 /// Two-step phone login: enter number, then the OTP.
 ///
-/// Pops with `true` once the customer is signed in.
+/// Pops with `true` once the customer is signed in. A customer whose
+/// account has no name is asked for it first ([ensureProfileName]);
+/// signing out there pops with `false`.
 class PhoneLoginScreen extends StatefulWidget {
-  const PhoneLoginScreen({super.key, required this.auth});
+  const PhoneLoginScreen({super.key, required this.auth, this.account});
 
   final PhoneAuthGateway auth;
+
+  /// The account to ask the name for; defaults to the app's.
+  final AccountSyncService? account;
 
   @override
   State<PhoneLoginScreen> createState() => _PhoneLoginScreenState();
@@ -35,13 +43,16 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   String? _error;
   bool _finished = false;
 
+  /// Signed in; fetching the account (and maybe asking the name).
+  bool _finishing = false;
+
   @override
   void initState() {
     super.initState();
 
     // Closes the screen however the sign-in completes.
     _authSubscription = widget.auth.authStateChanges().listen((user) {
-      if (user != null) _finish();
+      if (user != null) unawaited(_finish());
     });
   }
 
@@ -53,10 +64,15 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     super.dispose();
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     if (_finished || !mounted) return;
     _finished = true;
-    Navigator.of(context).pop(true);
+    setState(() => _finishing = true);
+    final ok = await ensureProfileName(
+      context,
+      account: widget.account ?? sudhamrtamAccount,
+    );
+    if (mounted) Navigator.of(context).pop(ok);
   }
 
   Future<void> _requestCode({bool resend = false}) async {
@@ -84,7 +100,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
       switch (result) {
         case PhoneAutoVerified():
-          _finish();
+          unawaited(_finish());
         case PhoneCodeSent():
           setState(() {
             _phoneE164 = phone;
@@ -117,7 +133,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
     try {
       await widget.auth.confirmCode(codeSent.verificationId, code);
-      _finish();
+      unawaited(_finish());
     } on PhoneAuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -135,6 +151,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final enteringCode = _codeSent != null;
+    final busy = _busy || _finishing;
 
     return SiteScaffold(
       appBar: PageAppBar(title: const Text('Sign in')),
@@ -162,7 +179,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               TextField(
                 key: const Key('phoneField'),
                 controller: _phoneController,
-                enabled: !_busy,
+                enabled: !busy,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[\d\s+\-]')),
@@ -179,7 +196,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               TextField(
                 key: const Key('codeField'),
                 controller: _codeController,
-                enabled: !_busy,
+                enabled: !busy,
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [
@@ -198,7 +215,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             ],
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: _busy
+              onPressed: busy
                   ? null
                   : (enteringCode ? _confirmCode : _requestCode),
               style: FilledButton.styleFrom(
@@ -206,7 +223,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(50),
               ),
-              child: _busy
+              child: busy
                   ? const SizedBox(
                       width: 20,
                       height: 20,
@@ -223,11 +240,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TextButton(
-                    onPressed: _busy ? null : _changeNumber,
+                    onPressed: busy ? null : _changeNumber,
                     child: const Text('Change number'),
                   ),
                   TextButton(
-                    onPressed: _busy ? null : () => _requestCode(resend: true),
+                    onPressed: busy ? null : () => _requestCode(resend: true),
                     child: const Text('Resend code'),
                   ),
                 ],
