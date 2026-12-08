@@ -104,12 +104,88 @@ void main() {
       );
     });
 
+    test('society tower and flat are numbers (owner decisions 2026-12-08)', () {
+      for (final (typed, kept) in [
+        ('4', 'Tower 4'),
+        ('04', 'Tower 4'),
+        ('Tower 4', 'Tower 4'),
+        ('TOWER  12', 'Tower 12'),
+        ('t4', 'Tower 4'),
+        ('tower-4', 'Tower 4'),
+        ('A', null),
+        ('Tower A', null),
+        ('TOWER NO 4', null),
+        ('0', null),
+        ('', null),
+        (null, null),
+      ]) {
+        expect(CustomerAddress.societyTower(typed), kept, reason: '$typed');
+      }
+      expect(CustomerAddress.towerNumber('Tower 4'), '4');
+      for (final (typed, kept) in [
+        ('101', '101'),
+        (' 1203 ', '1203'),
+        ('G04', 'G04'),
+        ('g-12', 'G12'),
+        ('g 4', 'G4'),
+        ('309, TOWER NO 4', null),
+        ('FLAT NO 217 TOWER 3', null),
+        ('0', null),
+        ('101A', null),
+        ('', null),
+      ]) {
+        expect(CustomerAddress.societyFlat(typed), kept, reason: typed);
+      }
+      expect(
+        address(societyId: 's1', block: 'Tower 4', flat: 'G04').needsNumbers,
+        isFalse,
+      );
+      expect(
+        address(societyId: 's1', block: '4', flat: '101').needsNumbers,
+        isFalse,
+      );
+      expect(
+        address(societyId: 's1', block: '4', flat: '309, TOWER NO 4')
+            .needsNumbers,
+        isTrue,
+      );
+      expect(
+        address(societyId: 's1', block: 'A', flat: '101').needsNumbers,
+        isTrue,
+      );
+      // Houses and typed societies are not asked.
+      expect(
+        address(isHouse: true, flat: 'FLAT NO 217 TOWER 3').needsNumbers,
+        isFalse,
+      );
+      expect(
+        address(societyOther: 'Lake View', block: 'B', flat: '1').needsNumbers,
+        isFalse,
+      );
+      final fixed = address(
+        societyId: 's1',
+        block: 'A',
+        flat: 'x',
+      ).withNumbers(block: 'Tower 4', flat: '101');
+      expect([fixed.id, fixed.societyId, fixed.block, fixed.flat], [
+        'a1',
+        's1',
+        'Tower 4',
+        '101',
+      ]);
+    });
+
     test('which addresses still need the details', () {
       expect(address().needsDetails, isTrue);
       expect(address(flat: '101', block: 'B').needsDetails, isTrue);
       expect(
-        address(societyId: 's1', block: 'B', flat: '101').needsDetails,
+        address(societyId: 's1', block: 'Tower 1', flat: '101').needsDetails,
         isFalse,
+      );
+      // In a listed society, tower and flat are numbers (2026-12-08).
+      expect(
+        address(societyId: 's1', block: 'B', flat: '101').needsDetails,
+        isTrue,
       );
       expect(
         address(societyOther: 'Lake View', block: 'B', flat: '1').needsDetails,
@@ -121,10 +197,10 @@ void main() {
 
     test('the server JSON keeps the details both ways', () {
       final json = AddressJson.toJson(
-        address(societyId: 's1', block: 'B', flat: '101'),
+        address(societyId: 's1', block: 'Tower 2', flat: '101'),
       );
       expect(json['society_id'], 's1');
-      expect(json['block'], 'B');
+      expect(json['block'], 'Tower 2');
       expect(json['flat'], '101');
       expect(json['is_house'], false);
       final back = AddressJson.fromJson({
@@ -219,9 +295,31 @@ void main() {
       // In a society: block and flat.
       await tester.tap(find.text('Save Address'));
       await tester.pumpAndSettle();
-      expect(find.text('Please enter your block or tower'), findsOneWidget);
-      expect(find.text('Please enter your flat number'), findsOneWidget);
-      await type('Block / Tower', 'B');
+      expect(find.text('Enter your tower number only, like 4'), findsOneWidget);
+      expect(
+        find.text(
+          'Enter your flat number only, like 101 (G04 on the ground floor)',
+        ),
+        findsOneWidget,
+      );
+      // Numbers only: letters do not go into the tower box.
+      await type('Tower Number', 'B4');
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('blockField')))
+            .controller!
+            .text,
+        '4',
+      );
+      await type('Flat Number', 'FLAT 1203');
+      await tester.tap(find.text('Save Address'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Enter your flat number only, like 101 (G04 on the ground floor)',
+        ),
+        findsOneWidget,
+      );
       await type('Flat Number', '1203');
       await useCurrentLocation(tester);
       await tester.tap(find.text('Save Address'));
@@ -239,7 +337,7 @@ void main() {
       final a = saved!.single;
       expect(
         [a.societyId, a.societyName, a.societyOther, a.block, a.flat],
-        ['s1', 'Green Towers', null, 'B', '1203'],
+        ['s1', 'Green Towers', null, 'Tower 4', '1203'],
       );
       expect(a.isHouse, isFalse);
     });
@@ -311,8 +409,8 @@ void main() {
       );
       expect(find.widgetWithText(TextFormField, 'PIN Code'), findsNothing);
 
-      await type('Block / Tower', 'B');
-      await type('Flat Number', '1203');
+      await type('Tower Number', '2');
+      await type('Flat Number', 'g-04');
       await tester.enterText(
         find.byKey(const Key('deliveryNoteField')),
         ' Leave at the door ',
@@ -335,7 +433,7 @@ void main() {
         [a.addressLine1, a.city, a.state, a.postalCode, a.landmark],
         ['Road 4, Nizampet', 'Hyderabad', 'Telangana', '500090', ''],
       );
-      expect([a.societyId, a.block, a.flat], ['s1', 'B', '1203']);
+      expect([a.societyId, a.block, a.flat], ['s1', 'Tower 2', 'G04']);
       expect(a.deliveryNote, 'Leave at the door');
       // The server gets the note too.
       expect(AddressJson.toJson(a)['delivery_note'], 'Leave at the door');
@@ -579,7 +677,9 @@ void main() {
     });
 
     testWidgets('stays hidden when complete or dismissed', (tester) async {
-      await show(tester, [address(societyId: 's1', block: 'B', flat: '1')]);
+      await show(tester, [
+        address(societyId: 's1', block: 'Tower 1', flat: '1'),
+      ]);
       expect(find.byKey(const Key('addressDetailsCard')), findsNothing);
       await show(tester, [address()], dismissed: true);
       expect(find.byKey(const Key('addressDetailsCard')), findsNothing);

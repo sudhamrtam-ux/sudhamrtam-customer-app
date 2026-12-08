@@ -89,11 +89,78 @@ class CustomerAddress {
   /// Society, block or flat is missing (an address saved before
   /// they were asked for); deliveries sort by them.
   bool get needsDetails =>
+      needsNumbers ||
       _blank(flat) ||
       (!isHouse &&
           (_blank(block) || (societyId == null && _blank(societyOther))));
 
   static bool _blank(String? s) => s == null || s.trim().isEmpty;
+
+  /// In a listed society, tower and flat are numbers (owner decisions
+  /// 2026-12-08; the server checks the same): an address saved before
+  /// breaks it ("A", "309, TOWER NO 4") and is asked to be fixed.
+  bool get needsNumbers =>
+      !isHouse &&
+      societyId != null &&
+      (societyTower(block) == null || societyFlat(flat) == null);
+
+  /// A society tower as kept: "Tower 4", from "4", "04", "Tower 4",
+  /// "T4" or "tower-4"; null for anything else.
+  static String? societyTower(String? block) {
+    final text = (block ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+    final m = RegExp(
+      r'^(?:(?:tower|twr)(?:\s*[-.:#]\s*|\s+)|t\s*[-.]?\s*)?(\d{1,3})$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final n = m == null ? 0 : int.parse(m.group(1)!);
+    return n > 0 ? 'Tower $n' : null;
+  }
+
+  /// "4" for "Tower 4"; null when [block] is not a tower number.
+  static String? towerNumber(String? block) =>
+      societyTower(block)?.substring('Tower '.length);
+
+  /// A society flat as kept: digits ("101"), or G and digits on the
+  /// ground floor ("G04"); null for anything else.
+  static String? societyFlat(String? flat) {
+    final m = RegExp(
+      r'^(g\s*-?\s*)?(\d{1,5})$',
+      caseSensitive: false,
+    ).firstMatch((flat ?? '').trim());
+    if (m == null) return null;
+    if (m.group(1) != null) return 'G${m.group(2)}';
+    return int.parse(m.group(2)!) > 0 ? m.group(2) : null;
+  }
+
+  /// This address with tower [block] and [flat] (as kept).
+  CustomerAddress withNumbers({required String block, required String flat}) =>
+      CustomerAddress(
+        id: id,
+        customerId: customerId,
+        areaId: areaId,
+        label: label,
+        recipientName: recipientName,
+        phoneNumber: phoneNumber,
+        addressLine1: addressLine1,
+        addressLine2: addressLine2,
+        landmark: landmark,
+        city: city,
+        state: state,
+        postalCode: postalCode,
+        latitude: latitude,
+        longitude: longitude,
+        isDefault: isDefault,
+        isBilling: isBilling,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+        societyId: societyId,
+        societyName: societyName,
+        societyOther: societyOther,
+        block: block,
+        flat: flat,
+        isHouse: isHouse,
+        deliveryNote: deliveryNote,
+      );
 
   /// "Block B", but "Tower 3" / "Wing C" as typed.
   static String blockText(String block) =>

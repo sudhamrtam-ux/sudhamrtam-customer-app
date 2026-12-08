@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../services/account_sync_service.dart';
 import '../../services/phone_auth_service.dart';
+import 'address_numbers_screen.dart';
 import 'profile_details_screen.dart';
 import '../../core/widgets/page_app_bar.dart';
 
@@ -68,10 +69,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     if (_finished || !mounted) return;
     _finished = true;
     setState(() => _finishing = true);
-    final ok = await ensureProfileName(
-      context,
-      account: widget.account ?? sudhamrtamAccount,
-    );
+    final account = widget.account ?? sudhamrtamAccount;
+    var ok = await ensureProfileName(context, account: account);
+    // Then tower and flat as numbers, in a society (2026-12-08).
+    if (ok && mounted) {
+      ok = await ensureAddressNumbers(context, account: account);
+    }
     if (mounted) Navigator.of(context).pop(ok);
   }
 

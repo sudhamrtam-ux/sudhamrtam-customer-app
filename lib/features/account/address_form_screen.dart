@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/widgets/site_layout.dart';
 
@@ -75,6 +76,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   final _postalCodeController = TextEditingController();
   final _blockController = TextEditingController();
   final _flatController = TextEditingController();
+
+  /// A tower or flat saved before that is not a number, shown under
+  /// its box (2026-12-08).
+  String? _typedBlock;
+  String? _typedFlat;
   final _noteController = TextEditingController();
 
   /// Two ways to give the address (owner decision 2026-11-24):
@@ -141,6 +147,21 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     _isDefault = address.isDefault;
     _blockController.text = address.block ?? '';
     _flatController.text = address.flat ?? '';
+    // In a society, tower and flat are numbers (2026-12-08): a number
+    // saved before is shown as one; anything else is shown under the
+    // empty box, to type again.
+    if (address.societyId != null && !address.isHouse) {
+      final tower = CustomerAddress.towerNumber(address.block);
+      final flat = CustomerAddress.societyFlat(address.flat);
+      _blockController.text = tower ?? '';
+      _flatController.text = flat ?? '';
+      if (tower == null && (address.block?.trim() ?? '').isNotEmpty) {
+        _typedBlock = address.block!.trim();
+      }
+      if (flat == null && (address.flat?.trim() ?? '').isNotEmpty) {
+        _typedFlat = address.flat!.trim();
+      }
+    }
     _noteController.text = address.deliveryNote ?? '';
     _society =
         address.societyId ??
@@ -370,12 +391,21 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               key: const Key('blockField'),
               controller: _blockController,
               enabled: !_isSaving,
-              textCapitalization: TextCapitalization.characters,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
               decoration: decoration(
-                'Block / Tower',
-                hint: 'e.g. B or Tower 3',
+                'Tower Number',
+                hint: 'e.g. 4',
+                help: _typedBlock == null
+                    ? 'Numbers only'
+                    : 'Numbers only. You had typed "$_typedBlock".',
               ),
-              validator: (v) => required(v, 'Please enter your block or tower'),
+              validator: (v) => CustomerAddress.societyTower(v) == null
+                  ? 'Enter your tower number only, like 4'
+                  : null,
             ),
           ),
         Padding(
@@ -387,14 +417,20 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             textCapitalization: TextCapitalization.characters,
             decoration: decoration(
               inSociety ? 'Flat Number' : 'House / Flat Number',
-              hint: inSociety ? 'e.g. 101' : 'e.g. 7-1-45 or 101',
+              hint: inSociety ? 'e.g. 101 or G04' : 'e.g. 7-1-45 or 101',
+              help: !inSociety
+                  ? null
+                  : _typedFlat == null
+                  ? 'Numbers only; G and the number on the ground floor'
+                  : 'Numbers only (G04 on the ground floor). '
+                        'You had typed "$_typedFlat".',
             ),
-            validator: (v) => required(
-              v,
-              inSociety
-                  ? 'Please enter your flat number'
-                  : 'Please enter your house or flat number',
-            ),
+            validator: (v) => inSociety
+                ? (CustomerAddress.societyFlat(v) == null
+                      ? 'Enter your flat number only, like 101 '
+                            '(G04 on the ground floor)'
+                      : null)
+                : required(v, 'Please enter your house or flat number'),
           ),
         ),
       ],
@@ -507,8 +543,12 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               ].firstOrNull
             : null,
         societyOther: null,
-        block: inSociety ? _blockController.text.trim() : null,
-        flat: _flatController.text.trim(),
+        block: inSociety
+            ? CustomerAddress.societyTower(_blockController.text)
+            : null,
+        flat: inSociety
+            ? CustomerAddress.societyFlat(_flatController.text)
+            : _flatController.text.trim(),
         deliveryNote: note.isEmpty ? null : note,
       );
 

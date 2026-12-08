@@ -16,6 +16,7 @@ import '../cart/site_cart_rail.dart';
 import '../milk_plan/milk_plan_screen.dart';
 import '../milk_plan/milk_sqlite_test_screen.dart';
 import '../account/account_screen.dart';
+import '../account/address_numbers_screen.dart';
 import '../account/profile_details_screen.dart';
 import '../tour/app_tour.dart';
 
@@ -96,16 +97,22 @@ class _CustomerShellState extends State<CustomerShell> {
 
   /// A customer who signed in before names were required, and has
   /// none, is asked once the account is fetched (owner decision
-  /// 2026-12-08). Not over another page: there the sign-in asks.
+  /// 2026-12-08); then a society address whose tower or flat is not a
+  /// number (also 2026-12-08). Not over another page: there the
+  /// sign-in asks.
   Future<void> _maybeAskName() async {
     if (_askingName || !_signedIn) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _askingName = true;
     try {
-      if (!await sudhamrtamAccount.needsName() || !mounted) return;
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(builder: (_) => ProfileDetailsScreen()),
-      );
+      if (await sudhamrtamAccount.needsName() && mounted) {
+        final named = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(builder: (_) => ProfileDetailsScreen()),
+        );
+        if (named != true || !mounted) return;
+      }
+      // Then tower and flat as numbers, in a society (2026-12-08).
+      if (mounted) await ensureAddressNumbers(context);
     } catch (_) {
       // Never in the way of the app when the phone cannot tell.
     } finally {
