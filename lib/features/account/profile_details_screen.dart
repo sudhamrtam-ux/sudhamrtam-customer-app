@@ -24,6 +24,17 @@ Future<bool> ensureProfileName(
   // Fetch the account first: a returning customer's name is on the
   // server, so they are not asked again.
   await sync.syncNow();
+  // Not fetched (no internet): whether a name is missing is unknown,
+  // so the sign-in waits until it is (owner request 2026-12-09).
+  if (sync.isSignedIn && !sync.isSynced) {
+    if (!context.mounted) return false;
+    final loaded = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => AccountNotLoadedScreen(account: sync),
+      ),
+    );
+    if (loaded != true) return false;
+  }
   if (!await sync.needsName()) return sync.isSignedIn;
   if (!context.mounted) return false;
   final saved = await Navigator.of(context).push<bool>(
@@ -32,6 +43,109 @@ Future<bool> ensureProfileName(
     ),
   );
   return saved == true;
+}
+
+/// Shown after signing in when the account could not be fetched:
+/// Try again until it is (pops true), or Sign out (pops false). No
+/// Back, so the name step cannot be skipped.
+class AccountNotLoadedScreen extends StatefulWidget {
+  const AccountNotLoadedScreen({super.key, required this.account});
+
+  final AccountSyncService account;
+
+  @override
+  State<AccountNotLoadedScreen> createState() => _AccountNotLoadedState();
+}
+
+class _AccountNotLoadedState extends State<AccountNotLoadedScreen> {
+  bool _trying = false;
+  bool _failedAgain = false;
+
+  Future<void> _retry() async {
+    setState(() => _trying = true);
+    await widget.account.syncNow();
+    if (!mounted) return;
+    if (!widget.account.isSignedIn) {
+      Navigator.of(context).pop(false);
+    } else if (widget.account.isSynced) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _trying = false;
+        _failedAgain = true;
+      });
+    }
+  }
+
+  Future<void> _signOut() async {
+    setState(() => _trying = true);
+    await widget.account.auth?.signOut();
+    if (mounted) Navigator.of(context).pop(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: SiteScaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: const Text('Your account'),
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const Icon(Icons.wifi_off_outlined, size: 56, color: _green),
+              const SizedBox(height: 16),
+              Text(
+                'Could not load your account',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _failedAgain
+                    ? 'Still no connection. Check your internet and try again.'
+                    : 'Check your internet connection and try again.',
+                key: const Key('accountNotLoadedText'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.black54),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const Key('accountRetry'),
+                onPressed: _trying ? null : _retry,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                child: _trying
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Try again'),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  key: const Key('accountSignOut'),
+                  onPressed: _trying ? null : _signOut,
+                  child: const Text('Sign out'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// "Your details": full name (required) and email (optional). There

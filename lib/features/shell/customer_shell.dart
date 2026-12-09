@@ -51,6 +51,7 @@ class _CustomerShellState extends State<CustomerShell> {
   bool _touring = false;
   bool _checkingTour = false;
   bool _askingName = false;
+  DateTime? _lastAccountRetry;
 
   bool get _signedIn => widget.signedIn?.call() ?? sudhamrtamAccount.isSignedIn;
 
@@ -103,6 +104,17 @@ class _CustomerShellState extends State<CustomerShell> {
   Future<void> _maybeAskName() async {
     if (_askingName || !_signedIn) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    // Not fetched yet (no internet at start): fetch again, at most
+    // every 30 s; once it loads, the account change asks again.
+    if (sudhamrtamAccount.isSignedIn && !sudhamrtamAccount.isSynced) {
+      final now = DateTime.now();
+      final last = _lastAccountRetry;
+      if (last == null || now.difference(last) > const Duration(seconds: 30)) {
+        _lastAccountRetry = now;
+        unawaited(sudhamrtamAccount.syncNow());
+      }
+      return;
+    }
     _askingName = true;
     try {
       if (await sudhamrtamAccount.needsName() && mounted) {

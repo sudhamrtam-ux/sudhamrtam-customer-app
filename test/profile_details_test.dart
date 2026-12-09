@@ -166,7 +166,7 @@ void main() {
 
     /// Lets the database and fake server work until [done].
     Future<void> waitFor(WidgetTester tester, bool Function() done) async {
-      for (var i = 0; i < 100 && !done(); i++) {
+      for (var i = 0; i < 400 && !done(); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
@@ -258,6 +258,70 @@ void main() {
       expect(auth.user, isNull);
       expect(showing(), isFalse);
       // Let the sign-out clean-up finish before the test ends.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+    });
+
+    bool notLoaded() =>
+        find.byType(AccountNotLoadedScreen).evaluate().isNotEmpty;
+
+    testWidgets('offline at sign-in: waits; Try again then asks the name', (
+      tester,
+    ) async {
+      server.offline = true;
+      final results = await start(tester);
+      await waitFor(tester, notLoaded);
+      expect(find.text('Could not load your account'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+      expect(showing(), isFalse);
+
+      // Still offline: stays, says so.
+      await tester.tap(find.byKey(const Key('accountRetry')));
+      await waitFor(
+        tester,
+        () => find.textContaining('Still no connection').evaluate().isNotEmpty,
+      );
+      expect(notLoaded(), isTrue);
+      expect(results, isEmpty);
+
+      server.offline = false;
+      await tester.tap(find.byKey(const Key('accountRetry')));
+      await waitFor(tester, showing);
+      expect(notLoaded(), isFalse);
+
+      await tester.enterText(find.byKey(const Key('detailsNameField')), 'Asha');
+      await tester.tap(find.byKey(const Key('detailsSave')));
+      await waitFor(tester, () => results.isNotEmpty);
+      expect(results, [true]);
+      expect(server.fullName, 'Asha');
+    });
+
+    testWidgets('offline at sign-in, returning customer: not asked after', (
+      tester,
+    ) async {
+      server.offline = true;
+      server.fullName = 'Asha';
+      final results = await start(tester);
+      await waitFor(tester, notLoaded);
+      server.offline = false;
+      await tester.tap(find.byKey(const Key('accountRetry')));
+      await waitFor(tester, () => results.isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(results, [true]);
+      expect(showing(), isFalse);
+      expect(notLoaded(), isFalse);
+    });
+
+    testWidgets('offline at sign-in: Sign out ends it', (tester) async {
+      server.offline = true;
+      final results = await start(tester);
+      await waitFor(tester, notLoaded);
+      await tester.tap(find.byKey(const Key('accountSignOut')));
+      await waitFor(tester, () => results.isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(results, [false]);
+      expect(auth.user, isNull);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
       );
