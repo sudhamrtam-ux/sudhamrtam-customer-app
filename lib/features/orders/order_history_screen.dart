@@ -20,6 +20,7 @@ import '../support/support_conversation_screen.dart';
 import 'order_details_screen.dart';
 import 'order_number.dart';
 import 'server_orders.dart';
+import 'order_parts_note.dart';
 import 'order_status_labels.dart';
 import '../../core/widgets/page_app_bar.dart';
 
@@ -322,7 +323,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => OrderDetailsScreen(order: shown),
+        builder: (context) =>
+            OrderDetailsScreen(order: shown, server: _payments[order.id]),
       ),
     );
   }
@@ -865,7 +867,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Widget _buildOrderCard(CustomerOrder order) {
     final server = _payments[order.id];
-    final headline = orderHeadline(order, effectiveStatus(order, server));
+    final headline =
+        partsHeadline(server) ??
+        orderHeadline(order, effectiveStatus(order, server));
     final payment = paymentLabel(order, server);
     final more = order.items.length - _itemsShown;
 
@@ -914,6 +918,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ],
         ),
         ?_helpLine(order),
+        // Delivered in parts (2026-12-09).
+        OrderPartsNote(server: server),
         const SizedBox(height: 16),
         for (final item in order.items.take(_itemsShown)) _buildItemRow(item),
         if (more > 0)

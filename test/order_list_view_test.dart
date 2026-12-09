@@ -262,6 +262,109 @@ void main() {
     expect(find.text('Arriving 6 December'), findsOneWidget);
   });
 
+  testWidgets('an order in parts: each item\'s day and why (2026-12-09)', (
+    tester,
+  ) async {
+    Map<String, dynamic> serverOrder(String id, String status, List items) => {
+      'id': id,
+      'payment_method': 'cash_on_delivery',
+      'payment_status': 'due_on_delivery',
+      'status': status,
+      'items': items,
+    };
+    final api = OrderApiClient(
+      baseUrl: 'http://api.test',
+      token: () => 'tok',
+      httpClient: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'orders': [
+              serverOrder(
+                'aaaa0000aaaa0000aaaa0000aaaa0001',
+                'partly_delivered',
+                [
+                  {
+                    'product_id': 'buffalo_milk',
+                    'product_name': 'Buffalo Milk',
+                    'unit_label': '1 L',
+                    'quantity': 1,
+                    'unit_price_paise': 9000,
+                    'delivery_date': '2026-12-06',
+                    'status': 'delivered',
+                    'held_reason': null,
+                  },
+                  {
+                    'product_id': 'cow_ghee',
+                    'product_name': 'Cow Ghee',
+                    'unit_label': '500 ml',
+                    'quantity': 1,
+                    'unit_price_paise': 60000,
+                    'delivery_date': '2026-12-10',
+                    'status': 'pending',
+                    'held_reason': 'out_of_stock',
+                  },
+                ],
+              ),
+              serverOrder('aaaa0000aaaa0000aaaa0000aaaa0002', 'delivered', []),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    await open(
+      tester,
+      api: api,
+      until: find.byKey(const Key('order-parts-note')),
+    );
+    expect(find.text('Partly delivered · rest 10 Dec'), findsOneWidget);
+    expect(find.text('Buffalo Milk (1 L) × 1: delivered'), findsOneWidget);
+    expect(
+      find.text('Cow Ghee (500 ml) × 1: arriving 10 Dec (out of stock)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Cash on Delivery: you pay for each part when it comes.'),
+      findsOneWidget,
+    );
+    // The order not in parts shows as before.
+    expect(find.text('Delivered'), findsOneWidget);
+  });
+
+  test('a refund for items cancelled after paying online', () {
+    final status = OrderPaymentStatus.fromOrderJson({
+      'payment_method': 'online',
+      'payment_status': 'paid_online',
+      'status': 'delivered',
+      'refund_due_paise': 6000,
+      'items': [
+        {
+          'product_name': 'Curd',
+          'unit_label': '500 g',
+          'quantity': 1,
+          'delivery_date': '2026-12-06',
+          'status': 'cancelled',
+          'held_reason': 'supplier_delay',
+        },
+      ],
+    });
+    expect(status.isSplit, isTrue);
+    expect(status.refundDuePaise, 6000);
+    expect(status.parts.single.status, 'cancelled');
+    // An order not in parts: no parts.
+    expect(
+      OrderPaymentStatus.fromOrderJson({
+        'payment_method': 'online',
+        'status': 'pending',
+        'items': [
+          {'product_name': 'Curd', 'unit_label': '500 g', 'quantity': 1},
+        ],
+      }).isSplit,
+      isFalse,
+    );
+  });
+
   testWidgets('an order with a help conversation says so', (tester) async {
     final support = SupportApiClient(
       baseUrl: 'https://api.test',

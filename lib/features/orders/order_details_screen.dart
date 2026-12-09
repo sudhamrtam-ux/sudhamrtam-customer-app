@@ -11,6 +11,7 @@ import '../../database/order_ref_service.dart';
 import '../../services/order_api_client.dart' show OrderPaymentStatus;
 import '../milk_bills/bill_pdf.dart' show billLogo, outputBillPdf;
 import 'order_number.dart';
+import 'order_parts_note.dart';
 import 'order_receipt_pdf.dart';
 import 'order_status_labels.dart';
 import '../../core/widgets/page_app_bar.dart';
@@ -21,7 +22,10 @@ import '../../core/widgets/page_app_bar.dart';
 class OrderDetailsScreen extends StatelessWidget {
   final CustomerOrder order;
 
-  const OrderDetailsScreen({super.key, required this.order});
+  /// The server's view, for an order delivered in parts; null if unknown.
+  final OrderPaymentStatus? server;
+
+  const OrderDetailsScreen({super.key, required this.order, this.server});
 
   static const Color _brandGreen = Color(0xFF82B440);
   static const Color _line = Color(0xFFD6E0C8);
@@ -258,7 +262,7 @@ class OrderDetailsScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              StatusChip(deliveryLabel(order.status)),
+              StatusChip(partsHeadline(server) ?? deliveryLabel(order.status)),
               const SizedBox(height: 6),
               _ReceiptButton(order: order),
             ],
@@ -296,11 +300,7 @@ class OrderDetailsScreen extends StatelessWidget {
               style: const TextStyle(color: Colors.black54, fontSize: 12),
             ),
           ),
-        _detailRow(
-          'Total',
-          '₹${order.total.toStringAsFixed(2)}',
-          strong: true,
-        ),
+        _detailRow('Total', '₹${order.total.toStringAsFixed(2)}', strong: true),
       ],
     ],
   );
@@ -373,6 +373,8 @@ class OrderDetailsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _header(),
+                    // Delivered in parts (2026-12-09).
+                    OrderPartsNote(server: server),
                     const SizedBox(height: 10),
                     if (wide)
                       Row(

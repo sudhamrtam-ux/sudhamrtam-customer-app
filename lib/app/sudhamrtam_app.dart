@@ -7,6 +7,7 @@ import '../core/widgets/page_app_bar.dart';
 import '../features/messages/message_inbox.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/milk_bills/milk_bills_screen.dart';
+import '../features/orders/order_history_screen.dart';
 import '../features/account/profile_photo.dart';
 import '../features/shell/customer_shell.dart';
 import '../models/cart_manager.dart';
@@ -204,6 +205,14 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
       tabRequests.value = 2;
       return;
     }
+    // Part of an order comes later, or items were cancelled
+    // (2026-12-09): My Orders, read again from the server.
+    if (tap.type == 'order' && navigator != null) {
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen()),
+      );
+      return;
+    }
     // A bill is ready or due: open the milk bills.
     if (tap.type == 'bill' && navigator != null) {
       navigator.push(
@@ -229,6 +238,7 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
     if (arrival.tap.type == 'delivery' ||
         arrival.tap.type == 'plan' ||
         arrival.tap.type == 'bill' ||
+        arrival.tap.type == 'order' ||
         arrival.tap.type == 'tomorrow' ||
         arrival.tap.type == 'support_reply') {
       sudhamrtamMessengerKey.currentState?.showSnackBar(

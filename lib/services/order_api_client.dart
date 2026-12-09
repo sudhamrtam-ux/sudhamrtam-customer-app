@@ -139,7 +139,18 @@ class OrderPaymentStatus {
     this.orderRef,
     this.canCancel = false,
     this.canPayOnline = false,
+    this.parts = const [],
+    this.refundDuePaise = 0,
   });
+
+  /// Delivered in parts (2026-12-09): each item's day and status; empty
+  /// when the order comes all together.
+  final List<OrderItemPart> parts;
+
+  /// Paid online, items since cancelled: what is refunded for them.
+  final int refundDuePaise;
+
+  bool get isSplit => parts.isNotEmpty;
 
   bool get isPaid => paymentStatus == 'paid_online';
 
@@ -159,8 +170,48 @@ class OrderPaymentStatus {
       paymentDueAt: due == null ? null : DateTime.parse(due),
       canCancel: order['can_cancel'] as bool? ?? false,
       canPayOnline: order['can_pay_online'] as bool? ?? false,
+      refundDuePaise: (order['refund_due_paise'] as num?)?.toInt() ?? 0,
+      parts: [
+        for (final i
+            in (order['items'] as List? ?? const [])
+                .cast<Map<String, dynamic>>())
+          if (i['delivery_date'] is String)
+            OrderItemPart(
+              name: i['product_name'] as String? ?? '',
+              unit: i['unit_label'] as String? ?? '',
+              quantity: (i['quantity'] as num?)?.toInt() ?? 1,
+              deliveryDate: i['delivery_date'] as String,
+              status: i['status'] as String? ?? 'pending',
+              heldReason: i['held_reason'] as String?,
+            ),
+      ],
     );
   }
+}
+
+/// One item of an order in parts: the day it comes and what happened.
+class OrderItemPart {
+  const OrderItemPart({
+    required this.name,
+    required this.unit,
+    required this.quantity,
+    required this.deliveryDate,
+    required this.status,
+    this.heldReason,
+  });
+
+  final String name;
+  final String unit;
+  final int quantity;
+
+  /// YYYY-MM-DD.
+  final String deliveryDate;
+
+  /// pending, delivered, not_delivered or cancelled.
+  final String status;
+
+  /// out_of_stock, supplier_delay or other; null when not held back.
+  final String? heldReason;
 }
 
 /// The owner's order rules, as published by the server.
