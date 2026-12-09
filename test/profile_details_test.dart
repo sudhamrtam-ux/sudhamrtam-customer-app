@@ -193,7 +193,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('detailsNameField')),
-        ' Asha Rani ',
+        ' asha  RANI ',
       );
       await tester.enterText(
         find.byKey(const Key('detailsEmailField')),

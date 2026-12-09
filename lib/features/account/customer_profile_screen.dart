@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/name_case.dart';
 import '../../core/widgets/site_layout.dart';
 
 import '../../app/sudhamrtam_app.dart';
@@ -158,7 +159,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     });
 
     try {
-      final name = _nameController.text.trim();
+      final name = cleanName(_nameController.text);
       final phone = _phoneController.text.trim();
       final email = _emailController.text.trim();
 
@@ -340,6 +341,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             controller: _nameController,
             enabled: !_isSaving,
             textCapitalization: TextCapitalization.words,
+            // "D Lokesh Kumar" however it is typed (owner 2026-12-09).
+            inputFormatters: const [NameCaseFormatter()],
             textInputAction: TextInputAction.next,
             maxLength: 100,
             decoration: const InputDecoration(

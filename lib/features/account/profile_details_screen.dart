@@ -4,6 +4,7 @@ import '../../app/sudhamrtam_app.dart';
 import '../../core/widgets/site_layout.dart';
 import '../../services/account_api_client.dart';
 import '../../services/account_sync_service.dart';
+import '../../core/name_case.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -202,7 +203,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
     try {
       final email = _emailController.text.trim();
       await widget.account.saveProfile(
-        fullName: _nameController.text.trim(),
+        fullName: cleanName(_nameController.text),
         email: email.isEmpty ? null : email,
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -292,6 +293,8 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   enabled: !_saving,
                   autofocus: true,
                   textCapitalization: TextCapitalization.words,
+                  // "D Lokesh Kumar" however it is typed (owner 2026-12-09).
+                  inputFormatters: const [NameCaseFormatter()],
                   textInputAction: TextInputAction.next,
                   maxLength: 100,
                   decoration: const InputDecoration(
