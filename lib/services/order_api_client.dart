@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/combo_offer.dart';
+import '../models/customer_address.dart';
 import '../models/customer_order.dart';
 
 /// The order could not be sent or confirmed (no connection, a
@@ -217,6 +218,11 @@ class OrderItemPart {
 /// The owner's order rules, as published by the server.
 class OrderRules {
   final int minimumOrderPaise;
+
+  /// To a flat in a listed society (owner decision 2026-12-11: none,
+  /// the milk round is there every day). Null from an older server:
+  /// [minimumOrderPaise] everywhere.
+  final int? societyMinimumOrderPaise;
   final int deliveryFeePaise;
   final int cutoffHourIst;
 
@@ -229,6 +235,7 @@ class OrderRules {
 
   const OrderRules({
     required this.minimumOrderPaise,
+    this.societyMinimumOrderPaise,
     required this.deliveryFeePaise,
     required this.cutoffHourIst,
     this.paymentMethods = const ['cash_on_delivery'],
@@ -236,6 +243,23 @@ class OrderRules {
   });
 
   double get minimumOrderRupees => minimumOrderPaise / 100;
+
+  /// The minimum order for delivery to [address], in paise: a flat in
+  /// one of Sudhamrtam's societies has its own (none); a typed society
+  /// or a house has the usual one. As the server checks it.
+  int minimumOrderPaiseFor(CustomerAddress? address) {
+    final society = societyMinimumOrderPaise;
+    return society != null &&
+            address != null &&
+            address.societyId != null &&
+            !address.isHouse
+        ? society
+        : minimumOrderPaise;
+  }
+
+  /// True when flats in Sudhamrtam's societies have a lower minimum.
+  bool get societiesOrderLess =>
+      (societyMinimumOrderPaise ?? minimumOrderPaise) < minimumOrderPaise;
 
   /// Cashfree's checkout works on phones and the website, not in the
   /// Windows app (2026-11-25): there it is Cash on Delivery.
@@ -471,6 +495,7 @@ class OrderApiClient {
       final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
       return OrderRules(
         minimumOrderPaise: json['minimum_order_paise'] as int,
+        societyMinimumOrderPaise: json['society_minimum_order_paise'] as int?,
         deliveryFeePaise: json['delivery_fee_paise'] as int,
         cutoffHourIst: json['cutoff_hour_ist'] as int,
         maxDaysAhead: json['max_days_ahead'] as int? ?? 0,

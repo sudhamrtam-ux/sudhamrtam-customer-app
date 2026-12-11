@@ -632,7 +632,11 @@ class _DeliveryCard extends StatelessWidget {
     }
 
     final minimum = rules.minimumOrderRupees.toStringAsFixed(0);
-    final terms = rules.deliveryFeePaise == 0
+    final terms = rules.societiesOrderLess
+        // No minimum in our societies (owner decision 2026-12-11).
+        ? '${rules.deliveryFeePaise == 0 ? 'Free delivery • ' : ''}'
+              'No minimum order in our societies, ₹$minimum elsewhere'
+        : rules.deliveryFeePaise == 0
         ? 'Free delivery on orders of ₹$minimum or more'
         : 'Minimum order ₹$minimum';
     // Only what the server offers now (checkout follows the same rules).

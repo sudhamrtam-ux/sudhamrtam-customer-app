@@ -290,6 +290,31 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the card says there is no minimum in our societies', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      loadRules: () async => const OrderRules(
+        minimumOrderPaise: 20000,
+        societyMinimumOrderPaise: 0,
+        deliveryFeePaise: 0,
+        cutoffHourIst: 21,
+      ),
+      now: DateTime.utc(2026, 11, 7, 4, 30),
+    );
+
+    expect(
+      find.text(
+        'Free delivery • No minimum order in our societies, ₹200 elsewhere '
+        '• Cash on Delivery',
+      ),
+      findsOneWidget,
+    );
+
+    await finish(tester);
+  });
+
   testWidgets('after the cut-off: shows the later delivery date', (
     tester,
   ) async {

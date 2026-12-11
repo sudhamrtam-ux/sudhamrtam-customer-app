@@ -183,8 +183,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _keepCouponCurrent(bool isRetry) {
     if (!_couponsOffered || isRetry || _couponBusy) return;
     // Wait for the delivery address: asking first would ask twice.
-    if (_fulfillmentMethod == FulfillmentMethod.delivery &&
-        _addressesLoading) {
+    if (_fulfillmentMethod == FulfillmentMethod.delivery && _addressesLoading) {
       return;
     }
     final cart = (_cartPaise, _cartHasCombos, _couponAddressId);
@@ -516,12 +515,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           action: 'Add location',
           onAction: () => _editAddress(address),
         ),
-      if (rules != null && subtotal < rules.minimumOrderRupees)
+      // None to a flat in one of our societies (owner decision
+      // 2026-12-11), as the server checks.
+      if (rules != null && subtotal < rules.minimumOrderPaiseFor(address) / 100)
         (
           message:
               'The minimum order for delivery is '
-              '₹${rules.minimumOrderRupees.toStringAsFixed(0)}. '
-              'Add ₹${(rules.minimumOrderRupees - subtotal).toStringAsFixed(2)} '
+              '₹${(rules.minimumOrderPaiseFor(address) / 100).toStringAsFixed(0)}. '
+              'Add ₹${(rules.minimumOrderPaiseFor(address) / 100 - subtotal).toStringAsFixed(2)} '
               'more to place your order.',
           action: null,
           onAction: null,

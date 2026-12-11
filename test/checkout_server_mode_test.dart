@@ -108,6 +108,7 @@ void main() {
     required String? areaId,
     bool onMap = true,
     bool withOffice = false,
+    String? societyId,
   }) async {
     await CustomerProfileDatabaseService.instance.saveSyncedProfile(
       customerId: AccountSyncService.localCustomerId,
@@ -125,6 +126,9 @@ void main() {
           recipientName: 'Asha',
           phoneNumber: '9876543210',
           addressLine1: 'Flat 1',
+          societyId: societyId,
+          block: societyId == null ? null : 'Tower 1',
+          flat: societyId == null ? null : '101',
           landmark: '',
           city: 'Hyderabad',
           state: 'Telangana',
@@ -393,6 +397,27 @@ void main() {
       findsOneWidget,
     );
     expect(isEnabled(tester, 'Place Order'), isFalse);
+  });
+
+  testWidgets('no minimum to a flat in one of our societies (2026-12-11)', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await setUpAddress(areaId: 'nizampet', societyId: 'flora');
+      await setCart(3); // ₹150
+    });
+    await pump(
+      tester,
+      serverRules: const OrderRules(
+        minimumOrderPaise: 20000,
+        societyMinimumOrderPaise: 0,
+        deliveryFeePaise: 0,
+        cutoffHourIst: 21,
+      ),
+    );
+
+    expect(find.textContaining('The minimum order'), findsNothing);
+    expect(isEnabled(tester, 'Place Order'), isTrue);
   });
 
   testWidgets('a refused order can be cancelled, keeping the cart', (

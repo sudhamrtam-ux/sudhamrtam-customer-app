@@ -376,8 +376,8 @@ List<TourStep> customerTourSteps({
     title: 'Shop',
     body:
         'Milk, curd, paneer, ghee, honey and wood-pressed oils. Order by '
-        '9 PM and it comes the next morning. Minimum order ₹200, with free '
-        'delivery.',
+        '9 PM and it comes the next morning. Free delivery, with no minimum '
+        'order in our societies (₹200 elsewhere).',
     icon: Icons.storefront_outlined,
     target: () => slot(1),
   ),
