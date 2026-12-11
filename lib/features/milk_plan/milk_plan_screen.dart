@@ -14,6 +14,8 @@ import 'milk_plan_merge_dialog.dart';
 import 'milk_subscription_setup_screen.dart';
 import 'not_approved_card.dart';
 import 'vacation_days_screen.dart';
+import '../tour/subscription_guide.dart'
+    show hasSubscription, subscriptionGuideSeen;
 
 // ============================================================
 // MILK PLAN SCREEN
@@ -1673,7 +1675,15 @@ class _CancelledPlans extends StatelessWidget {
 /// Opens the setup for a new subscription to [productId]. With a
 /// server, subscriptions belong to the account, so the customer signs
 /// in first.
-Future<void> openMilkPlanSetup(BuildContext context, String productId) async {
+/// Opens the form for a new subscription to [productId], after
+/// sign-in when needed. [guide]: show how it works (the Home card);
+/// otherwise it shows by itself the first time on this phone for a
+/// customer without a subscription (owner decisions 2026-12-11).
+Future<void> openMilkPlanSetup(
+  BuildContext context,
+  String productId, {
+  bool guide = false,
+}) async {
   final auth = sudhamrtamAuth;
   if (sudhamrtamMilkSync.isAvailable &&
       auth != null &&
@@ -1684,9 +1694,21 @@ Future<void> openMilkPlanSetup(BuildContext context, String productId) async {
     if (!context.mounted || auth.currentUser == null) return;
   }
   if (!context.mounted) return;
+  var showGuide = guide;
+  if (!showGuide && !hasSubscription(sudhamrtamMilkSubscriptions)) {
+    try {
+      showGuide = !await subscriptionGuideSeen();
+    } catch (_) {
+      // No setting to read: no guide.
+    }
+    if (!context.mounted) return;
+  }
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (context) => MilkSubscriptionSetupScreen(productId: productId),
+      builder: (context) => MilkSubscriptionSetupScreen(
+        productId: productId,
+        showGuide: showGuide,
+      ),
     ),
   );
 }

@@ -26,6 +26,7 @@ import 'glance_cards.dart';
 import 'offer_ticker.dart';
 import 'village_scene.dart';
 import 'tomorrow_milk_card.dart';
+import '../tour/subscription_guide.dart' show StartSubscriptionCard;
 
 const _green = Color(0xFF82B440);
 const _darkGreen = Color(0xFF4F7A1F);
@@ -339,6 +340,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 // What the customer should know at once; each only when it
                 // applies.
+                // No subscription yet: how to start one (owner request
+                // 2026-12-11).
+                StartSubscriptionCard(plans: widget.milkPlans),
                 // An address without its map spot or details.
                 const AddressDetailsCard(),
                 // A new subscription Sudhamrtam did not approve, and why.

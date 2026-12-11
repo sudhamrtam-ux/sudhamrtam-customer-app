@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../database/milk_database_service.dart';
@@ -43,12 +45,17 @@ class TourStep {
     required this.body,
     this.target,
     this.icon,
+    this.reveal,
   });
 
   final String title;
   final String body;
   final Rect? Function()? target;
   final IconData? icon;
+
+  /// Brings the option into view first (e.g. scrolls a form to it);
+  /// the stop shows once it is done.
+  final Future<void> Function()? reveal;
 }
 
 /// Where [key]'s widget is on screen; null when it is not shown.
@@ -61,9 +68,17 @@ Rect? rectOf(GlobalKey key) {
 
 /// The tour over the whole screen.
 class AppTourOverlay extends StatefulWidget {
-  const AppTourOverlay({super.key, required this.steps, required this.onEnd});
+  const AppTourOverlay({
+    super.key,
+    required this.steps,
+    required this.onEnd,
+    this.doneLabel = 'Done',
+  });
 
   final List<TourStep> steps;
+
+  /// The last stop's button.
+  final String doneLabel;
 
   /// Called once, when Done or Skip is tapped.
   final VoidCallback onEnd;
@@ -76,31 +91,44 @@ class _AppTourOverlayState extends State<AppTourOverlay> {
   int _index = 0;
   bool _ended = false;
 
+  /// A stop's option is being brought into view: only the dark layer.
+  bool _revealing = false;
+
   @override
   void initState() {
     super.initState();
     // The first stop may be one whose option is not shown.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _passOverHidden());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_passOverHidden()),
+    );
   }
 
   /// The stops that can be shown now.
   bool _shown(TourStep step) => step.target == null || step.target!() != null;
 
-  void _passOverHidden() {
+  Future<void> _passOverHidden() async {
     if (!mounted) return;
-    while (_index < widget.steps.length && !_shown(widget.steps[_index])) {
+    while (_index < widget.steps.length) {
+      final reveal = widget.steps[_index].reveal;
+      if (reveal != null) {
+        setState(() => _revealing = true);
+        await reveal();
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+      }
+      if (_shown(widget.steps[_index])) break;
       _index++;
     }
     if (_index >= widget.steps.length) {
       _end();
     } else {
-      setState(() {});
+      setState(() => _revealing = false);
     }
   }
 
   void _next() {
     setState(() => _index++);
-    _passOverHidden();
+    unawaited(_passOverHidden());
   }
 
   void _end() {
@@ -112,6 +140,12 @@ class _AppTourOverlayState extends State<AppTourOverlay> {
   @override
   Widget build(BuildContext context) {
     if (_index >= widget.steps.length) return const SizedBox.shrink();
+    if (_revealing) {
+      return SizedBox.expand(
+        key: const Key('app-tour'),
+        child: CustomPaint(painter: _ScrimPainter(null)),
+      );
+    }
     final step = widget.steps[_index];
     final overlayBox = context.findRenderObject();
     // Option rects are global; this overlay may not start at 0,0.
@@ -145,6 +179,7 @@ class _AppTourOverlayState extends State<AppTourOverlay> {
           number: number,
           count: options.length,
           last: last,
+          doneLabel: widget.doneLabel,
           welcome: target == null,
           onNext: last ? _end : _next,
           onSkip: _end,
@@ -239,6 +274,7 @@ class _TourCard extends StatelessWidget {
     required this.number,
     required this.count,
     required this.last,
+    required this.doneLabel,
     required this.welcome,
     required this.onNext,
     required this.onSkip,
@@ -248,6 +284,7 @@ class _TourCard extends StatelessWidget {
   final int number;
   final int count;
   final bool last;
+  final String doneLabel;
   final bool welcome;
   final VoidCallback onNext;
   final VoidCallback onSkip;
@@ -307,7 +344,7 @@ class _TourCard extends StatelessWidget {
                   onPressed: onNext,
                   child: Text(
                     last
-                        ? 'Done'
+                        ? doneLabel
                         : welcome
                         ? 'Show me'
                         : 'Next',

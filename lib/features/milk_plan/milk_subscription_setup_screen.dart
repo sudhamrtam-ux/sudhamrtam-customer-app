@@ -14,6 +14,8 @@ import 'early_morning_note.dart';
 import 'offered_shifts.dart';
 import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../../core/widgets/page_app_bar.dart';
+import '../tour/app_tour.dart';
+import '../tour/subscription_guide.dart' show markSubscriptionGuideSeen;
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -100,6 +102,10 @@ class MilkSubscriptionSetupScreen extends StatefulWidget {
   /// request 2026-12-02), saved as the milk address's delivery note.
   final EarlyMorningNoteAsk earlyMorningNote;
 
+  /// Lights up each part of the form in turn when it opens (owner
+  /// request 2026-12-11: new customers are shown how).
+  final bool showGuide;
+
   const MilkSubscriptionSetupScreen({
     super.key,
     this.productId,
@@ -108,6 +114,7 @@ class MilkSubscriptionSetupScreen extends StatefulWidget {
     this.checkAddress = checkMilkAddressLocation,
     this.offeredShifts,
     this.earlyMorningNote = askEarlyMorningNote,
+    this.showGuide = false,
   });
 
   @override
@@ -126,6 +133,15 @@ class _MilkSubscriptionSetupScreenState
   /// still being read.
   Set<MilkDeliveryShift>? _offeredHere;
   bool _checkingShifts = true;
+
+  /// The guide: waiting for the delivery times to be checked, then on.
+  late bool _guidePending = widget.showGuide;
+  bool _guiding = false;
+  final _guideShiftKey = GlobalKey();
+  final _guideQuantityKey = GlobalKey();
+  final _guideFrequencyKey = GlobalKey();
+  final _guideStartKey = GlobalKey();
+  final _guideSaveKey = GlobalKey();
 
   /// Try for 7 days (owner request 2026-11-25): a new subscription
   /// that stops by itself after a week.
@@ -646,6 +662,86 @@ class _MilkSubscriptionSetupScreenState
     }
   }
 
+  /// The shift card the guide points at: the first one switched on.
+  MilkDeliveryShift? get _guideShift {
+    final shown = _shifts;
+    for (final s in shown) {
+      if (_drafts[s]!.enabled) return s;
+    }
+    return shown.isEmpty ? null : shown.first;
+  }
+
+  /// [child] with the guide's [key] when [shift] is the guided one.
+  Widget _guided(MilkDeliveryShift shift, GlobalKey key, Widget child) =>
+      shift == _guideShift ? KeyedSubtree(key: key, child: child) : child;
+
+  /// Scrolls the form to [key]'s part before the guide lights it up.
+  Future<void> _reveal(GlobalKey key) async {
+    final context = key.currentContext;
+    if (context == null) return;
+    await Scrollable.ensureVisible(
+      context,
+      alignment: 0.35,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+
+  List<TourStep> _guideSteps() {
+    TourStep step(GlobalKey key, String title, String body, IconData icon) =>
+        TourStep(
+          title: title,
+          body: body,
+          icon: icon,
+          target: () => rectOf(key),
+          reveal: () => _reveal(key),
+        );
+    final first = _guideShift;
+    final on = first == null ? null : shiftText(first);
+    return [
+      step(
+        _guideShiftKey,
+        'Delivery time',
+        [
+          'Turn on the times you want it to come.',
+          if (on != null && _drafts[first]!.enabled) '$on is on already.',
+          if (_shifts.length > 1) 'You can turn on more than one.',
+        ].join(' '),
+        Icons.schedule,
+      ),
+      step(
+        _guideQuantityKey,
+        'How much',
+        'Tap − or + to choose how much comes each time.',
+        Icons.water_drop_outlined,
+      ),
+      step(
+        _guideFrequencyKey,
+        'How often',
+        'Every day, every other day, or only on the days you pick.',
+        Icons.repeat,
+      ),
+      step(
+        _guideStartKey,
+        'Start date',
+        'It starts on this day. Tap Change to start later.',
+        Icons.event_outlined,
+      ),
+      step(
+        _guideSaveKey,
+        'Save',
+        'Tap Save when it looks right. We check each new subscription and '
+            'send you a message when it is approved. Pause or change it any '
+            'time from Subscriptions.',
+        Icons.check_circle_outline,
+      ),
+    ];
+  }
+
+  void _endGuide() {
+    setState(() => _guiding = false);
+    markSubscriptionGuideSeen().catchError((Object _) {});
+  }
+
   Widget _shiftCard(MilkDeliveryShift shift, _ShiftDraft draft) {
     final title = shiftText(shift);
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -658,30 +754,34 @@ class _MilkSubscriptionSetupScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SwitchListTile(
-              key: Key('shift-${shift.name}'),
-              contentPadding: EdgeInsets.zero,
-              secondary: Icon(shiftIcon(shift), color: _brandGreen),
-              title: Text(
-                '$title Delivery',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+            _guided(
+              shift,
+              _guideShiftKey,
+              SwitchListTile(
+                key: Key('shift-${shift.name}'),
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(shiftIcon(shift), color: _brandGreen),
+                title: Text(
+                  '$title Delivery',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  [
+                    if (shift == MilkDeliveryShift.earlyMorning && _isMilk)
+                      'Last evening\'s milk, kept cold overnight.',
+                    draft.enabled ? 'Enabled' : 'Not selected',
+                  ].join('\n'),
+                ),
+                value: draft.enabled,
+                activeTrackColor: const Color(0xFFE5F0D7),
+                activeThumbColor: _brandGreen,
+                onChanged: (enabled) {
+                  setState(() => draft.enabled = enabled);
+                  if (enabled && shift == MilkDeliveryShift.earlyMorning) {
+                    widget.earlyMorningNote(context);
+                  }
+                },
               ),
-              subtitle: Text(
-                [
-                  if (shift == MilkDeliveryShift.earlyMorning && _isMilk)
-                    'Last evening\'s milk, kept cold overnight.',
-                  draft.enabled ? 'Enabled' : 'Not selected',
-                ].join('\n'),
-              ),
-              value: draft.enabled,
-              activeTrackColor: const Color(0xFFE5F0D7),
-              activeThumbColor: _brandGreen,
-              onChanged: (enabled) {
-                setState(() => draft.enabled = enabled);
-                if (enabled && shift == MilkDeliveryShift.earlyMorning) {
-                  widget.earlyMorningNote(context);
-                }
-              },
             ),
             if (draft.enabled) ...[
               Padding(
@@ -703,37 +803,42 @@ class _MilkSubscriptionSetupScreenState
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  IconButton.filledTonal(
-                    key: Key('$title-less'),
-                    onPressed: _previousQuantity(draft) != null
-                        ? () => setState(
-                            () => draft.quantityMl = _previousQuantity(draft)!,
-                          )
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      _quantityLabel(draft.quantityMl),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+              _guided(
+                shift,
+                _guideQuantityKey,
+                Row(
+                  children: [
+                    IconButton.filledTonal(
+                      key: Key('$title-less'),
+                      onPressed: _previousQuantity(draft) != null
+                          ? () => setState(
+                              () =>
+                                  draft.quantityMl = _previousQuantity(draft)!,
+                            )
+                          : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(
+                        _quantityLabel(draft.quantityMl),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton.filledTonal(
-                    key: Key('$title-more'),
-                    onPressed: _nextQuantity(draft) != null
-                        ? () => setState(
-                            () => draft.quantityMl = _nextQuantity(draft)!,
-                          )
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
+                    IconButton.filledTonal(
+                      key: Key('$title-more'),
+                      onPressed: _nextQuantity(draft) != null
+                          ? () => setState(
+                              () => draft.quantityMl = _nextQuantity(draft)!,
+                            )
+                          : null,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               const Text(
@@ -741,27 +846,34 @@ class _MilkSubscriptionSetupScreenState
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<MilkDeliveryFrequency>(
-                key: ValueKey('$title-${draft.frequency.name}'),
-                initialValue: draft.frequency,
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-                items: [
-                  for (final f in _frequenciesFor(draft))
-                    DropdownMenuItem(
-                      value: f,
-                      child: Text(switch (f) {
-                        MilkDeliveryFrequency.daily => 'Daily Delivery',
-                        MilkDeliveryFrequency.alternateDays => 'Alternate Days',
-                        MilkDeliveryFrequency.selectedDays => 'Selected Days',
-                        MilkDeliveryFrequency.randomDays => 'Random Days',
-                      }),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => draft.frequency = value);
-                  }
-                },
+              _guided(
+                shift,
+                _guideFrequencyKey,
+                DropdownButtonFormField<MilkDeliveryFrequency>(
+                  key: ValueKey('$title-${draft.frequency.name}'),
+                  initialValue: draft.frequency,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final f in _frequenciesFor(draft))
+                      DropdownMenuItem(
+                        value: f,
+                        child: Text(switch (f) {
+                          MilkDeliveryFrequency.daily => 'Daily Delivery',
+                          MilkDeliveryFrequency.alternateDays =>
+                            'Alternate Days',
+                          MilkDeliveryFrequency.selectedDays => 'Selected Days',
+                          MilkDeliveryFrequency.randomDays => 'Random Days',
+                        }),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => draft.frequency = value);
+                    }
+                  },
+                ),
               ),
               if (!_offer.comesEveryDay)
                 Padding(
@@ -804,10 +916,14 @@ class _MilkSubscriptionSetupScreenState
                 ),
               ],
               if (draft.frequency != MilkDeliveryFrequency.randomDays)
-                _StartDateRow(
-                  key: Key('$title-start'),
-                  start: draft.startDate,
-                  onChange: () => _pickStart(draft),
+                _guided(
+                  shift,
+                  _guideStartKey,
+                  _StartDateRow(
+                    key: Key('$title-start'),
+                    start: draft.startDate,
+                    onChange: () => _pickStart(draft),
+                  ),
                 ),
               // A running plan that ends (a trial week, or a set end):
               // the customer keeps it going here.
@@ -865,6 +981,14 @@ class _MilkSubscriptionSetupScreenState
         ? '${shiftNames.single} delivery.'
         : 'Choose ${shiftNames.sublist(0, shiftNames.length - 1).join(', ')}'
               ' or ${shiftNames.last}, or more than one.';
+    // The guide starts once the delivery times are known (the form
+    // does not move under it).
+    if (_guidePending && !_checkingShifts) {
+      _guidePending = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _guiding = true);
+      });
+    }
     return SiteScaffold(
       appBar: PageAppBar(
         title: Text(
@@ -874,172 +998,206 @@ class _MilkSubscriptionSetupScreenState
                     : 'Set Up Milk Subscription')
               : (_isEditing ? 'Edit Subscription' : 'Set Up Subscription'),
         ),
+        actions: [
+          IconButton(
+            key: const Key('setup-guide'),
+            tooltip: 'How it works',
+            icon: const Icon(Icons.help_outline),
+            onPressed: _guiding || _checkingShifts
+                ? null
+                : () => setState(() => _guiding = true),
+          ),
+        ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Container(
+      body: Stack(
+        children: [
+          SafeArea(
+            // All of the form is built (not a lazy list), so the guide can
+            // scroll to any part of it.
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F8F0),
-                borderRadius: BorderRadius.circular(16),
-              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    _isMilk
-                        ? Icons.water_drop_outlined
-                        : Icons.shopping_basket_outlined,
-                    size: 56,
-                    color: _brandGreen,
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F8F0),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          _isMilk
+                              ? Icons.water_drop_outlined
+                              : Icons.shopping_basket_outlined,
+                          size: 56,
+                          color: _brandGreen,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _offer.isPack && _offer.unitLabel.isNotEmpty
+                              ? '${_offer.name} · ${_offer.unitLabel}'
+                              : _offer.name,
+                          key: const Key('setup-product'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_priceLine() case final price?) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            price,
+                            key: const Key('setup-price'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: _brandGreen,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(shiftsHint, textAlign: TextAlign.center),
+                        if (_offer.endsOn != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            '${_offer.name} subscriptions end on '
+                            '${MaterialLocalizations.of(context).formatMediumDate(_offer.endsOn!)}.',
+                            key: const Key('setup-product-ends'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFFB26A00)),
+                          ),
+                        ],
+                        if (_isEditing) ...[
+                          const SizedBox(height: 12),
+                          const Chip(
+                            label: Text('Editing Existing Subscription'),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _offer.isPack && _offer.unitLabel.isNotEmpty
-                        ? '${_offer.name} · ${_offer.unitLabel}'
-                        : _offer.name,
-                    key: const Key('setup-product'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_priceLine() case final price?) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      price,
-                      key: const Key('setup-price'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: _brandGreen,
-                        fontWeight: FontWeight.w700,
+                  const SizedBox(height: 24),
+                  if (_canTry)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 18),
+                      color: const Color(0xFFFFF8E1),
+                      child: SwitchListTile(
+                        key: const Key('try-7-days'),
+                        secondary: const Icon(
+                          Icons.local_offer_outlined,
+                          color: Color(0xFFB26A00),
+                        ),
+                        title: const Text(
+                          'Try for 7 days',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          _trial
+                              ? 'Deliveries stop by themselves after 7 days. Liked '
+                                    'it? Tap "Keep it going" in Subscriptions.'
+                              : 'Not sure yet? Get one week, then decide.',
+                        ),
+                        value: _trial,
+                        activeThumbColor: const Color(0xFFB26A00),
+                        onChanged: (on) => setState(() => _trial = on),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 6),
-                  Text(shiftsHint, textAlign: TextAlign.center),
-                  if (_offer.endsOn != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '${_offer.name} subscriptions end on '
-                      '${MaterialLocalizations.of(context).formatMediumDate(_offer.endsOn!)}.',
-                      key: const Key('setup-product-ends'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFB26A00)),
+                  if (_checkingShifts)
+                    const Padding(
+                      key: Key('setup-checking-shifts'),
+                      padding: EdgeInsets.only(bottom: 18),
+                      child: Column(
+                        children: [
+                          LinearProgressIndicator(color: _brandGreen),
+                          SizedBox(height: 8),
+                          Text(
+                            'Checking delivery times for your address...',
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                  if (_isEditing) ...[
-                    const SizedBox(height: 12),
-                    const Chip(label: Text('Editing Existing Subscription')),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            if (_canTry)
-              Card(
-                margin: const EdgeInsets.only(bottom: 18),
-                color: const Color(0xFFFFF8E1),
-                child: SwitchListTile(
-                  key: const Key('try-7-days'),
-                  secondary: const Icon(
-                    Icons.local_offer_outlined,
-                    color: Color(0xFFB26A00),
-                  ),
-                  title: const Text(
-                    'Try for 7 days',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    _trial
-                        ? 'Deliveries stop by themselves after 7 days. Liked '
-                              'it? Tap "Keep it going" in Subscriptions.'
-                        : 'Not sure yet? Get one week, then decide.',
-                  ),
-                  value: _trial,
-                  activeThumbColor: const Color(0xFFB26A00),
-                  onChanged: (on) => setState(() => _trial = on),
-                ),
-              ),
-            if (_checkingShifts)
-              const Padding(
-                key: Key('setup-checking-shifts'),
-                padding: EdgeInsets.only(bottom: 18),
-                child: Column(
-                  children: [
-                    LinearProgressIndicator(color: _brandGreen),
-                    SizedBox(height: 8),
-                    Text(
-                      'Checking delivery times for your address...',
-                      style: TextStyle(color: Colors.black54),
+                  for (final shift in _shifts)
+                    _shiftCard(shift, _drafts[shift]!),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F8F0),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
-                ),
-              ),
-            for (final shift in _shifts) _shiftCard(shift, _drafts[shift]!),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F8F0),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Combined quantity when all chosen shifts deliver',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    totalMl == 0 ? '-' : _quantityLabel(totalMl),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      color: _brandGreen,
-                      fontWeight: FontWeight.bold,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Combined quantity when all chosen shifts deliver',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          totalMl == 0 ? '-' : _quantityLabel(totalMl),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            color: _brandGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Actual daily quantity depends on each shift schedule.',
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Actual daily quantity depends on each shift schedule.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    key: _guideSaveKey,
+                    onPressed: _isSaving || _checkingShifts || _shifts.isEmpty
+                        ? null
+                        : _saveMilkSubscription,
+                    icon: Icon(
+                      _isEditing
+                          ? Icons.save_outlined
+                          : Icons.check_circle_outline,
+                    ),
+                    label: Text(
+                      _isSaving
+                          ? 'Saving...'
+                          : (_isEditing
+                                ? 'Save Changes'
+                                : _isMilk
+                                ? 'Save Milk Subscription'
+                                : 'Save Subscription'),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _brandGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Center(
+                    child: Text(
+                      'Pure • Natural • Delivered Fresh',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _isSaving || _checkingShifts || _shifts.isEmpty
-                  ? null
-                  : _saveMilkSubscription,
-              icon: Icon(
-                _isEditing ? Icons.save_outlined : Icons.check_circle_outline,
-              ),
-              label: Text(
-                _isSaving
-                    ? 'Saving...'
-                    : (_isEditing
-                          ? 'Save Changes'
-                          : _isMilk
-                          ? 'Save Milk Subscription'
-                          : 'Save Subscription'),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: _brandGreen,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+          ),
+          if (_guiding)
+            Positioned.fill(
+              child: AppTourOverlay(
+                key: const Key('subscription-guide'),
+                steps: _guideSteps(),
+                doneLabel: 'Got it',
+                onEnd: _endGuide,
               ),
             ),
-            const SizedBox(height: 24),
-            const Center(
-              child: Text(
-                'Pure • Natural • Delivered Fresh',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
