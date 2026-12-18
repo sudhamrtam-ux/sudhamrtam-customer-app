@@ -5,6 +5,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../account/phone_login_screen.dart';
 import '../milk_bills/milk_bills_screen.dart';
+import '../milk_bills/spoiled_milk.dart';
 import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
@@ -294,6 +295,7 @@ class MilkPlanScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16, wide ? 24 : 16, 16, 24),
             children: [
               const MilkBillsReminder(),
+              const FreshPromiseCard(),
               // A new subscription Sudhamrtam did not approve, and why.
               const NotApprovedCard(),
               heading,

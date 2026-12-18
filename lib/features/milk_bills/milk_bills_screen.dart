@@ -442,13 +442,15 @@ class _BillAmounts extends StatelessWidget {
       child: Column(
         children: [
           row('Actual amount', billRupees(bill.subtotalPaise)),
-          if (bill.discountPaise > 0)
+          if (bill.discountPaise > bill.creditPaise)
             row(
               percent == null
                   ? 'Discount'
                   : 'Discount (${billPercent(percent)})',
-              '− ${billRupees(bill.discountPaise)}',
+              '− ${billRupees(bill.discountPaise - bill.creditPaise)}',
             ),
+          if (bill.creditPaise > 0)
+            row('Spoiled milk credit', '− ${billRupees(bill.creditPaise)}'),
           row('GST', '+ ${billRupees(bill.gstPaise)}'),
           const Divider(),
           row('Total', billRupees(bill.totalPaise), bold: true),

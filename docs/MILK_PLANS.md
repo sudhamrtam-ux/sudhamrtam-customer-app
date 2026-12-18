@@ -21,6 +21,14 @@ A change that adds **1 L or more a day** (all shifts added up) to an approved su
 
 `lib/features/milk_bills/` shows monthly milk bills from the server (`MilkBillApiClient`, global `sudhamrtamMilkBills`; null without a server). They are not stored on the phone. `MilkBillsReminder` at the top of the Milk Plan tab shows unpaid bills and the due date; the Account tab links to the list. Online payment uses the same `PaymentLauncher` as orders, and only the server's check says a bill is paid. Staff record cash payments in the staff app (`../sudhamrtam_staff_app`).
 
+## Spoiled milk is not charged (owner request 2026-12-18)
+
+`lib/features/milk_bills/spoiled_milk.dart`. A delivered subscription product (milk or packs, not shop orders) can be reported until the end of the day after the delivery: how much (250 ml steps, packs whole), what was wrong, a required photo (`pickClaimPhoto`, at most 300 KB) and a note. The owner or a manager approves all or part, or rejects with a reason; the customer gets a `milk_claim` notification that opens `SpoiledMilkScreen`.
+
+- The server decides what can be reported (`can_claim` on each `/v1/milk-deliveries` item); the app never works out the time limit itself. Older servers send nothing and the feature stays hidden, except the Account tile.
+- Ways in: `FreshPromiseCard` on Home and Subscriptions (only while something can be reported), a day in the Milk Bills calendar, and Account → Milk not good?
+- Approved milk stays delivered, with `reimbursed_ml` not charged; the calendar totals show "Reimbursed, not charged" and the bill PDF's day says "Reimbursed". If that bill was already sent, the amount comes off the next bill as `credit_paise` ("Spoiled milk credit"), which the server includes in `discount_paise`.
+
 ## Milk Bills calendar in tiles (owner request 2026-11-29)
 
 - `MilkCalendar`: the calendar is a bordered tile (`calendarTile`); from 760 px wide the month's notes (vacation `calendarVacation`, coming `calendarComing`, totals `calendarTotals` titled "This month so far" / "Month summary") sit beside it, below on phones. Every day is a bordered box; a day with one delivery done and one missed is green with a red dot (legend "One delivery missed"), not red. Bills show two across from 760 px, bordered.

@@ -204,6 +204,14 @@ List<BillPdfDay> billPdfDays(Map<String, dynamic> print) {
           );
         }
         final that = deliveries.where((x) => x['date'] == date);
+        // Delivered but spoiled: not charged (2026-12-18).
+        if (that.any(
+          (x) => (x['items'] as List? ?? const []).any(
+            (i) => ((i as Map)['reimbursed_ml'] as int? ?? 0) > 0,
+          ),
+        )) {
+          return BillPdfDay(date, 'Reimbursed');
+        }
         if (that.any((x) => x['outcome'] == 'not_delivered')) {
           return BillPdfDay(date, 'Not delivered', missed: true);
         }
@@ -256,7 +264,9 @@ Future<Uint8List> buildBillPdf(
   final pausedDays = days.where((d) => d.paused).length;
 
   final subtotal = bill['subtotal_paise'] as int? ?? bill['total_paise'] as int;
-  final discount = bill['discount_paise'] as int? ?? 0;
+  // Credit for spoiled milk on an earlier bill is part of the discount.
+  final credit = bill['credit_paise'] as int? ?? 0;
+  final discount = (bill['discount_paise'] as int? ?? 0) - credit;
   final percent = bill['discount_percent_bp'] as int?;
   final gst = bill['gst_paise'] as int? ?? 0;
   final total = bill['total_paise'] as int;
@@ -915,6 +925,11 @@ Future<Uint8List> buildBillPdf(
                                     ? 'Discount'
                                     : 'Discount (${(percent / 100).toStringAsFixed(percent % 100 == 0 ? 0 : 2)}%)',
                                 '- ${billPdfAmount(discount)}',
+                              ),
+                            if (credit > 0)
+                              sumRow(
+                                'Spoiled milk credit',
+                                '- ${billPdfAmount(credit)}',
                               ),
                             if (gst > 0 && gstin != null) ...[
                               sumRow('CGST', billPdfAmount(cgst)),

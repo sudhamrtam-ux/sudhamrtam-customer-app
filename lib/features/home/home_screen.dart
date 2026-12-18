@@ -13,6 +13,7 @@ import '../../services/offer_api_client.dart';
 import '../../services/order_api_client.dart';
 import '../checkout/order_destination.dart';
 import '../milk_bills/milk_bills_screen.dart';
+import '../milk_bills/spoiled_milk.dart';
 import '../milk_plan/not_approved_card.dart';
 import '../shop/product_image.dart';
 import '../../models/milk_subscription.dart';
@@ -349,6 +350,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const NotApprovedCard(),
                 // A milk bill to pay.
                 const MilkBillsReminder(unpaidOnly: true),
+                // Milk delivered today or yesterday that was not good
+                // is not charged (owner request 2026-12-18).
+                FreshPromiseCard(key: ValueKey('fresh-$_tomorrowTick')),
                 // New messages from Sudhamrtam.
                 const NewMessagesCard(),
                 // Items left in the cart.

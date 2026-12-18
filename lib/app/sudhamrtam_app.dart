@@ -7,6 +7,7 @@ import '../core/widgets/page_app_bar.dart';
 import '../features/messages/message_inbox.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/milk_bills/milk_bills_screen.dart';
+import '../features/milk_bills/spoiled_milk.dart';
 import '../features/orders/order_history_screen.dart';
 import '../features/account/profile_photo.dart';
 import '../features/shell/customer_shell.dart';
@@ -213,6 +214,13 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
       );
       return;
     }
+    // Spoiled milk checked (2026-12-18): the reports and their answers.
+    if (tap.type == 'milk_claim' && navigator != null) {
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const SpoiledMilkScreen()),
+      );
+      return;
+    }
     // A bill is ready or due: open the milk bills.
     if (tap.type == 'bill' && navigator != null) {
       navigator.push(
@@ -238,6 +246,7 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
     if (arrival.tap.type == 'delivery' ||
         arrival.tap.type == 'plan' ||
         arrival.tap.type == 'bill' ||
+        arrival.tap.type == 'milk_claim' ||
         arrival.tap.type == 'order' ||
         arrival.tap.type == 'tomorrow' ||
         arrival.tap.type == 'support_reply') {

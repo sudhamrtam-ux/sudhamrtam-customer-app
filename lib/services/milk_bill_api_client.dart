@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -152,6 +153,10 @@ class MilkBill {
 
   /// Set when the discount is a percentage (basis points, 10% = 1000).
   final int? discountPercentBp;
+
+  /// The part of [discountPaise] that is credit for spoiled milk on an
+  /// earlier bill (2026-12-18).
+  final int creditPaise;
   final int gstPaise;
   final String? dueDate;
 
@@ -176,6 +181,7 @@ class MilkBill {
     int? subtotalPaise,
     this.discountPaise = 0,
     this.discountPercentBp,
+    this.creditPaise = 0,
     this.gstPaise = 0,
     required this.dueDate,
     required this.paymentMethod,
@@ -197,6 +203,7 @@ class MilkBill {
     subtotalPaise: json['subtotal_paise'] as int?,
     discountPaise: json['discount_paise'] as int? ?? 0,
     discountPercentBp: json['discount_percent_bp'] as int?,
+    creditPaise: json['credit_paise'] as int? ?? 0,
     gstPaise: json['gst_paise'] as int? ?? 0,
     dueDate: json['due_date'] as String?,
     paymentMethod: json['payment_method'] as String?,
@@ -217,6 +224,80 @@ class MilkBill {
   );
 }
 
+/// A report of spoiled milk (owner request 2026-12-18): waiting,
+/// approved (not charged, or off the next bill) or not approved.
+class MilkClaim {
+  const MilkClaim({
+    required this.id,
+    required this.status,
+    required this.quantity,
+    this.approvedQuantity,
+    this.amountPaise,
+    this.asCredit = false,
+    this.decisionNote,
+    this.date,
+    this.shift,
+    this.productName,
+    this.measure = 'litre',
+    this.unitLabel,
+    this.problem,
+    this.createdAt,
+  });
+
+  final String id;
+
+  /// pending, approved or rejected.
+  final String status;
+
+  /// What was reported, in ml or packs.
+  final int quantity;
+  final int? approvedQuantity;
+
+  /// What is not charged, once approved.
+  final int? amountPaise;
+
+  /// The delivery's bill was already sent: it comes off the next one.
+  final bool asCredit;
+
+  /// Why it was not approved.
+  final String? decisionNote;
+
+  /// Only in the customer's list of reports.
+  final String? date;
+  final String? shift;
+  final String? productName;
+  final String measure;
+  final String? unitLabel;
+  final String? problem;
+  final DateTime? createdAt;
+
+  bool get isPending => status == 'pending';
+  bool get isApproved => status == 'approved';
+
+  factory MilkClaim.fromJson(Map<String, dynamic> json) => MilkClaim(
+    id: json['id'] as String,
+    status: json['status'] as String,
+    quantity: json['quantity'] as int,
+    approvedQuantity: json['approved_qty'] as int?,
+    amountPaise: json['amount_paise'] as int?,
+    asCredit: json['as_credit'] as bool? ?? false,
+    decisionNote: json['decision_note'] as String?,
+    date: json['date'] as String?,
+    shift: json['shift'] as String?,
+    productName: json['product_name'] as String?,
+    measure: json['measure'] as String? ?? 'litre',
+    unitLabel: json['unit_label'] as String?,
+    problem: json['problem'] as String?,
+    createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+  );
+}
+
+/// "1.50 L" or "2 × 500 g".
+String deliveredAmountText(int quantity, String measure, String? unitLabel) =>
+    measure == 'pack'
+    ? '$quantity × ${unitLabel ?? 'pack'}'
+    : '${(quantity / 1000).toStringAsFixed(2)} L';
+
 /// One milk in one delivery.
 class MilkDeliveryItem {
   final String productName;
@@ -235,21 +316,44 @@ class MilkDeliveryItem {
     required this.amountPaise,
     this.measure = 'litre',
     this.unitLabel,
+    this.productId,
+    this.reimbursedQuantity = 0,
+    this.canClaim = false,
+    this.claim,
   });
 
   /// 'pack': [quantityMl] counts packs of [unitLabel] (step 5).
   final String measure;
   final String? unitLabel;
+  final String? productId;
+
+  /// How much of it was spoiled and is not charged (2026-12-18).
+  final int reimbursedQuantity;
+
+  /// The server takes a report of spoiled milk for this now.
+  final bool canClaim;
+
+  /// The customer's report about it, if any.
+  final MilkClaim? claim;
 
   bool get isPack => measure == 'pack';
 
   /// "1.50 L" or "2 × 500 g".
-  String get amountText => isPack
-      ? '$quantityMl × ${unitLabel ?? 'pack'}'
-      : '${(quantityMl / 1000).toStringAsFixed(2)} L';
+  String get amountText => deliveredAmountText(quantityMl, measure, unitLabel);
+
+  /// What [quantity] of it costs, as the bill charges it.
+  int priceOf(int quantity) => isPack
+      ? (unitPricePaise ?? 0) * quantity
+      : ((unitPricePaise ?? 0) * quantity / 1000).round();
 
   factory MilkDeliveryItem.fromJson(Map<String, dynamic> json) =>
       MilkDeliveryItem(
+        productId: json['product_id'] as String?,
+        reimbursedQuantity: json['reimbursed_ml'] as int? ?? 0,
+        canClaim: json['can_claim'] as bool? ?? false,
+        claim: json['claim'] == null
+            ? null
+            : MilkClaim.fromJson(json['claim'] as Map<String, dynamic>),
         measure: json['measure'] as String? ?? 'litre',
         unitLabel: json['unit_label'] as String?,
         productName: json['name'] as String,
@@ -504,6 +608,42 @@ class MilkBillApiClient {
     return MilkDeliveryMonth.fromJson(json);
   }
 
+  /// The customer's reports of spoiled milk, newest first.
+  Future<List<MilkClaim>> fetchClaims() async {
+    final json = await _send('GET', 'v1/milk-claims');
+    return [
+      for (final c in json['claims'] as List)
+        MilkClaim.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
+  /// Reports [quantity] (ml or packs) of a delivered product as
+  /// spoiled, with a [photo] (JPEG or PNG).
+  Future<MilkClaim> reportSpoiled({
+    required String date,
+    required String shift,
+    required String productId,
+    required int quantity,
+    required String problem,
+    String? note,
+    required Uint8List photo,
+  }) async {
+    final json = await _send(
+      'POST',
+      'v1/milk-claims',
+      body: {
+        'date': date,
+        'shift': shift,
+        'product_id': productId,
+        'quantity': quantity,
+        'problem': problem,
+        'note': ?note,
+        'image_base64': base64Encode(photo),
+      },
+    );
+    return MilkClaim.fromJson(json['claim'] as Map<String, dynamic>);
+  }
+
   /// Everything the printed bill shows (a sent or paid bill).
   Future<Map<String, dynamic>> fetchPrint(String billId) =>
       _send('GET', 'v1/milk-bills/$billId/print');
@@ -534,7 +674,11 @@ class MilkBillApiClient {
   Future<ClosingInfo> closeSubscription() async =>
       ClosingInfo.fromJson(await _send('POST', 'v1/milk-plans/close'));
 
-  Future<Map<String, dynamic>> _send(String method, String path) async {
+  Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Object? body,
+  }) async {
     final session = token();
     if (session == null) {
       throw const MilkBillException(
@@ -545,6 +689,10 @@ class MilkBillApiClient {
 
     final request = http.Request(method, _baseUri.resolve(path))
       ..headers['authorization'] = 'Bearer $session';
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
 
     final http.Response response;
     try {

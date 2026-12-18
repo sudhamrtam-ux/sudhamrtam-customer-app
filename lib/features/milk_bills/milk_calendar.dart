@@ -8,6 +8,7 @@ import '../milk_plan/milk_plan_merge_dialog.dart' show milkName, shiftText;
 import '../../services/milk_bill_api_client.dart';
 import '../milk_plan/vacation_days_screen.dart';
 import 'milk_bills_screen.dart';
+import 'spoiled_milk.dart';
 
 const _green = Color(0xFF4E8A1E);
 const _deliveredFill = Color(0xFFE5F0D7);
@@ -325,6 +326,17 @@ class _MilkCalendarState extends State<MilkCalendar> {
     );
   }
 
+  /// Spoiled milk, reported from its day (owner request 2026-12-18).
+  Future<void> _report(MilkDelivery delivery, MilkDeliveryItem item) async {
+    final sent = await openReportSpoiled(
+      context,
+      api: widget.api,
+      delivery: delivery,
+      item: item,
+    );
+    if (sent && mounted) await _load();
+  }
+
   void _showDay(BuildContext context, String date) {
     final deliveries = _data?.on(date) ?? const <MilkDelivery>[];
     final away = _vacation[date] ?? const <String>[];
@@ -333,8 +345,9 @@ class _MilkCalendarState extends State<MilkCalendar> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -356,7 +369,14 @@ class _MilkCalendarState extends State<MilkCalendar> {
                     ),
                   ),
                 ),
-              for (final delivery in deliveries) _DeliveryDetail(delivery),
+              for (final delivery in deliveries)
+                _DeliveryDetail(
+                  delivery,
+                  onReport: (item) {
+                    Navigator.of(context).pop();
+                    _report(delivery, item);
+                  },
+                ),
               if (coming.isNotEmpty) ...[
                 const Text(
                   'Coming',
@@ -810,6 +830,14 @@ class _MonthTotals extends StatelessWidget {
       ),
     );
 
+    // Spoiled and not charged (2026-12-18): already off the amount.
+    var reimbursed = 0;
+    for (final d in data.deliveries) {
+      for (final i in d.items) {
+        reimbursed += i.priceOf(i.reimbursedQuantity);
+      }
+    }
+
     final billTotal = data.billTotalPaise;
     return _Tile(
       key: const Key('calendarTotals'),
@@ -839,6 +867,8 @@ class _MonthTotals extends StatelessWidget {
           for (final e in packTotals.entries) row(e.key, '${e.value} packs'),
           if (rates.isNotEmpty)
             row('Rate', '${rates.map(billRupees).join(', ')} per litre'),
+          if (reimbursed > 0)
+            row('Reimbursed, not charged', billRupees(reimbursed)),
           row(
             billTotal != null
                 ? 'Amount'
@@ -862,9 +892,10 @@ class _MonthTotals extends StatelessWidget {
 }
 
 class _DeliveryDetail extends StatelessWidget {
-  const _DeliveryDetail(this.delivery);
+  const _DeliveryDetail(this.delivery, {required this.onReport});
 
   final MilkDelivery delivery;
+  final void Function(MilkDeliveryItem item) onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -893,16 +924,36 @@ class _DeliveryDetail extends StatelessWidget {
               ),
             ],
           ),
-          for (final item in delivery.items)
+          for (final item in delivery.items) ...[
             Text(
               [
                 '${item.productName} ${item.amountText}',
                 if (item.unitPricePaise != null)
                   '× ${billRupees(item.unitPricePaise!)}'
                       '${item.isPack ? '/pack' : '/L'}',
-                if (delivery.isDelivered) '= ${billRupees(item.amountPaise)}',
+                // What was spoiled is taken off below.
+                if (delivery.isDelivered)
+                  '= ${billRupees(item.amountPaise + item.priceOf(item.reimbursedQuantity))}',
               ].join(' '),
             ),
+            if (item.claim case final claim?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: ClaimStatus(claim: claim, item: item),
+              )
+            else if (item.canClaim)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: Key(
+                    'report-${delivery.date}-${delivery.shift}-${item.productId}',
+                  ),
+                  onPressed: () => onReport(item),
+                  icon: const Icon(Icons.report_outlined, size: 18),
+                  label: const Text('Milk not good? Report it'),
+                ),
+              ),
+          ],
         ],
       ),
     );

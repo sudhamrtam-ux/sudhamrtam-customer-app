@@ -17,6 +17,7 @@ import '../feedback/feedback_screen.dart';
 import '../support/help_support_screen.dart';
 import '../tour/app_tour.dart';
 import '../milk_bills/milk_bills_screen.dart';
+import '../milk_bills/spoiled_milk.dart';
 import '../orders/order_history_screen.dart';
 import 'customer_profile_screen.dart';
 import 'phone_login_screen.dart';
@@ -242,6 +243,18 @@ class AccountScreen extends StatelessWidget {
             title: 'Milk Bills',
             subtitle: 'See and pay your monthly milk bills',
             onTap: () => _openMilkBills(context),
+          ),
+
+          // Spoiled milk is not charged (owner request 2026-12-18).
+          _buildAccountTile(
+            icon: Icons.verified_outlined,
+            title: 'Milk not good?',
+            subtitle: 'Send a photo; you are not charged for spoiled milk',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SpoiledMilkScreen(),
+              ),
+            ),
           ),
         ]),
 
@@ -605,9 +618,8 @@ class _Pill extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           text,
-          style: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(color: color),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: color),
         ),
       ],
     ),
