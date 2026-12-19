@@ -184,9 +184,10 @@ void main() {
     return results;
   }
 
-  /// Lets the database and fake server work until [done].
+  /// Lets the database and fake server work until [done], 10 seconds at
+  /// most (2 were too few at the start of a full run, 2026-12-19).
   Future<void> waitFor(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 100 && !done(); i++) {
+    for (var i = 0; i < 500 && !done(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

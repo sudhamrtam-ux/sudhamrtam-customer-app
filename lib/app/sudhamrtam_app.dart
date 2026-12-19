@@ -9,6 +9,7 @@ import '../features/messages/messages_screen.dart';
 import '../features/milk_bills/milk_bills_screen.dart';
 import '../features/milk_bills/spoiled_milk.dart';
 import '../features/orders/order_history_screen.dart';
+import '../features/account/account_screen.dart';
 import '../features/account/profile_photo.dart';
 import '../features/shell/customer_shell.dart';
 import '../models/cart_manager.dart';
@@ -17,6 +18,7 @@ import '../models/combo_offer.dart';
 import '../models/milk_subscription_manager.dart';
 import '../models/subscription_products.dart';
 import '../services/account_sync_service.dart';
+import '../services/api_phone_auth_gateway.dart';
 import '../services/catalog_api_client.dart';
 import '../services/feedback_api_client.dart';
 import '../services/milk_tomorrow_client.dart';
@@ -221,6 +223,14 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
       );
       return;
     }
+    // A number was added to the account (2026-12-19): the list of them.
+    if (tap.type == 'login_number' && navigator != null) {
+      if (sudhamrtamAuth case final ApiPhoneAuthGateway gateway
+          when gateway.currentUser != null) {
+        openLoginNumbers(navigator, gateway);
+      }
+      return;
+    }
     // A bill is ready or due: open the milk bills.
     if (tap.type == 'bill' && navigator != null) {
       navigator.push(
@@ -247,6 +257,7 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
         arrival.tap.type == 'plan' ||
         arrival.tap.type == 'bill' ||
         arrival.tap.type == 'milk_claim' ||
+        arrival.tap.type == 'login_number' ||
         arrival.tap.type == 'order' ||
         arrival.tap.type == 'tomorrow' ||
         arrival.tap.type == 'support_reply') {

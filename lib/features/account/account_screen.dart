@@ -10,9 +10,11 @@ import '../../app/sudhamrtam_app.dart';
 import '../../services/account_deletion_client.dart';
 import '../../services/api_phone_auth_gateway.dart';
 import '../../services/catalog_api_client.dart' show apiBaseUrl;
+import '../../services/login_numbers_client.dart';
 import '../../services/phone_auth_service.dart';
 import 'delete_account_screen.dart';
 import 'evening_reminder_tile.dart';
+import 'login_numbers_screen.dart';
 import '../feedback/feedback_screen.dart';
 import '../support/help_support_screen.dart';
 import '../tour/app_tour.dart';
@@ -24,6 +26,20 @@ import 'phone_login_screen.dart';
 import 'profile_photo.dart';
 import 'saved_addresses_screen.dart';
 import '../../core/company.dart';
+
+/// Account → Login numbers; also opened by its notification.
+void openLoginNumbers(NavigatorState navigator, ApiPhoneAuthGateway gateway) {
+  navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => LoginNumbersScreen(
+        client: LoginNumbersClient(
+          baseUrl: apiBaseUrl,
+          token: () => gateway.sessionToken,
+        ),
+      ),
+    ),
+  );
+}
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key, this.auth});
@@ -257,6 +273,28 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
         ]),
+
+        // More numbers on the same account (owner decision 2026-12-19):
+        // signed in, with the server only.
+        if ((auth ?? sudhamrtamAuth) case final ApiPhoneAuthGateway gateway)
+          StreamBuilder<AuthUser?>(
+            stream: gateway.authStateChanges(),
+            initialData: gateway.currentUser,
+            builder: (context, snapshot) => snapshot.data == null
+                ? const SizedBox.shrink()
+                : _tileGroup(context, [
+                    KeyedSubtree(
+                      key: const Key('openLoginNumbers'),
+                      child: _buildAccountTile(
+                        icon: Icons.group_outlined,
+                        title: 'Login numbers',
+                        subtitle: 'Let family sign in with their own number',
+                        onTap: () =>
+                            openLoginNumbers(Navigator.of(context), gateway),
+                      ),
+                    ),
+                  ]),
+          ),
 
         // Evening reminder (owner decision 2026-11-25): signed in only.
         if ((auth ?? sudhamrtamAuth) case final ApiPhoneAuthGateway gateway)
