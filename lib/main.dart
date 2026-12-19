@@ -25,6 +25,7 @@ import 'services/profile_photo_api_client.dart';
 import 'services/milk_bill_api_client.dart';
 import 'services/milk_plan_api_client.dart';
 import 'services/milk_plan_sync_service.dart';
+import 'services/intro_offer_client.dart';
 import 'services/milk_tomorrow_client.dart';
 import 'services/order_api_client.dart';
 import 'services/reminder_api_client.dart';
@@ -77,6 +78,17 @@ Future<void> main() async {
         baseUrl: apiBaseUrl,
         token: () => auth.sessionToken,
       );
+      // Asked again when the account or its subscriptions change:
+      // sign-in, a new address, an approval.
+      sudhamrtamIntroOffer =
+          IntroOfferStore(
+              IntroOfferClient(
+                baseUrl: apiBaseUrl,
+                token: () => auth.sessionToken,
+              ),
+            )
+            ..follow(sudhamrtamAccount)
+            ..follow(sudhamrtamMilkSync);
       sudhamrtamMilkTomorrow = MilkTomorrowClient(
         baseUrl: apiBaseUrl,
         token: () => auth.sessionToken,

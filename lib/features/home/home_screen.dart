@@ -24,6 +24,7 @@ import 'address_details_card.dart';
 import 'offer_tiles_row.dart';
 import 'even_row.dart';
 import 'glance_cards.dart';
+import 'intro_offer_card.dart';
 import 'offer_ticker.dart';
 import 'village_scene.dart';
 import 'tomorrow_milk_card.dart';
@@ -272,6 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _loadRules(),
           _loadOffers(),
           _combos.refresh(),
+          ?sudhamrtamIntroOffer?.load(),
         ]);
       },
       child: CustomScrollView(
@@ -343,7 +345,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 // applies.
                 // No subscription yet: how to start one (owner request
                 // 2026-12-11).
-                StartSubscriptionCard(plans: widget.milkPlans),
+                // Where an introductory offer is on, that instead
+                // (owner request 2026-12-19).
+                IntroOfferCard(
+                  store: sudhamrtamIntroOffer,
+                  plans: widget.milkPlans,
+                  otherwise: StartSubscriptionCard(plans: widget.milkPlans),
+                ),
                 // An address without its map spot or details.
                 const AddressDetailsCard(),
                 // A new subscription Sudhamrtam did not approve, and why.

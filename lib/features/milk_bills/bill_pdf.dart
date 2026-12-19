@@ -204,6 +204,14 @@ List<BillPdfDay> billPdfDays(Map<String, dynamic> print) {
           );
         }
         final that = deliveries.where((x) => x['date'] == date);
+        // Free with the introductory offer (2026-12-19).
+        if (that.any(
+          (x) => (x['items'] as List? ?? const []).any(
+            (i) => ((i as Map)['free_ml'] as int? ?? 0) > 0,
+          ),
+        )) {
+          return BillPdfDay(date, 'Free');
+        }
         // Delivered but spoiled: not charged (2026-12-18).
         if (that.any(
           (x) => (x['items'] as List? ?? const []).any(
@@ -309,6 +317,16 @@ Future<Uint8List> buildBillPdf(
           ? '${billPdfAmount(rates.first)} / ${milk['measure'] == 'pack' ? 'pack' : 'L'}'
           : 'As per date',
       milk['amount_paise'] as int,
+    ));
+  }
+  final freeDays = bill['free_days'] as int? ?? 0;
+  if (freeDays > 0) {
+    charges.add((
+      'Introductory offer',
+      'Milk worth ${billPdfAmount(bill['free_paise'] as int)}, not charged',
+      '$freeDays ${freeDays == 1 ? 'day' : 'days'}',
+      'Free',
+      0,
     ));
   }
   final extras = <String, (String, String, int, int, int, String)>{};

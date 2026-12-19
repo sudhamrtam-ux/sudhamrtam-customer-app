@@ -157,6 +157,11 @@ class MilkBill {
   /// The part of [discountPaise] that is credit for spoiled milk on an
   /// earlier bill (2026-12-18).
   final int creditPaise;
+
+  /// The introductory offer's free days and their worth
+  /// (2026-12-19): not in the actual amount or the total.
+  final int freeDays;
+  final int freePaise;
   final int gstPaise;
   final String? dueDate;
 
@@ -182,6 +187,8 @@ class MilkBill {
     this.discountPaise = 0,
     this.discountPercentBp,
     this.creditPaise = 0,
+    this.freeDays = 0,
+    this.freePaise = 0,
     this.gstPaise = 0,
     required this.dueDate,
     required this.paymentMethod,
@@ -204,6 +211,8 @@ class MilkBill {
     discountPaise: json['discount_paise'] as int? ?? 0,
     discountPercentBp: json['discount_percent_bp'] as int?,
     creditPaise: json['credit_paise'] as int? ?? 0,
+    freeDays: json['free_days'] as int? ?? 0,
+    freePaise: json['free_paise'] as int? ?? 0,
     gstPaise: json['gst_paise'] as int? ?? 0,
     dueDate: json['due_date'] as String?,
     paymentMethod: json['payment_method'] as String?,
@@ -318,6 +327,7 @@ class MilkDeliveryItem {
     this.unitLabel,
     this.productId,
     this.reimbursedQuantity = 0,
+    this.freeQuantity = 0,
     this.canClaim = false,
     this.claim,
   });
@@ -329,6 +339,10 @@ class MilkDeliveryItem {
 
   /// How much of it was spoiled and is not charged (2026-12-18).
   final int reimbursedQuantity;
+
+  /// How much of it was free with the introductory offer
+  /// (2026-12-19).
+  final int freeQuantity;
 
   /// The server takes a report of spoiled milk for this now.
   final bool canClaim;
@@ -350,6 +364,7 @@ class MilkDeliveryItem {
       MilkDeliveryItem(
         productId: json['product_id'] as String?,
         reimbursedQuantity: json['reimbursed_ml'] as int? ?? 0,
+        freeQuantity: json['free_ml'] as int? ?? 0,
         canClaim: json['can_claim'] as bool? ?? false,
         claim: json['claim'] == null
             ? null

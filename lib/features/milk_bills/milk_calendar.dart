@@ -831,10 +831,13 @@ class _MonthTotals extends StatelessWidget {
     );
 
     // Spoiled and not charged (2026-12-18): already off the amount.
+    // Free days of the introductory offer (2026-12-19) too.
     var reimbursed = 0;
+    var free = 0;
     for (final d in data.deliveries) {
       for (final i in d.items) {
         reimbursed += i.priceOf(i.reimbursedQuantity);
+        free += i.priceOf(i.freeQuantity);
       }
     }
 
@@ -869,6 +872,7 @@ class _MonthTotals extends StatelessWidget {
             row('Rate', '${rates.map(billRupees).join(', ')} per litre'),
           if (reimbursed > 0)
             row('Reimbursed, not charged', billRupees(reimbursed)),
+          if (free > 0) row('Free with your offer', billRupees(free)),
           row(
             billTotal != null
                 ? 'Amount'
@@ -931,11 +935,20 @@ class _DeliveryDetail extends StatelessWidget {
                 if (item.unitPricePaise != null)
                   '× ${billRupees(item.unitPricePaise!)}'
                       '${item.isPack ? '/pack' : '/L'}',
-                // What was spoiled is taken off below.
+                // What was spoiled or free is taken off below.
                 if (delivery.isDelivered)
-                  '= ${billRupees(item.amountPaise + item.priceOf(item.reimbursedQuantity))}',
+                  '= ${billRupees(item.amountPaise + item.priceOf(item.reimbursedQuantity) + item.priceOf(item.freeQuantity))}',
               ].join(' '),
             ),
+            if (item.freeQuantity > 0)
+              Text(
+                'Free with your offer: '
+                '${billRupees(item.priceOf(item.freeQuantity))} not charged',
+                style: const TextStyle(
+                  color: _green,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             if (item.claim case final claim?)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),

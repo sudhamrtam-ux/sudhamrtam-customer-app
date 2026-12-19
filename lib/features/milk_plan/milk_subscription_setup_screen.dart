@@ -6,11 +6,13 @@ import '../../app/sudhamrtam_app.dart';
 import '../account/address_location_gate.dart';
 import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
+import '../../services/intro_offer_client.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../../models/milk_plan_merge.dart';
 import '../../models/subscription_products.dart';
 import 'milk_plan_merge_dialog.dart';
 import 'early_morning_note.dart';
+import 'intro_offer_screen.dart' show openIntroOffer;
 import 'offered_shifts.dart';
 import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../../core/widgets/page_app_bar.dart';
@@ -153,6 +155,30 @@ class _MilkSubscriptionSetupScreenState
   bool get _canTry =>
       !_isEditing &&
       !sudhamrtamMilkSubscriptions.subscriptions.any((s) => !s.isRejected);
+
+  /// The introductory offer, when it has this milk (2026-12-19).
+  IntroOffer? get _introOffer {
+    final offer = _isEditing ? null : sudhamrtamIntroOffer?.offer;
+    return offer != null &&
+            offer.milks.any((m) => m.productId == _offer.productId)
+        ? offer
+        : null;
+  }
+
+  Future<void> _openIntroOffer(IntroOffer offer) async {
+    final started = await openIntroOffer(
+      context,
+      sudhamrtamIntroOffer!,
+      offer,
+      productId: _offer.productId,
+    );
+    if (!mounted) return;
+    if (started) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {});
+    }
+  }
 
   /// The product and its settings.
   late final SubscriptionOffer _offer;
@@ -1079,7 +1105,31 @@ class _MilkSubscriptionSetupScreenState
                     ),
                   ),
                   const SizedBox(height: 24),
-                  if (_canTry)
+                  // Where the introductory offer is on, it is better
+                  // than a week at the full price (2026-12-19).
+                  if (_introOffer case final intro?)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 18),
+                      color: const Color(0xFFFFF8E1),
+                      child: ListTile(
+                        key: const Key('setup-intro-offer'),
+                        leading: const Icon(
+                          Icons.card_giftcard_outlined,
+                          color: Color(0xFFB26A00),
+                        ),
+                        title: Text(
+                          intro.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: const Text(
+                          'An offer for new customers at your home. '
+                          'Tap to get it.',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _openIntroOffer(intro),
+                      ),
+                    )
+                  else if (_canTry)
                     Card(
                       margin: const EdgeInsets.only(bottom: 18),
                       color: const Color(0xFFFFF8E1),

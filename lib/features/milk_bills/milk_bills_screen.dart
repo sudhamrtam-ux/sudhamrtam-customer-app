@@ -452,6 +452,13 @@ class _BillAmounts extends StatelessWidget {
           if (bill.creditPaise > 0)
             row('Spoiled milk credit', '− ${billRupees(bill.creditPaise)}'),
           row('GST', '+ ${billRupees(bill.gstPaise)}'),
+          if (bill.freeDays > 0)
+            row(
+              'Introductory offer: ${bill.freeDays} '
+                  '${bill.freeDays == 1 ? 'day' : 'days'} free '
+                  '(worth ${billRupees(bill.freePaise)})',
+              'Not charged',
+            ),
           const Divider(),
           row('Total', billRupees(bill.totalPaise), bold: true),
         ],
