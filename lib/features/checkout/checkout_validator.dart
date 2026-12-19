@@ -42,7 +42,18 @@ class CheckoutValidator {
         errors.add('Invalid quantity for ${item.product.name}.');
       }
 
-      if (!item.product.isAvailable) {
+      final stockLeft = item.product.stockLeft;
+      if (stockLeft != null && stockLeft <= 0) {
+        errors.add(
+          '${item.product.name} is out of stock right now. '
+          'Please remove it from your cart.',
+        );
+      } else if (stockLeft != null && item.quantity > stockLeft) {
+        errors.add(
+          'Only $stockLeft left of ${item.product.name} '
+          '(${item.product.unit}). Please lower the quantity in your cart.',
+        );
+      } else if (!item.product.isAvailable) {
         errors.add(
           '${item.product.name} is not available in your delivery area. '
           'Please remove it from your cart.',

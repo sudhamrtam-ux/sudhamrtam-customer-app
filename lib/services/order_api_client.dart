@@ -31,6 +31,13 @@ class OrderRejectedException implements Exception {
 
   bool get isPriceChange => code == 'PRICE_CHANGED';
 
+  /// The catalog on this phone is out of date: a price changed, a
+  /// product is sold out, or fewer are left than ordered.
+  bool get isCatalogChange =>
+      isPriceChange ||
+      code == 'NOT_ENOUGH_STOCK' ||
+      code == 'PRODUCT_UNAVAILABLE';
+
   /// A combo offer ended, changed price or is over its limit.
   bool get isComboChange => code == 'COMBO_CHANGED' || code == 'COMBO_LIMIT';
 

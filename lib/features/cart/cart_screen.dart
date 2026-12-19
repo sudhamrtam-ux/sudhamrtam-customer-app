@@ -1,17 +1,35 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/sudhamrtam_app.dart';
 import '../../models/cart_manager.dart';
 import '../../core/widgets/site_layout.dart';
 import '../checkout/checkout_screen.dart';
+import 'cart_notices.dart';
 import 'cart_wide.dart';
 import '../shop/product_image.dart';
 import '../../models/combo_offer.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Other customers buy too: the prices and the stock left as they are
+    // now, each time the cart is opened.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(sudhamrtamCatalog.refresh()),
+    );
+  }
 
   Widget _summaryTile({required String label, required String value}) {
     return Expanded(
@@ -79,6 +97,7 @@ class CartScreen extends StatelessWidget {
         // A website: items on the left, the order box on the right.
         if (isWideSite(context)) return WideCart(items: items);
 
+        final locked = sudhamrtamCart.isCheckoutLocked;
         final hasUnpricedProducts = items.any(
           (item) => item.product.price <= 0,
         );
@@ -98,6 +117,7 @@ class CartScreen extends StatelessWidget {
               style: const TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 20),
+            const CartLockedNotice(),
 
             // Live cart summary.
             Row(
@@ -182,6 +202,7 @@ class CartScreen extends StatelessWidget {
                               ),
                             ] else
                               Text('Pack size: ${item.product.unit}'),
+                            CartStockNote(item: item),
                             const SizedBox(height: 8),
 
                             // Quantity controls.
@@ -190,7 +211,7 @@ class CartScreen extends StatelessWidget {
                               children: [
                                 IconButton(
                                   tooltip: 'Decrease quantity',
-                                  onPressed: item.quantity > 1
+                                  onPressed: !locked && item.quantity > 1
                                       ? () {
                                           sudhamrtamCart.decreaseQuantity(
                                             item.product.id,
@@ -216,10 +237,12 @@ class CartScreen extends StatelessWidget {
                                 IconButton(
                                   tooltip: 'Increase quantity',
                                   onPressed:
-                                      item.quantity <
-                                          CartManager.maxQuantityOf(
-                                            item.product,
-                                          )
+                                      !locked &&
+                                          item.product.isAvailable &&
+                                          item.quantity <
+                                              CartManager.maxQuantityOf(
+                                                item.product,
+                                              )
                                       ? () {
                                           sudhamrtamCart.increaseQuantity(
                                             item.product.id,
@@ -250,13 +273,13 @@ class CartScreen extends StatelessWidget {
                       // Remove item.
                       IconButton(
                         tooltip: 'Remove product',
-                        onPressed: () {
-                          sudhamrtamCart.removeProduct(item.product.id);
-                        },
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Colors.redAccent,
-                        ),
+                        onPressed: locked
+                            ? null
+                            : () {
+                                sudhamrtamCart.removeProduct(item.product.id);
+                              },
+                        color: Colors.redAccent,
+                        icon: const Icon(Icons.delete_outline),
                       ),
                     ],
                   ),

@@ -77,6 +77,9 @@ class CartManager extends ChangeNotifier {
 
   bool get isCheckoutRecoveryLocked => _isCheckoutRecoveryLocked;
 
+  /// True while an order is being sent or cancelled right now.
+  bool get isPlacingOrder => _isCheckoutLocked;
+
   List<CartItem> get items => List<CartItem>.unmodifiable(_items.values);
 
   int get uniqueItemCount => _items.length;
@@ -268,7 +271,7 @@ class CartManager extends ChangeNotifier {
   // ==========================================
 
   /// Re-resolves every cart item's product through the
-  /// catalog lookup, updating prices and availability.
+  /// catalog lookup, updating prices, availability and stock left.
   ///
   /// Quantities are unchanged and nothing is written to
   /// SQLite (the cart stores only product IDs and
@@ -294,7 +297,9 @@ class CartManager extends ChangeNotifier {
       if (updated.price != current.price ||
           updated.isAvailable != current.isAvailable ||
           updated.name != current.name ||
-          updated.unit != current.unit) {
+          updated.unit != current.unit ||
+          updated.stockLeft != current.stockLeft ||
+          updated.maxQuantity != current.maxQuantity) {
         _items[entry.key] = CartItem(
           product: updated,
           quantity: entry.value.quantity,

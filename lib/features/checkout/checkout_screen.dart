@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -602,8 +604,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _orderSession.markCompleted(order.id);
       sudhamrtamCart.endCheckoutRecoveryLock();
 
-      // New prices reach the cart through the catalog.
-      if (rejection.isPriceChange) await sudhamrtamCatalog.refresh();
+      // New prices and the stock left reach the cart through the catalog.
+      if (rejection.isCatalogChange) await sudhamrtamCatalog.refresh();
 
       // The coupon ended or changed: check again for the cart as it is.
       if (rejection.isCouponChange) {
@@ -908,6 +910,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
 
       _orderSession.markCompleted(saved.id);
+
+      // This order took from the stock left: show what is left now.
+      unawaited(sudhamrtamCatalog.refresh());
 
       if (!mounted) return;
 

@@ -68,6 +68,26 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       return;
     }
 
+    // An unfinished order keeps the cart as it is; the cart says so.
+    if (sudhamrtamCart.isCheckoutLocked) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            persist: false,
+            content: const Text(
+              'Your last order was not completed. Open the cart to finish '
+              'or cancel it first.',
+            ),
+            action: SnackBarAction(
+              label: 'VIEW CART',
+              onPressed: () => openTab(context, cartTab),
+            ),
+          ),
+        );
+      return;
+    }
+
     // Check how many units are already in the cart.
     final existingItems = sudhamrtamCart.items.where(
       (item) => item.product.id == product.id,
@@ -80,7 +100,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     // Add the selected quantity to the shared cart, never more than the
     // limit (the cart refuses the whole amount when it would go over).
     final max = _maxQuantity;
-    final toAdd = _quantity.clamp(0, max - previousQuantity);
+    // Fewer may be left now than are already in the cart.
+    final room = max > previousQuantity ? max - previousQuantity : 0;
+    final toAdd = _quantity.clamp(0, room);
     if (toAdd > 0) sudhamrtamCart.addProduct(product, quantity: toAdd);
 
     // Read the actual quantity after adding.

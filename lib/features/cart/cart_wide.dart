@@ -8,6 +8,7 @@ import '../../models/cart_manager.dart';
 import '../../models/combo_offer.dart';
 import '../checkout/checkout_screen.dart';
 import '../shop/product_image.dart';
+import 'cart_notices.dart';
 
 const _green = Color(0xFF82B440);
 const _dark = Color(0xFF2F4A14);
@@ -60,6 +61,7 @@ class WideCart extends StatelessWidget {
                         style: const TextStyle(color: Colors.black54),
                       ),
                       const SizedBox(height: 12),
+                      const CartLockedNotice(),
                       const Align(
                         alignment: Alignment.centerRight,
                         child: Text(
@@ -202,7 +204,11 @@ class _ItemRow extends StatelessWidget {
     final product = item.product;
     final id = product.id;
     final combo = isComboProductId(id);
-    final canIncrease = item.quantity < CartManager.maxQuantityOf(product);
+    final locked = sudhamrtamCart.isCheckoutLocked;
+    final canIncrease =
+        !locked &&
+        product.isAvailable &&
+        item.quantity < CartManager.maxQuantityOf(product);
 
     return Container(
       key: Key('wide-cart-item-$id'),
@@ -256,6 +262,7 @@ class _ItemRow extends StatelessWidget {
                     'Pack size: ${product.unit}',
                     style: const TextStyle(color: Colors.black54),
                   ),
+                CartStockNote(item: item),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -273,9 +280,11 @@ class _ItemRow extends StatelessWidget {
                                 ? 'Decrease quantity'
                                 : 'Remove product',
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => item.quantity > 1
-                                ? sudhamrtamCart.decreaseQuantity(id)
-                                : sudhamrtamCart.removeProduct(id),
+                            onPressed: locked
+                                ? null
+                                : () => item.quantity > 1
+                                      ? sudhamrtamCart.decreaseQuantity(id)
+                                      : sudhamrtamCart.removeProduct(id),
                             icon: Icon(
                               item.quantity > 1
                                   ? Icons.remove
@@ -308,7 +317,9 @@ class _ItemRow extends StatelessWidget {
                     Container(width: 1, height: 18, color: _line),
                     TextButton(
                       key: Key('wide-cart-delete-$id'),
-                      onPressed: () => sudhamrtamCart.removeProduct(id),
+                      onPressed: locked
+                          ? null
+                          : () => sudhamrtamCart.removeProduct(id),
                       style: TextButton.styleFrom(
                         foregroundColor: const Color(0xFF3F6B17),
                       ),
