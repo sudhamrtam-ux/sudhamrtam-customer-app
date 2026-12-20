@@ -58,18 +58,25 @@ class SiteFooter extends StatelessWidget {
       _FooterColumn(
         title: 'Sudhamrtam',
         flex: 3,
-        children: const [
-          Text(
+        children: [
+          const Text(
             'Fresh milk, curd, paneer and ghee made with milk from trusted '
             'farmers, oils pressed on our own wood press, and honey brought '
             'from other states. Delivered to your door in Hyderabad every '
             'morning.',
             style: TextStyle(color: _footerText, height: 1.5),
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           Text(
-            'Order by 9 PM for next-morning delivery.',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            // Once vegetables are in the Shop (2026-12-20).
+            categories.any((c) => c.toLowerCase().contains('vegetable'))
+                ? 'Order by 9 PM (vegetables by 7 PM) for next-morning '
+                      'delivery.'
+                : 'Order by 9 PM for next-morning delivery.',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

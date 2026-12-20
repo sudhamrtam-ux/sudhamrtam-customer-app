@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../models/combo_offer.dart';
 import '../models/customer_address.dart';
 import '../models/customer_order.dart';
+import '../models/order_cutoff.dart';
 
 /// The order could not be sent or confirmed (no connection, a
 /// server problem, or the customer must sign in again). Retrying
@@ -274,17 +275,19 @@ class OrderRules {
       paymentMethods.contains('online') && onlinePaymentWorksHere;
 
   /// The delivery date for an order placed at [now] (India time):
-  /// tomorrow before the cut-off, otherwise the day after.
-  DateTime deliveryDateFor(DateTime now) {
-    final ist = now.toUtc().add(const Duration(hours: 5, minutes: 30));
-    final days = ist.hour < cutoffHourIst ? 1 : 2;
-    return DateTime(ist.year, ist.month, ist.day + days);
-  }
+  /// tomorrow before the cut-off, otherwise the day after. With
+  /// [cutoffHour] (vegetables) the earlier of the two closes it.
+  DateTime deliveryDateFor(DateTime now, {int? cutoffHour}) => deliveryDateAt(
+    now,
+    cutoffHour != null && cutoffHour < cutoffHourIst
+        ? cutoffHour
+        : cutoffHourIst,
+  );
 
   /// The dates a customer may choose at [now]: the earliest, then
   /// each day up to [maxDaysAhead] days after today (India time).
-  List<DateTime> deliveryDatesFor(DateTime now) {
-    final earliest = deliveryDateFor(now);
+  List<DateTime> deliveryDatesFor(DateTime now, {int? cutoffHour}) {
+    final earliest = deliveryDateFor(now, cutoffHour: cutoffHour);
     final ist = now.toUtc().add(const Duration(hours: 5, minutes: 30));
     final last = DateTime(ist.year, ist.month, ist.day + maxDaysAhead);
     // The earliest date is always offered.

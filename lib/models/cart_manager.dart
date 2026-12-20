@@ -299,6 +299,7 @@ class CartManager extends ChangeNotifier {
           updated.name != current.name ||
           updated.unit != current.unit ||
           updated.stockLeft != current.stockLeft ||
+          updated.cutoffHourIst != current.cutoffHourIst ||
           updated.maxQuantity != current.maxQuantity) {
         _items[entry.key] = CartItem(
           product: updated,

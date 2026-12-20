@@ -25,6 +25,7 @@ import 'order_preparation_service.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
 import '../shop/product_image.dart';
+import '../cart/cart_cutoff_notice.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -668,8 +669,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       '${_weekdays[date.weekday - 1]}, ${date.day} ${_months[date.month - 1]}';
 
   /// The dates the customer may choose now (the earliest first).
-  List<DateTime> _deliveryDates(OrderRules rules) =>
-      rules.deliveryDatesFor(DateTime.now());
+  /// Vegetables in the cart close it earlier (2026-12-20).
+  List<DateTime> _deliveryDates(OrderRules rules) => rules.deliveryDatesFor(
+    DateTime.now(),
+    cutoffHour: currentCartCutoff()?.hour,
+  );
 
   /// The chosen date if it can still be chosen, else the earliest.
   DateTime _shownDate(OrderRules rules) {
@@ -710,6 +714,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           style: TextStyle(color: Colors.black54),
         ),
         const SizedBox(height: 8),
+        CartCutoffNotice(shopHour: rules.cutoffHourIst),
         Material(
           color: const Color(0xFFF5F8F0),
           borderRadius: BorderRadius.circular(12),

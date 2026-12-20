@@ -4,6 +4,7 @@ import '../../app/sudhamrtam_app.dart';
 import '../../core/widgets/site_layout.dart';
 import '../../models/catalog_repository.dart';
 import '../../models/product.dart';
+import '../../models/order_cutoff.dart';
 import 'product_details_screen.dart';
 import 'product_image.dart';
 
@@ -304,6 +305,18 @@ class _ProductCard extends StatelessWidget {
                     color: Color(0xFFB26A00),
                   ),
                 ),
+              if (available)
+                if (productCutoffText(product, DateTime.now()) case final text?)
+                  Text(
+                    text,
+                    key: Key('cutoff-${product.id}'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF2F4A14),
+                    ),
+                  ),
               if (sizesOnSale > 1)
                 Text(
                   '$sizesOnSale sizes',

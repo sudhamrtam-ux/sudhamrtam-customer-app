@@ -29,6 +29,7 @@ import 'offer_ticker.dart';
 import 'village_scene.dart';
 import 'tomorrow_milk_card.dart';
 import '../tour/subscription_guide.dart' show StartSubscriptionCard;
+import '../../models/order_cutoff.dart';
 
 const _green = Color(0xFF82B440);
 const _darkGreen = Color(0xFF4F7A1F);
@@ -337,7 +338,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       gap: 0,
                     ),
                     if (_rules != null)
-                      _DeliveryCard(rules: _rules!, now: widget.clock()),
+                      _DeliveryCard(
+                        rules: _rules!,
+                        now: widget.clock(),
+                        // Only while some are on sale.
+                        vegetable: products
+                            .where(
+                              (p) => p.isAvailable && p.cutoffHourIst != null,
+                            )
+                            .firstOrNull,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -587,7 +597,10 @@ class _AtAGlance extends StatelessWidget {
 // =====================================================
 
 class _DeliveryCard extends StatelessWidget {
-  const _DeliveryCard({required this.rules, required this.now});
+  const _DeliveryCard({required this.rules, required this.now, this.vegetable});
+
+  /// One that closes before the shop (vegetables, 2026-12-20).
+  final Product? vegetable;
 
   final OrderRules rules;
   final DateTime now;
@@ -691,6 +704,17 @@ class _DeliveryCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (productCutoffText(vegetable, now) case final text?) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Vegetables: ${text[0].toLowerCase()}${text.substring(1)}',
+                    key: const Key('home-vegetable-cutoff'),
+                    style: const TextStyle(
+                      color: _darkGreen,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   '$terms • $payments',

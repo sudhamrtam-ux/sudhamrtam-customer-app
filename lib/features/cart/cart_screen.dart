@@ -6,6 +6,7 @@ import '../../app/sudhamrtam_app.dart';
 import '../../models/cart_manager.dart';
 import '../../core/widgets/site_layout.dart';
 import '../checkout/checkout_screen.dart';
+import 'cart_cutoff_notice.dart';
 import 'cart_notices.dart';
 import 'cart_wide.dart';
 import '../shop/product_image.dart';
@@ -118,6 +119,7 @@ class _CartScreenState extends State<CartScreen> {
             ),
             const SizedBox(height: 20),
             const CartLockedNotice(),
+            const CartCutoffNotice(),
 
             // Live cart summary.
             Row(

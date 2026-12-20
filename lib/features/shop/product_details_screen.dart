@@ -8,6 +8,7 @@ import 'product_image.dart';
 import 'quantity_bill.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
+import '../../models/order_cutoff.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final String productId;
@@ -288,6 +289,24 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ),
             ),
           ),
+
+      // Vegetables close before the shop (owner decision 2026-12-20).
+      if (productCutoffText(
+            sudhamrtamCatalog.productById(widget.productId),
+            DateTime.now(),
+          )
+          case final text?)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            text,
+            key: const Key('details-cutoff'),
+            style: const TextStyle(
+              color: Color(0xFF2F4A14),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
 
       const SizedBox(height: 20),
 

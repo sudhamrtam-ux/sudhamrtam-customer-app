@@ -390,7 +390,7 @@ class AccountScreen extends StatelessWidget {
           _buildAccountTile(
             icon: Icons.currency_rupee,
             title: 'Refunds and Cancellations',
-            subtitle: 'Cancel before 9 PM; refunds in 5–7 working days',
+            subtitle: 'Cancel the evening before; refunds in 5–7 working days',
             onTap: () => _openPage(context, sudhamrtamRefundsUrl),
           ),
 

@@ -15,6 +15,7 @@ import 'package:sudhamrtam_customer_app/features/checkout/durable_checkout_coord
 import 'package:sudhamrtam_customer_app/models/cart_manager.dart';
 import 'package:sudhamrtam_customer_app/models/customer_address.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
+import 'package:sudhamrtam_customer_app/models/order_cutoff.dart';
 import 'package:sudhamrtam_customer_app/models/product.dart';
 import 'package:sudhamrtam_customer_app/services/account_sync_service.dart';
 import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
@@ -301,6 +302,49 @@ void main() {
         '${pick.year}-${pick.month.toString().padLeft(2, '0')}-'
         '${pick.day.toString().padLeft(2, '0')}';
     expect(coordinator.received.single.deliveryDate, iso);
+  });
+
+  testWidgets('vegetables in the cart move the earliest date', (tester) async {
+    await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+    // Hours that do not depend on the time of the test: the shop never
+    // closes today, the vegetables already have.
+    const open = OrderRules(
+      minimumOrderPaise: 20000,
+      deliveryFeePaise: 0,
+      cutoffHourIst: 24,
+      maxDaysAhead: 30,
+    );
+    const tomato = Product(
+      id: 'tomato',
+      name: 'Tomato',
+      category: 'Vegetables',
+      description: '',
+      price: 20,
+      unit: '500 g',
+      icon: Icons.eco_outlined,
+      cutoffHourIst: 0,
+    );
+    String shown(DateTime d) => shortDayText(d);
+    String? date() =>
+        tester.widget<Text>(find.byKey(const Key('delivery-date-shown'))).data;
+
+    await pump(tester, serverRules: open);
+    final dates = open.deliveryDatesFor(DateTime.now());
+    expect(date(), shown(dates.first));
+    expect(find.byKey(const Key('cart-cutoff-notice')), findsNothing);
+
+    await tester.runAsync(() async {
+      expect(sudhamrtamCart.addProduct(tomato), isTrue);
+      await sudhamrtamCart.waitForPendingSaves();
+    });
+    await tester.pumpAndSettle();
+    expect(date(), shown(dates[1]));
+    expect(find.textContaining('the whole order comes on'), findsOneWidget);
+
+    // The earliest date is left to the server, as without vegetables.
+    await tester.tap(button('Place Order'));
+    await tester.pump();
+    expect(coordinator.received.single.deliveryDate, isNull);
   });
 
   testWidgets('without a choice the earliest date is used', (tester) async {

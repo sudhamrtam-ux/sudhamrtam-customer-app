@@ -8,6 +8,7 @@ import '../../models/cart_manager.dart';
 import '../../models/combo_offer.dart';
 import '../checkout/checkout_screen.dart';
 import '../shop/product_image.dart';
+import 'cart_cutoff_notice.dart';
 import 'cart_notices.dart';
 
 const _green = Color(0xFF82B440);
@@ -62,6 +63,7 @@ class WideCart extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       const CartLockedNotice(),
+                      const CartCutoffNotice(),
                       const Align(
                         alignment: Alignment.centerRight,
                         child: Text(
@@ -124,11 +126,16 @@ class WideCart extends StatelessWidget {
                       style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
+                      // With vegetables the notice says when it comes.
                       'Choose the delivery date, address and payment at '
-                      'checkout. Orders placed by 9 PM are delivered the '
-                      'next morning.',
-                      style: TextStyle(color: Colors.black54, height: 1.4),
+                      'checkout.'
+                      '${currentCartCutoff() == null ? ' Orders placed by '
+                                '9 PM are delivered the next morning.' : ''}',
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        height: 1.4,
+                      ),
                     ),
                     if (unpriced) ...[
                       const SizedBox(height: 8),

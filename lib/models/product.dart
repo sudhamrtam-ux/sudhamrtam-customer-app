@@ -23,6 +23,11 @@ class Product {
   /// as not available.
   final int? stockLeft;
 
+  /// Ordered before this hour (India time) for the next morning when
+  /// it closes before the shop: 19 for vegetables (2026-12-20); null:
+  /// the shop's closing time.
+  final int? cutoffHourIst;
+
   const Product({
     required this.id,
     required this.name,
@@ -34,6 +39,7 @@ class Product {
     this.isAvailable = true,
     this.maxQuantity,
     this.stockLeft,
+    this.cutoffHourIst,
   });
 
   /// Placeholder for a saved cart item whose product is
@@ -65,6 +71,7 @@ class Product {
       isAvailable: isAvailable ?? this.isAvailable,
       maxQuantity: maxQuantity,
       stockLeft: stockLeft,
+      cutoffHourIst: cutoffHourIst,
     );
   }
 }
@@ -90,6 +97,8 @@ IconData productIconFor(String productId, String category) {
     case 'Fresh Dairy':
       return Icons.egg_alt_outlined;
   }
+
+  if (category.toLowerCase().contains('vegetable')) return Icons.eco_outlined;
 
   return Icons.shopping_basket_outlined;
 }

@@ -1,0 +1,228 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:sudhamrtam_customer_app/app/sudhamrtam_app.dart';
+import 'package:sudhamrtam_customer_app/core/widgets/site_layout.dart';
+import 'package:sudhamrtam_customer_app/database/catalog_cache_service.dart';
+import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
+import 'package:sudhamrtam_customer_app/features/cart/cart_cutoff_notice.dart';
+import 'package:sudhamrtam_customer_app/features/cart/cart_screen.dart';
+import 'package:sudhamrtam_customer_app/features/shop/shop_screen.dart';
+import 'package:sudhamrtam_customer_app/models/cart_item.dart';
+import 'package:sudhamrtam_customer_app/models/catalog_repository.dart';
+import 'package:sudhamrtam_customer_app/models/order_cutoff.dart';
+import 'package:sudhamrtam_customer_app/models/product.dart';
+import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
+
+/// Vegetables close at 7 PM, the rest at 9 PM (owner decisions
+/// 2026-12-20). Prices are SAMPLE data.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// [hour] o'clock India time on Saturday 7 November 2026.
+  DateTime india(int hour, [int minute = 0]) => DateTime.utc(
+    2026,
+    11,
+    7,
+    hour,
+    minute,
+  ).subtract(const Duration(hours: 5, minutes: 30));
+
+  final tomato = CatalogProductData.fromJson({
+    'id': 'tomato_500_g',
+    'name': 'Tomato',
+    'category': 'Vegetables',
+    'unit_label': '500 g',
+    'price_paise': 2000,
+    'cutoff_hour_ist': 19,
+  }).toProduct();
+  final curd = CatalogProductData.fromJson({
+    'id': 'curd',
+    'name': 'Curd',
+    'category': 'Fresh Dairy',
+    'unit_label': '1 kg',
+    'price_paise': 12000,
+  }).toProduct();
+
+  final databaseService = MilkDatabaseService.instance;
+  late Directory directory;
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    directory = await Directory.systemTemp.createTemp('sudhamrtam_veg_');
+    databaseService.configureForTesting(
+      factory: databaseFactoryFfi,
+      databasePath: '${directory.path}${Platform.pathSeparator}veg.db',
+    );
+    await sudhamrtamCart.initialize();
+  });
+
+  tearDownAll(() async {
+    await sudhamrtamCart.waitForPendingSaves();
+    await databaseService.close();
+    databaseService.resetTestingConfiguration();
+    await directory.delete(recursive: true);
+  });
+
+  // Outside the widget test's fake clock, so the SQLite save finishes.
+  setUp(() async {
+    sudhamrtamCart.clearCart();
+    expect(sudhamrtamCart.addProduct(tomato), isTrue);
+    expect(sudhamrtamCart.addProduct(curd), isTrue);
+    await sudhamrtamCart.waitForPendingSaves();
+  });
+
+  test('the closing hour and the icon come from the server’s product', () {
+    expect(tomato.cutoffHourIst, 19);
+    expect(tomato.icon, Icons.eco_outlined);
+    expect(tomato.copyWith(isAvailable: false).cutoffHourIst, 19);
+    expect(curd.cutoffHourIst, isNull);
+    // Kept in the phone's copy of the catalog.
+    final data = CatalogProductData.fromJson({
+      'id': 'okra',
+      'name': 'Okra',
+      'category': 'Vegetables',
+      'unit_label': '250 g',
+      'price_paise': 1500,
+      'cutoff_hour_ist': 19,
+    });
+    expect(CatalogProductData.fromJson(data.toJson()).cutoffHourIst, 19);
+  });
+
+  test('delivery dates: 7 PM with vegetables, 9 PM without', () {
+    const rules = OrderRules(
+      minimumOrderPaise: 20000,
+      deliveryFeePaise: 0,
+      cutoffHourIst: 21,
+      maxDaysAhead: 30,
+    );
+    final sunday = DateTime(2026, 11, 8);
+    final monday = DateTime(2026, 11, 9);
+    expect(rules.deliveryDateFor(india(18, 59), cutoffHour: 19), sunday);
+    expect(rules.deliveryDateFor(india(19), cutoffHour: 19), monday);
+    expect(rules.deliveryDateFor(india(19)), sunday);
+    expect(rules.deliveryDateFor(india(21)), monday);
+    final dates = rules.deliveryDatesFor(india(20), cutoffHour: 19);
+    expect(dates.first, monday);
+    expect(dates.last, DateTime(2026, 12, 7));
+    // Never later than the shop itself allows.
+    expect(rules.deliveryDateFor(india(21), cutoffHour: 23), monday);
+  });
+
+  test('what is said on a product', () {
+    expect(productCutoffText(tomato, india(10)), 'Order by 7 PM for tomorrow');
+    expect(productCutoffText(tomato, india(19)), 'Comes Mon, 9 Nov');
+    expect(productCutoffText(curd, india(10)), isNull);
+    expect([cutoffHourText(19), cutoffHourText(12)], ['7 PM', '12 PM']);
+  });
+
+  test('what is said about the cart', () {
+    String? say(List<Product> products, DateTime now) => CartCutoff.of([
+      for (final p in products) CartItem(product: p, quantity: 1),
+    ])?.text(now);
+    expect(say([curd], india(19)), isNull);
+    expect(say([tomato, curd], india(10)), contains('order by 7 PM today'));
+    // Only between 7 and 9 PM would the rest come sooner on its own.
+    final moved = say([tomato, curd], india(20))!;
+    expect(moved, contains('the whole order comes on Mon, 9 Nov'));
+    expect(moved, contains('remove the vegetables'));
+    expect(say([tomato], india(20)), isNot(contains('remove')));
+    expect(say([tomato, curd], india(22)), isNot(contains('remove')));
+    expect(say([tomato, curd], india(22)), contains('Mon, 9 Nov'));
+    // A combo with vegetables.
+    expect(
+      CartCutoff.of([
+        CartItem(product: curd, quantity: 1),
+      ], comboHour: (_) => 19)?.hour,
+      19,
+    );
+  });
+
+  testWidgets('the cart tells it, and not once the vegetables are out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CartCutoffNotice(now: india(20))),
+      ),
+    );
+    expect(find.textContaining('the whole order comes on'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: CartScreen())),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('cart-cutoff-notice')), findsOneWidget);
+    await tester.runAsync(() async {
+      sudhamrtamCart.removeProduct('tomato_500_g');
+      await sudhamrtamCart.waitForPendingSaves();
+    });
+    await tester.pump();
+    expect(find.byKey(const Key('cart-cutoff-notice')), findsNothing);
+  });
+
+  testWidgets('the wide cart does not say 9 PM with vegetables', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: CartScreen())),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('cart-cutoff-notice')), findsOneWidget);
+    expect(find.textContaining('9 PM'), findsNothing);
+    await tester.runAsync(() async {
+      sudhamrtamCart.removeProduct('tomato_500_g');
+      await sudhamrtamCart.waitForPendingSaves();
+    });
+    await tester.pump();
+    expect(find.textContaining('Orders placed by 9 PM'), findsOneWidget);
+  });
+
+  testWidgets('a small Shop card has room for it', (tester) async {
+    tester.view.physicalSize = const Size(320, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ShopScreen(
+            catalog: CatalogRepository(builtInProducts: [tomato, curd]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('cutoff-tomato_500_g')), findsOneWidget);
+    expect(find.byKey(const Key('cutoff-curd')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the footer names 7 PM once vegetables are in the Shop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (categories, shown) in [
+      (['Ghee'], findsNothing),
+      (['Ghee', 'Vegetables'], findsOneWidget),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SiteFooter(categories: categories)),
+        ),
+      );
+      expect(find.textContaining('vegetables by 7 PM'), shown);
+    }
+  });
+}
