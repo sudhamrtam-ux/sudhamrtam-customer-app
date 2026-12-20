@@ -16,6 +16,7 @@ import 'package:sudhamrtam_customer_app/models/cart_item.dart';
 import 'package:sudhamrtam_customer_app/models/catalog_repository.dart';
 import 'package:sudhamrtam_customer_app/models/order_cutoff.dart';
 import 'package:sudhamrtam_customer_app/models/product.dart';
+import 'package:sudhamrtam_customer_app/models/product_catalog.dart';
 import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
 
 /// Vegetables close at 7 PM, the rest at 9 PM (owner decisions
@@ -259,6 +260,30 @@ void main() {
     expect(find.byKey(const Key('quickAdd_tomato_500_g')), findsOneWidget);
     await tester.tap(find.byKey(const Key('shuddham-see-all')));
     expect(opened, ['Vegetables']);
+    // The category card shows the vegetables picture; others their own.
+    final photo = find.byKey(const Key('vegetables-category-photo'));
+    expect(photo, findsOneWidget);
+    expect(
+      find.ancestor(
+        of: photo,
+        matching: find.byKey(const Key('homeCategory_Vegetables')),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(photo);
+    expect(opened, ['Vegetables', 'Vegetables']);
+    // A website keeps all five categories in one row.
+    tester.view.physicalSize = const Size(1280, 4000);
+    await home([...ProductCatalog.products, tomato]);
+    final cards = find.byWidgetPredicate(
+      (w) => w.key.toString().contains('homeCategory_'),
+    );
+    expect(cards, findsNWidgets(5));
+    expect({
+      for (var i = 0; i < 5; i++) tester.getTopLeft(cards.at(i)).dy,
+    }, hasLength(1));
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = const Size(360, 4000);
     await home([tomato.copyWith(isAvailable: false), curd]);
     expect(find.byKey(const Key('shuddham-heading')), findsNothing);
     expect(tester.takeException(), isNull);

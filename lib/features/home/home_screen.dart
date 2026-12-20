@@ -969,7 +969,7 @@ class _CategoryGrid extends StatelessWidget {
         // scrolling); the photo is still the main thing.
         // Up to four fit one row; more go three to a row.
         crossAxisCount: isWideSite(context)
-            ? 4
+            ? (categories.length == 5 ? 5 : 4)
             : (categories.length <= 4 ? categories.length : 3),
         crossAxisSpacing: isWideSite(context) ? 20 : 8,
         mainAxisSpacing: 10,
@@ -1001,12 +1001,21 @@ class _CategoryGrid extends StatelessWidget {
                           color: _paleGreen,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: ProductImage(
-                          productId: firstProduct[category]!.id,
-                          icon: firstProduct[category]!.icon,
-                          iconSize: 56,
-                          borderRadius: 10,
-                        ),
+                        child: isShuddhamCategory(category)
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  shuddhamCategoryAsset,
+                                  key: const Key('vegetables-category-photo'),
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : ProductImage(
+                                productId: firstProduct[category]!.id,
+                                icon: firstProduct[category]!.icon,
+                                iconSize: 56,
+                                borderRadius: 10,
+                              ),
                       ),
                     ),
                     const SizedBox(height: 6),

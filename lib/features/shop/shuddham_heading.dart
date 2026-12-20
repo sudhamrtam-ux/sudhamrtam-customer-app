@@ -3,8 +3,14 @@ import 'package:flutter/material.dart';
 import '../../models/product.dart';
 
 /// The vegetables line is called Shuddham (owner decision 2026-12-20).
-bool isShuddham(Product product) =>
-    product.category.toLowerCase().contains('vegetable');
+bool isShuddham(Product product) => isShuddhamCategory(product.category);
+
+bool isShuddhamCategory(String category) =>
+    category.toLowerCase().contains('vegetable');
+
+/// The vegetables picture on Home's category card: the food part of the
+/// owner's poster, without its words (owner request 2026-12-20).
+const String shuddhamCategoryAsset = 'assets/images/vegetables_category.jpg';
 
 /// The heading over the vegetables, in the Shop and on Home. Every
 /// vegetable is cleaned (onion and garlic are kept dry, not washed);
