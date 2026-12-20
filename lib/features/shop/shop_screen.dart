@@ -73,7 +73,7 @@ class ShopScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Discover pure dairy and naturally crafted farm products.',
+                        'Discover pure dairy, wood-pressed oils and natural honey.',
                       ),
                       if (repository.canUseServer)
                         _CatalogStatus(repository: repository),

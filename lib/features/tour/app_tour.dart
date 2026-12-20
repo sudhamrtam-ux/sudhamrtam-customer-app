@@ -368,7 +368,7 @@ List<TourStep> customerTourSteps({
   const TourStep(
     title: 'Welcome to Sudhamrtam',
     body:
-        'Fresh milk and more from our farm to your door. Here is a quick '
+        'Fresh milk and more, delivered to your door. Here is a quick '
         'look around: it takes less than a minute.',
     icon: Icons.waving_hand_outlined,
   ),

@@ -15,7 +15,7 @@ Fresh milk, curd, ghee, honey and wood-pressed oils delivered to your door.
 ## Full description (about 1,300 / 4,000)
 
 ```
-Sudhamrtam brings fresh dairy and traditional foods from our farm to your doorstep in Hyderabad.
+Sudhamrtam brings fresh dairy and traditional foods to your doorstep in Hyderabad.
 
 WHAT YOU CAN ORDER
 • Fresh dairy: buffalo milk, cow milk, curd and paneer

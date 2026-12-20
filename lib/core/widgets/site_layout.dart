@@ -60,8 +60,9 @@ class SiteFooter extends StatelessWidget {
         flex: 3,
         children: const [
           Text(
-            'Fresh milk, curd, paneer, ghee, wood-pressed oils and honey '
-            'from our farm, delivered to your door in Hyderabad every '
+            'Fresh milk, curd, paneer and ghee made with milk from trusted '
+            'farmers, oils pressed on our own wood press, and honey brought '
+            'from other states. Delivered to your door in Hyderabad every '
             'morning.',
             style: TextStyle(color: _footerText, height: 1.5),
           ),
