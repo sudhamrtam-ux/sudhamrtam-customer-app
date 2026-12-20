@@ -214,6 +214,10 @@ void main() {
     await shop([tomato, curd]);
     expect(find.text('Shuddham'), findsOneWidget);
     expect(find.text('Washed. Cut. Delivered.'), findsOneWidget);
+    expect(
+      find.textContaining('cleaned and ready to cook. Those that stay fresh'),
+      findsOneWidget,
+    );
     final y = tester.getTopLeft(heading).dy;
     expect(tester.getTopLeft(find.text('Curd')).dy, lessThan(y));
     expect(tester.getTopLeft(find.text('Tomato')).dy, greaterThan(y));

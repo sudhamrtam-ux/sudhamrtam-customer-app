@@ -7,8 +7,9 @@ bool isShuddham(Product product) =>
     product.category.toLowerCase().contains('vegetable');
 
 /// The heading over the vegetables, in the Shop and on Home. Every
-/// vegetable is cleaned and washed; only those that keep well are cut,
-/// so the line below the tagline says that.
+/// vegetable is cleaned (onion and garlic are kept dry, not washed);
+/// only those that keep well are cut, so the line below the tagline
+/// says that.
 class ShuddhamHeading extends StatelessWidget {
   const ShuddhamHeading({super.key, this.onSeeAll});
 
@@ -47,8 +48,8 @@ class ShuddhamHeading extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Every vegetable is cleaned and washed. Those that stay '
-                  'fresh after cutting come ready cut.',
+                  'Every vegetable is cleaned and ready to cook. Those that '
+                  'stay fresh after cutting come ready cut.',
                   style: TextStyle(fontSize: 12.5, color: _ink, height: 1.3),
                 ),
               ],
