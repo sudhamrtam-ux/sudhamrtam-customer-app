@@ -7,6 +7,7 @@ import '../../models/product.dart';
 import '../../models/order_cutoff.dart';
 import 'product_details_screen.dart';
 import 'product_image.dart';
+import 'shuddham_heading.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -51,6 +52,14 @@ class ShopScreen extends StatelessWidget {
               ? allProducts
               : allProducts.where((p) => p.category == selected).toList(),
         );
+        final others = [
+          for (final sizes in products)
+            if (!isShuddham(sizes.first)) sizes,
+        ];
+        final vegetables = [
+          for (final sizes in products)
+            if (isShuddham(sizes.first)) sizes,
+        ];
 
         return SafeArea(
           child: RefreshIndicator(
@@ -115,29 +124,17 @@ class ShopScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                           ),
                         )
-                      else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: products.length,
-                          // Phones: two a row. A website: four or more, at a
-                          // normal size.
-                          gridDelegate: isWideSite(context)
-                              ? const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 290,
-                                  crossAxisSpacing: 20,
-                                  mainAxisSpacing: 20,
-                                  childAspectRatio: 0.74,
-                                )
-                              : const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 0.68,
-                                ),
-                          itemBuilder: (context, index) =>
-                              _ProductCard(sizes: products[index]),
-                        ),
+                      else ...[
+                        if (others.isNotEmpty) _grid(context, others),
+                        // The vegetables line under its own name (owner
+                        // request 2026-12-20).
+                        if (vegetables.isNotEmpty) ...[
+                          if (others.isNotEmpty) const SizedBox(height: 28),
+                          const ShuddhamHeading(),
+                          const SizedBox(height: 16),
+                          _grid(context, vegetables),
+                        ],
+                      ],
                       const SizedBox(height: 20),
                       const Center(
                         child: Text(
@@ -167,6 +164,28 @@ class ShopScreen extends StatelessWidget {
       },
     );
   }
+
+  Widget _grid(BuildContext context, List<List<Product>> products) =>
+      GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: products.length,
+        // Phones: two a row. A website: four or more, at a normal size.
+        gridDelegate: isWideSite(context)
+            ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 290,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 20,
+                childAspectRatio: 0.74,
+              )
+            : const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.68,
+              ),
+        itemBuilder: (context, index) => _ProductCard(sizes: products[index]),
+      );
 }
 
 // =====================================================

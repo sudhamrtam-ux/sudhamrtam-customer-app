@@ -10,6 +10,7 @@ import 'package:sudhamrtam_customer_app/database/catalog_cache_service.dart';
 import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/features/cart/cart_cutoff_notice.dart';
 import 'package:sudhamrtam_customer_app/features/cart/cart_screen.dart';
+import 'package:sudhamrtam_customer_app/features/home/home_screen.dart';
 import 'package:sudhamrtam_customer_app/features/shop/shop_screen.dart';
 import 'package:sudhamrtam_customer_app/models/cart_item.dart';
 import 'package:sudhamrtam_customer_app/models/catalog_repository.dart';
@@ -186,6 +187,85 @@ void main() {
     });
     await tester.pump();
     expect(find.textContaining('Orders placed by 9 PM'), findsOneWidget);
+  });
+
+  testWidgets('Shuddham: the vegetables have their own heading in the Shop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> shop(List<Product> products, {String? category}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ShopScreen(
+              key: UniqueKey(),
+              catalog: CatalogRepository(builtInProducts: products),
+              category: category,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    final heading = find.byKey(const Key('shuddham-heading'));
+    await shop([tomato, curd]);
+    expect(find.text('Shuddham'), findsOneWidget);
+    expect(find.text('Washed. Cut. Delivered.'), findsOneWidget);
+    final y = tester.getTopLeft(heading).dy;
+    expect(tester.getTopLeft(find.text('Curd')).dy, lessThan(y));
+    expect(tester.getTopLeft(find.text('Tomato')).dy, greaterThan(y));
+    // Only vegetables, then none.
+    await shop([tomato, curd], category: 'Vegetables');
+    expect(heading, findsOneWidget);
+    expect(find.text('Curd'), findsNothing);
+    await shop([curd]);
+    expect(heading, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Shuddham on Home: quick add, and See all opens the Shop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String?>[];
+    Future<void> home(List<Product> products) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeScreen(
+              key: UniqueKey(),
+              catalog: CatalogRepository(builtInProducts: products),
+              cart: sudhamrtamCart,
+              onOpenShop: opened.add,
+              loadCustomerName: () async => null,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await home([tomato, curd]);
+    expect(find.text('Washed. Cut. Delivered.'), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd_tomato_500_g')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shuddham-see-all')));
+    expect(opened, ['Vegetables']);
+    await home([tomato.copyWith(isAvailable: false), curd]);
+    expect(find.byKey(const Key('shuddham-heading')), findsNothing);
+    expect(tester.takeException(), isNull);
+    // Home's own loading (SQLite) ends before the test does.
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(seconds: 11));
+    }
   });
 
   testWidgets('a small Shop card has room for it', (tester) async {

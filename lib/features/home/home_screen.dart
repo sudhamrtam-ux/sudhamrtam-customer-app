@@ -16,6 +16,7 @@ import '../milk_bills/milk_bills_screen.dart';
 import '../milk_bills/spoiled_milk.dart';
 import '../milk_plan/not_approved_card.dart';
 import '../shop/product_image.dart';
+import '../shop/shuddham_heading.dart';
 import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
 import '../account/customer_name.dart';
@@ -247,12 +248,25 @@ class _HomeScreenState extends State<HomeScreen> {
           ))
             mainSize(sizes),
         ].take(4).toList();
+        final vegetables = [
+          for (final sizes in productsByName(
+            products.where((p) => p.isAvailable && isShuddham(p)).toList(),
+          ))
+            mainSize(sizes),
+        ].take(isWideSite(context) ? 4 : 8).toList();
 
         return SafeArea(
           child: Column(
             children: [
               if (_offers.isNotEmpty) OfferTicker(messages: _offers),
-              Expanded(child: _scrollingBody(context, products, essentials)),
+              Expanded(
+                child: _scrollingBody(
+                  context,
+                  products,
+                  essentials,
+                  vegetables,
+                ),
+              ),
             ],
           ),
         );
@@ -264,6 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     List<Product> products,
     List<Product> essentials,
+    List<Product> vegetables,
   ) {
     return RefreshIndicator(
       color: _green,
@@ -390,34 +405,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     onAction: () => widget.onOpenShop?.call('Fresh Dairy'),
                   ),
                   const SizedBox(height: 12),
-                  if (isWideSite(context))
-                    // A website: the essentials side by side, filling the row.
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: essentials.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            crossAxisSpacing: 20,
-                            mainAxisSpacing: 20,
-                            mainAxisExtent: 330,
-                          ),
-                      itemBuilder: (context, index) =>
-                          _quickAdd(essentials[index], wide: true),
-                    )
-                  else
-                    SizedBox(
-                      height: 228,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: essentials.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(width: 12),
-                        itemBuilder: (context, index) =>
-                            _quickAdd(essentials[index]),
-                      ),
-                    ),
+                  _quickRow(context, essentials),
+                ],
+                // The vegetables line, once some are on sale (owner
+                // request 2026-12-20).
+                if (vegetables.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  ShuddhamHeading(
+                    onSeeAll: () =>
+                        widget.onOpenShop?.call(vegetables.first.category),
+                  ),
+                  const SizedBox(height: 12),
+                  _quickRow(context, vegetables),
                 ],
                 const SizedBox(height: 20),
                 const _SectionTitle('Shop by Category'),
@@ -457,6 +456,33 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  /// Products to add at once: on a website side by side, filling the
+  /// row; on a phone in a line to swipe.
+  Widget _quickRow(BuildContext context, List<Product> products) =>
+      isWideSite(context)
+      ? GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: products.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            crossAxisSpacing: 20,
+            mainAxisSpacing: 20,
+            mainAxisExtent: 330,
+          ),
+          itemBuilder: (context, index) =>
+              _quickAdd(products[index], wide: true),
+        )
+      : SizedBox(
+          height: 228,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: products.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => _quickAdd(products[index]),
+          ),
+        );
 
   Widget _quickAdd(Product product, {bool wide = false}) => _QuickAddCard(
     wide: wide,
