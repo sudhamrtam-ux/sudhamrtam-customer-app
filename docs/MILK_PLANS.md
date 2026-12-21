@@ -28,7 +28,7 @@ A change that adds **1 L or more a day** (all shifts added up) to an approved su
 
 - The server decides what can be reported (`can_claim` on each `/v1/milk-deliveries` item); the app never works out the time limit itself. Older servers send nothing and the feature stays hidden, except the Account tile.
 - Ways in: `FreshPromiseCard` on Home and Subscriptions (only while something can be reported), a day in the Milk Bills calendar, and Account → Milk not good?
-- Approved milk stays delivered, with `reimbursed_ml` not charged; the calendar totals show "Reimbursed, not charged" and the bill PDF's day says "Reimbursed". If that bill was already sent, the amount comes off the next bill as `credit_paise` ("Spoiled milk credit"), which the server includes in `discount_paise`.
+- Approved milk stays delivered, with `reimbursed_ml` not charged; the calendar totals show "Reimbursed, not charged" and the bill PDF's day says "Reimbursed". The calendar's day is pink while a report is checked ("Spoiled · Checking") or once reimbursed ("Spoiled · Not charged"); a refused report leaves it green (owner decisions 2026-12-21, the same pink as the staff calendar; test in `test/spoiled_milk_test.dart`). If that bill was already sent, the amount comes off the next bill as `credit_paise` ("Spoiled milk credit"), which the server includes in `discount_paise`.
 
 ## Milk Bills calendar in tiles (owner request 2026-11-29)
 

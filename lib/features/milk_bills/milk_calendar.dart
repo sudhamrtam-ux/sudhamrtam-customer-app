@@ -23,6 +23,11 @@ const _vacationText = Color(0xFF1565C0);
 const _comingFill = Color(0xFFF4F9EE);
 const _comingText = Color(0xFF5B7F33);
 
+/// Delivered, then reported spoiled: waiting or reimbursed (owner
+/// decision 2026-12-21, pink as in the staff app).
+const _spoiledFill = Color(0xFFFCE4EC);
+const _spoiledText = Color(0xFFC2185B);
+
 /// Months ahead the calendar shows what is coming.
 const _monthsAhead = 2;
 
@@ -549,6 +554,12 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final delivered = deliveries.where((d) => d.isDelivered).toList();
     final missed = deliveries.any((d) => d.isMissed);
+    // Reports waiting or reimbursed; a refused one leaves it delivered.
+    final reports = [
+      for (final d in delivered)
+        for (final i in d.items)
+          if (i.claim case final c? when c.isPending || c.isApproved) c,
+    ];
 
     final Color? fill;
     final List<String> lines;
@@ -570,6 +581,13 @@ class _DayCell extends StatelessWidget {
     } else if (deliveries.isEmpty) {
       fill = null;
       lines = const [];
+    } else if (reports.isNotEmpty) {
+      fill = _spoiledFill;
+      lines = [
+        'Spoiled',
+        reports.any((c) => c.isPending) ? 'Checking' : 'Not charged',
+      ];
+      textColor = _spoiledText;
     } else if (delivered.isNotEmpty) {
       fill = _deliveredFill;
       final ml = delivered.fold(0, (s, d) => s + d.quantityMl);
@@ -704,6 +722,7 @@ class _Legend extends StatelessWidget {
       children: [
         item(_deliveredFill, 'Delivered'),
         item(_missedFill, 'Missed'),
+        item(_spoiledFill, 'Spoiled (reported)'),
         item(_pausedFill, 'Paused'),
         item(_vacationFill, 'Vacation'),
         item(_pendingFill, 'Not marked yet'),

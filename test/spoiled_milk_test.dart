@@ -225,6 +225,58 @@ void main() {
     expect(find.text('0.50 L is not charged on your bill.'), findsOneWidget);
   });
 
+  testWidgets('the calendar day turns pink while checked and when '
+      'reimbursed, not when refused (2026-12-21)', (tester) async {
+    Finder inDay(String text) => find.descendant(
+      of: find.byKey(const Key('day-2026-11-10')),
+      matching: find.text(text),
+    );
+    Color fill() => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byKey(const Key('day-2026-11-10')),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color!;
+    Future<void> showWith(Map<String, dynamic>? claim) async {
+      item = {...item, 'can_claim': null, 'claim': claim};
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, MilkBillsScreen(api: api, today: today));
+    }
+
+    Map<String, dynamic> claim(String status) => {
+      'id': 'c1',
+      'status': status,
+      'quantity': 1000,
+      'approved_qty': status == 'approved' ? 1000 : null,
+      'amount_paise': status == 'approved' ? 9000 : null,
+      'as_credit': false,
+      'decision_note': status == 'rejected' ? 'Another brand' : null,
+    };
+
+    await showWith(null);
+    final delivered = fill();
+    expect(inDay('Spoiled'), findsNothing);
+
+    await showWith(claim('pending'));
+    expect(inDay('Spoiled'), findsOneWidget);
+    expect(inDay('Checking'), findsOneWidget);
+    final pink = fill();
+    expect(pink, isNot(delivered));
+
+    await showWith(claim('approved'));
+    expect(inDay('Not charged'), findsOneWidget);
+    expect(fill(), pink);
+
+    await showWith(claim('rejected'));
+    expect(inDay('Spoiled'), findsNothing);
+    expect(fill(), delivered);
+    expect(find.text('Spoiled (reported)'), findsOneWidget); // the key
+  });
+
   testWidgets('every answer is in the list, with the reason', (tester) async {
     Map<String, dynamic> claim(String id, Map<String, dynamic> more) => {
       'id': id,
