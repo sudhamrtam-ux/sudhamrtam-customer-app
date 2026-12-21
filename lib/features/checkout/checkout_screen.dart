@@ -788,6 +788,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void dispose() {
     _deliveryInstructionsController.dispose();
     _couponController.dispose();
+    // Back to the default address's route prices in the Shop.
+    unawaited(sudhamrtamCatalog.useRouteAddress(null));
     super.dispose();
   }
 
@@ -833,6 +835,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _selectedAddressId = selectedId;
         _addressesLoading = false;
       });
+      _useRoutePrices();
     } catch (error) {
       if (!mounted) return;
 
@@ -868,7 +871,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() {
       _selectedAddressId = address.id;
     });
+    _useRoutePrices();
   }
+
+  /// Vegetables cost what they cost on the delivery address's route
+  /// (owner decision 2026-12-21): the cart and the order follow it.
+  void _useRoutePrices() =>
+      unawaited(sudhamrtamCatalog.useRouteAddress(_selectedAddressId));
 
   /// Places (or safely retries) a local test order.
   ///

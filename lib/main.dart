@@ -29,6 +29,7 @@ import 'services/intro_offer_client.dart';
 import 'services/milk_tomorrow_client.dart';
 import 'services/order_api_client.dart';
 import 'services/reminder_api_client.dart';
+import 'services/route_price_client.dart';
 import 'services/support_api_client.dart';
 
 Future<void> main() async {
@@ -89,6 +90,14 @@ Future<void> main() async {
             )
             ..follow(sudhamrtamAccount)
             ..follow(sudhamrtamMilkSync);
+      // Vegetable prices of the customer's delivery route (owner
+      // decision 2026-12-21), asked again when the account changes.
+      sudhamrtamCatalog
+        ..routePriceLoader = RoutePriceClient(
+          baseUrl: apiBaseUrl,
+          token: () => auth.sessionToken,
+        ).fetch
+        ..followRoutePrices(sudhamrtamAccount);
       sudhamrtamMilkTomorrow = MilkTomorrowClient(
         baseUrl: apiBaseUrl,
         token: () => auth.sessionToken,

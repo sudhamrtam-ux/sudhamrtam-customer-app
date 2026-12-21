@@ -25,7 +25,10 @@ enum CatalogSource {
 /// and the cart.
 ///
 /// Every customer sees the same products at the same prices
-/// (owner decision, 6 November 2026).
+/// (owner decision, 6 November 2026), except vegetables, which can
+/// cost more or less on a delivery route (owner decision 2026-12-21):
+/// [routePriceLoader] gives those prices for the delivery address,
+/// shown on top of the main prices.
 ///
 /// Startup reads only local data, so it never waits for the
 /// network. [refresh] then fetches the catalog in the
@@ -64,8 +67,28 @@ class CatalogRepository extends ChangeNotifier {
   Future<bool>? _refreshing;
   Object? _lastRefreshError;
 
+  /// The catalog's own products, before route prices.
+  List<Product> _mainProducts = const [];
+
+  /// Product ID → price in paise on the delivery address's route, for
+  /// the products whose price differs there.
+  Map<String, int> _routePrices = const {};
+
+  /// The address whose route prices are wanted (null: the default one).
+  String? _routeAddressId;
+
+  bool _routeAgain = false;
+  Future<void>? _routeRunning;
+
+  /// Asks the server for the route prices of an address (null: the
+  /// default address); empty when signed out. Set by main().
+  Future<Map<String, int>> Function(String? addressId)? routePriceLoader;
+
   CatalogSource get source => _source;
   List<Product> get products => _products;
+
+  /// The route prices in use (product ID → paise), for tests.
+  Map<String, int> get routePrices => _routePrices;
 
   /// True when this build is configured to use the server.
   bool get canUseServer => _api != null;
@@ -137,6 +160,7 @@ class CatalogRepository extends ChangeNotifier {
 
       _apply(products, CatalogSource.server);
       _lastRefreshError = null;
+      unawaited(loadRoutePrices());
       return true;
     } catch (error) {
       debugPrint('Catalog refresh failed: $error');
@@ -146,6 +170,71 @@ class CatalogRepository extends ChangeNotifier {
       _refreshing = null;
       notifyListeners();
     }
+  }
+
+  // =====================================================
+  // ROUTE PRICES
+  // =====================================================
+
+  /// Asks again whenever [changes] notifies (sign-in, a new address).
+  void followRoutePrices(Listenable changes) =>
+      changes.addListener(() => unawaited(loadRoutePrices()));
+
+  /// Uses the route prices of [addressId] (null: the default address),
+  /// for checkout when the delivery address changes.
+  Future<void> useRouteAddress(String? addressId) {
+    if (addressId == _routeAddressId && _routeRunning == null) {
+      return Future.value();
+    }
+    _routeAddressId = addressId;
+    return loadRoutePrices();
+  }
+
+  /// Never throws; offline, the known route prices stay. Done when the
+  /// latest answer is in, also when asked while another is on its way.
+  Future<void> loadRoutePrices() {
+    if (routePriceLoader == null) return Future.value();
+    _routeAgain = true;
+    return _routeRunning ??= _runRoutePrices();
+  }
+
+  Future<void> _runRoutePrices() async {
+    // Never done before [loadRoutePrices] has kept it in [_routeRunning].
+    await Future<void>.value();
+    try {
+      while (_routeAgain) {
+        _routeAgain = false;
+        final loader = routePriceLoader;
+        if (loader == null) break;
+        try {
+          _setRoutePrices(await loader(_routeAddressId));
+        } catch (error) {
+          debugPrint('Route prices could not be loaded: $error');
+        }
+      }
+    } finally {
+      _routeRunning = null;
+    }
+  }
+
+  void _setRoutePrices(Map<String, int> prices) {
+    if (mapEquals(prices, _routePrices)) return;
+    _routePrices = Map.unmodifiable(prices);
+    _showProducts();
+    notifyListeners();
+  }
+
+  /// The shown products: the main ones with the route prices on top.
+  void _showProducts() {
+    _products = _routePrices.isEmpty
+        ? _mainProducts
+        : List.unmodifiable([
+            for (final p in _mainProducts)
+              if (_routePrices[p.id] case final paise?)
+                p.copyWith(price: paise / 100)
+              else
+                p,
+          ]);
   }
 
   // =====================================================
@@ -161,7 +250,8 @@ class CatalogRepository extends ChangeNotifier {
       for (final product in _builtIn) product.id: product,
       for (final product in products) product.id: product,
     };
-    _products = List.unmodifiable(products);
+    _mainProducts = List.unmodifiable(products);
+    _showProducts();
     _source = source;
     setProductPhotoUrls({
       for (final item in items)
@@ -184,7 +274,8 @@ class CatalogRepository extends ChangeNotifier {
   void _useBuiltIn() {
     setProductPhotoUrls(const {});
     _source = CatalogSource.builtIn;
-    _products = _builtIn;
+    _mainProducts = _builtIn;
+    _showProducts();
     _setOtherSizes(_builtIn);
     _knownProducts = {for (final product in _builtIn) product.id: product};
   }
