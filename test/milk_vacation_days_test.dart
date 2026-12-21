@@ -119,7 +119,7 @@ void main() {
     testWidgets('one day, separate days and a range, in any mix', (
       tester,
     ) async {
-      List<DateTime>? saved;
+      VacationChoice? saved;
       tester.view.physicalSize = const Size(1080, 3000);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -129,7 +129,7 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () async {
-                  saved = await Navigator.of(context).push<List<DateTime>>(
+                  saved = await Navigator.of(context).push<VacationChoice>(
                     MaterialPageRoute(
                       builder: (_) => VacationDaysScreen(
                         milkName: 'Cow Milk',
@@ -182,7 +182,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('vacationSave')));
       await tester.pumpAndSettle();
-      expect(saved, [
+      expect(saved!.days, [
         nov(15),
         nov(18),
         nov(22),
@@ -195,7 +195,7 @@ void main() {
     testWidgets('opens with the saved days; Clear all removes them', (
       tester,
     ) async {
-      List<DateTime>? saved;
+      VacationChoice? saved;
       tester.view.physicalSize = const Size(1080, 3000);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -205,7 +205,7 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () async {
-                  saved = await Navigator.of(context).push<List<DateTime>>(
+                  saved = await Navigator.of(context).push<VacationChoice>(
                     MaterialPageRoute(
                       builder: (_) => VacationDaysScreen(
                         milkName: 'Cow Milk',
@@ -232,7 +232,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('vacationSave')));
       await tester.pumpAndSettle();
-      expect(saved, isEmpty);
+      expect(saved!.days, isEmpty);
     });
   });
 

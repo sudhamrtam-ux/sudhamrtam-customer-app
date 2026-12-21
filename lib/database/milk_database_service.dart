@@ -31,12 +31,14 @@ import 'package:sqflite/sqflite.dart';
 /// Version 25: More milk asked for and waiting for approval, and why
 /// a request was not approved (owner decision 2026-12-02).
 /// Version 26: A discount coupon on orders (owner request 2026-12-03).
+/// Version 27: Vacation days after which alternate days start again
+/// (owner decision 2026-12-21).
 class MilkDatabaseService {
   MilkDatabaseService._();
   static const String checkoutReconciliationsTable = 'checkout_reconciliations';
   static final MilkDatabaseService instance = MilkDatabaseService._();
   static const String databaseName = 'sudhamrtam_milk.db';
-  static const int databaseVersion = 26;
+  static const int databaseVersion = 27;
   static const String orderRefsTable = 'order_refs';
   static const String catalogCacheTable = 'catalog_cache';
   static const String appSettingsTable = 'app_settings';
@@ -161,6 +163,7 @@ class MilkDatabaseService {
     await _addPlanApprovalNoteColumn(db);
     await _addPlanIncreaseColumns(db);
     await _addOrderCouponColumns(db);
+    await _addPlanRestartDatesColumn(db);
   }
 
   /// Upgrade older database versions without deleting
@@ -289,6 +292,24 @@ class MilkDatabaseService {
     if (oldVersion < 26) {
       await _addOrderCouponColumns(db);
     }
+
+    if (oldVersion < 27) {
+      await _addPlanRestartDatesColumn(db);
+    }
+  }
+
+  /// Version 27 (owner decision 2026-12-21): vacation days after which
+  /// a plan's alternate days start again (JSON list of YYYY-MM-DD);
+  /// existing plans get none, so their days stay as they are.
+  Future<void> _addPlanRestartDatesColumn(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info($subscriptionsTable)');
+    if (columns.isEmpty || columns.any((c) => c['name'] == 'restart_dates')) {
+      return;
+    }
+    await db.execute(
+      "ALTER TABLE $subscriptionsTable "
+      "ADD COLUMN restart_dates TEXT NOT NULL DEFAULT '[]'",
+    );
   }
 
   /// Version 26 (owner request 2026-12-03): the coupon on an order, its

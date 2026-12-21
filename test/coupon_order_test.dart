@@ -187,7 +187,7 @@ void main() {
       await old.close();
 
       final db = await MilkDatabaseService.instance.database;
-      expect(await db.getVersion(), 26);
+      expect(await db.getVersion(), MilkDatabaseService.databaseVersion);
       final kept = await OrderDatabaseService.instance.getOrderById(order().id);
       expect(kept!.recipientName, 'Asha');
       expect(kept.couponCode, isNull);

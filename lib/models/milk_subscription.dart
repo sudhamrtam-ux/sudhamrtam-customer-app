@@ -102,6 +102,11 @@ class MilkSubscription {
   /// separate days or ranges.
   final List<DateTime> vacationDates;
 
+  /// Vacation days after which alternate days start again (owner
+  /// decision 2026-12-21): the customer chose "milk again from the next
+  /// day". Past ones are kept (the days count from them).
+  final List<DateTime> restartDates;
+
   /// The server's approval: 'pending' (a new plan waiting for
   /// Sudhamrtam: no milk yet), 'approved' or 'rejected' (cancelled,
   /// with [rejectReason]). Null for plans kept only on the phone.
@@ -134,6 +139,7 @@ class MilkSubscription {
     this.cancelledAt,
     this.resumeOn,
     this.vacationDates = const [],
+    this.restartDates = const [],
     this.approval,
     this.rejectReason,
     this.approvalNote,
@@ -225,6 +231,7 @@ class MilkSubscription {
     DateTime? resumeOn,
     bool clearResumeOn = false,
     List<DateTime>? vacationDates,
+    List<DateTime>? restartDates,
   }) {
     return MilkSubscription(
       id: id ?? this.id,
@@ -240,6 +247,7 @@ class MilkSubscription {
       cancelledAt: cancelledAt ?? this.cancelledAt,
       resumeOn: clearResumeOn ? null : (resumeOn ?? this.resumeOn),
       vacationDates: vacationDates ?? this.vacationDates,
+      restartDates: restartDates ?? this.restartDates,
       approval: approval,
       rejectReason: rejectReason,
       approvalNote: approvalNote,

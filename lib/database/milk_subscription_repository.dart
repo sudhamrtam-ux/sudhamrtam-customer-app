@@ -92,6 +92,9 @@ class MilkSubscriptionRepository {
       'vacation_dates': jsonEncode([
         for (final d in subscription.vacationDates) _day(d),
       ]),
+      'restart_dates': jsonEncode([
+        for (final d in subscription.restartDates) _day(d),
+      ]),
       'approval': subscription.approval,
       'reject_reason': subscription.rejectReason,
       'approval_note': subscription.approvalNote,
@@ -194,6 +197,12 @@ class MilkSubscriptionRepository {
             vacationDates: List<DateTime>.unmodifiable([
               for (final d in (jsonDecode(
                 row['vacation_dates'] as String? ?? '[]',
+              ) as List).cast<String>())
+                DateTime.parse(d),
+            ]),
+            restartDates: List<DateTime>.unmodifiable([
+              for (final d in (jsonDecode(
+                row['restart_dates'] as String? ?? '[]',
               ) as List).cast<String>())
                 DateTime.parse(d),
             ]),

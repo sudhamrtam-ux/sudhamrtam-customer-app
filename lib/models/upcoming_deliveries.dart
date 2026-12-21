@@ -25,9 +25,35 @@ int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.day,
 ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
+/// The day alternate days count from on [day]: the start date, or the
+/// day after the last run of [restartDates] that ended before [day]
+/// (owner decision 2026-12-21: paused the 5th, milk 6, 8, 10). The
+/// server's `alternateFrom` in deliveries/schedule.ts.
+DateTime alternateFrom(
+  MilkShiftSchedule schedule,
+  DateTime day, [
+  Iterable<DateTime> restartDates = const [],
+]) {
+  final date = _dateOnly(day);
+  var from = _dateOnly(schedule.startDate);
+  final restarts = {for (final d in restartDates) _dateOnly(d)};
+  for (final r in restarts) {
+    final next = DateTime(r.year, r.month, r.day + 1);
+    if (r.isBefore(date) && !restarts.contains(next) && next.isAfter(from)) {
+      from = next;
+    }
+  }
+  return from;
+}
+
 /// Whether [schedule] delivers on [day]: the server's rule
-/// (`deliversOn` in the backend's deliveries/schedule.ts).
-bool scheduleDeliversOn(MilkShiftSchedule schedule, DateTime day) {
+/// (`deliversOn` in the backend's deliveries/schedule.ts). Alternate
+/// days start again after [restartDates].
+bool scheduleDeliversOn(
+  MilkShiftSchedule schedule,
+  DateTime day, [
+  Iterable<DateTime> restartDates = const [],
+]) {
   final date = _dateOnly(day);
   if (date.isBefore(_dateOnly(schedule.startDate))) return false;
   final end = schedule.endDate;
@@ -36,7 +62,9 @@ bool scheduleDeliversOn(MilkShiftSchedule schedule, DateTime day) {
     case MilkDeliveryFrequency.daily:
       return true;
     case MilkDeliveryFrequency.alternateDays:
-      return _daysBetween(schedule.startDate, date) % 2 == 0;
+      return _daysBetween(alternateFrom(schedule, date, restartDates), date) %
+              2 ==
+          0;
     case MilkDeliveryFrequency.selectedDays:
       return schedule.selectedWeekdays.contains(date.weekday);
     case MilkDeliveryFrequency.randomDays:
@@ -63,7 +91,7 @@ List<UpcomingDelivery> upcomingDeliveriesOn(
     }
     if (plan.isVacationDay(date)) continue;
     for (final schedule in plan.shiftSchedules) {
-      if (scheduleDeliversOn(schedule, date)) {
+      if (scheduleDeliversOn(schedule, date, plan.restartDates)) {
         result.add(
           UpcomingDelivery(
             productId: plan.productId,

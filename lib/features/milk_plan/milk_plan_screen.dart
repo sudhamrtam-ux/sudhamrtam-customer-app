@@ -374,20 +374,28 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
   /// without milk; the plan stays active.
   Future<void> _editVacation() async {
     if (_isProcessing) return;
-    final days = await Navigator.of(context).push<List<DateTime>>(
+    final choice = await Navigator.of(context).push<VacationChoice>(
       MaterialPageRoute(
         builder: (_) => VacationDaysScreen(
           milkName: _productName,
           initial: subscription.vacationDaysFrom(DateTime.now()),
+          // Alternate days can start again after a pause (2026-12-21).
+          alternate: [
+            for (final s in subscription.shiftSchedules)
+              if (s.frequency == MilkDeliveryFrequency.alternateDays) s,
+          ],
+          initialRestarts: subscription.restartDates,
         ),
       ),
     );
-    if (days == null || !mounted) return;
+    if (choice == null || !mounted) return;
+    final days = choice.days;
     setState(() => _isProcessing = true);
     try {
       final success = await sudhamrtamMilkSubscriptions.setVacationDates(
         subscription.id,
         days,
+        restartDates: choice.restartDates,
       );
       if (!mounted) return;
       _showMessage(

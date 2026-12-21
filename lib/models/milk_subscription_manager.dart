@@ -650,12 +650,16 @@ class MilkSubscriptionManager extends ChangeNotifier {
 
   /// Sets a plan's vacation days (owner decision 2026-11-11): no
   /// milk on [days]; the plan stays as it is otherwise. An empty
-  /// list removes them. Throws [MilkPlanSyncException] when the
-  /// server cannot be reached or refuses.
+  /// list removes them. [restartDates]: the days after which alternate
+  /// days start again (owner decision 2026-12-21); left out, the saved
+  /// ones stay for the days still chosen (and past ones). Throws
+  /// [MilkPlanSyncException] when the server cannot be reached or
+  /// refuses.
   Future<bool> setVacationDates(
     String subscriptionId,
-    List<DateTime> days,
-  ) async {
+    List<DateTime> days, {
+    List<DateTime>? restartDates,
+  }) async {
     if (_isWriting) return false;
     final index = _subscriptions.indexWhere(
       (item) => item.id == subscriptionId,
@@ -667,9 +671,21 @@ class MilkSubscriptionManager extends ChangeNotifier {
     final sorted = {
       for (final d in days) DateTime(d.year, d.month, d.day),
     }.toList()..sort();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final restarts = {
+      for (final d
+          in restartDates ??
+              [
+                for (final r in _subscriptions[index].restartDates)
+                  if (r.isBefore(today) || sorted.contains(r)) r,
+              ])
+        DateTime(d.year, d.month, d.day),
+    }.toList()..sort();
     final updated = _copyWithScheduleSnapshots(
       _subscriptions[index].copyWith(
         vacationDates: List<DateTime>.unmodifiable(sorted),
+        restartDates: List<DateTime>.unmodifiable(restarts),
       ),
     );
     if (updated.shiftSchedules.isEmpty) return false;

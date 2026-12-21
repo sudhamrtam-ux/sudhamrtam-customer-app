@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/site_layout.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../models/milk_subscription.dart';
+import '../../models/upcoming_deliveries.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -45,6 +47,21 @@ String vacationDaysText(List<DateTime> days) {
   return parts.join(', ');
 }
 
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+String _dayText(DateTime d) =>
+    '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+
+/// What the vacation screen saves: the days without milk and, for
+/// alternate days, the ones after which the days start again (owner
+/// decision 2026-12-21), past ones included.
+class VacationChoice {
+  const VacationChoice({required this.days, this.restartDates = const []});
+
+  final List<DateTime> days;
+  final List<DateTime> restartDates;
+}
+
 /// Picks a date range; tests replace it.
 typedef VacationRangePicker = Future<DateTimeRange?> Function(
   BuildContext context,
@@ -66,19 +83,31 @@ Future<DateTimeRange?> _showRangePicker(
 
 /// Vacation days for one milk plan (owner decision 2026-11-11): the
 /// customer taps each day they are away, or adds a range, in any
-/// mix: one day, several separate days or a long trip. Pops the
-/// chosen days (sorted), or null when closed without saving.
+/// mix: one day, several separate days or a long trip. Pops a
+/// [VacationChoice] (days sorted), or null when closed without saving.
+///
+/// On alternate days (owner decision 2026-12-21) each run of days asks
+/// when milk comes again: the next day, then every other day (chosen
+/// at first), or on the customer's usual days.
 class VacationDaysScreen extends StatefulWidget {
   const VacationDaysScreen({
     super.key,
     required this.milkName,
     this.initial = const [],
+    this.alternate = const [],
+    this.initialRestarts = const [],
     this.today,
     this.pickRange = _showRangePicker,
   });
 
   final String milkName;
   final List<DateTime> initial;
+
+  /// The plan's alternate-day shifts; none: no question asked.
+  final List<MilkShiftSchedule> alternate;
+
+  /// The plan's saved restart days, past ones too.
+  final List<DateTime> initialRestarts;
 
   /// Tests set the day; null means now.
   final DateTime? today;
@@ -103,6 +132,159 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
     for (final d in widget.initial)
       if (!_dateOnly(d).isBefore(_first)) _dateOnly(d),
   };
+
+  /// Chosen days after which alternate days start again.
+  late final Set<DateTime> _restart = {
+    for (final d in widget.initialRestarts)
+      if (_days.contains(_dateOnly(d))) _dateOnly(d),
+  };
+
+  /// Saved restart days before tomorrow: they stay as they are.
+  late final List<DateTime> _pastRestarts = [
+    for (final d in widget.initialRestarts)
+      if (_dateOnly(d).isBefore(_first)) _dateOnly(d),
+  ];
+
+  DateTime _prevDay(DateTime d) => DateTime(d.year, d.month, d.day - 1);
+
+  /// A new day joins the choice of the days next to it; on its own it
+  /// starts again the next day.
+  void _addDay(DateTime day) {
+    if (!_days.add(day)) return;
+    final prev = _prevDay(day);
+    final next = _nextDay(day);
+    final restart = _days.contains(prev)
+        ? _restart.contains(prev)
+        : _days.contains(next)
+        ? _restart.contains(next)
+        : true;
+    if (restart) _restart.add(day);
+  }
+
+  /// Runs of days in a row, in order.
+  List<List<DateTime>> _runs() {
+    final sorted = _days.toList()..sort();
+    final runs = <List<DateTime>>[];
+    for (final d in sorted) {
+      if (runs.isNotEmpty && _nextDay(runs.last.last) == d) {
+        runs.last.add(d);
+      } else {
+        runs.add([d]);
+      }
+    }
+    return runs;
+  }
+
+  /// Whether [run] starts the days again: its last day decides.
+  bool _restarts(List<DateTime> run) => _restart.contains(run.last);
+
+  void _setRestart(List<DateTime> run, bool restart) {
+    setState(() {
+      for (final d in run) {
+        restart ? _restart.add(d) : _restart.remove(d);
+      }
+    });
+  }
+
+  /// The restart days to save: each run as its last day says.
+  List<DateTime> _restartsToSave() => [
+    ..._pastRestarts,
+    for (final run in _runs())
+      if (_restarts(run)) ...run,
+  ]..sort();
+
+  /// The first day after [run] with milk, if it starts again
+  /// ([restart]) or not; null when none within two weeks.
+  DateTime? _nextMilk(List<DateTime> run, bool restart) {
+    final restarts = {..._restartsToSave()}..removeAll(run);
+    if (restart) restarts.addAll(run);
+    for (var i = 1; i <= 14; i++) {
+      final d = DateTime(run.last.year, run.last.month, run.last.day + i);
+      if (_days.contains(d)) continue;
+      if (widget.alternate.any((s) => scheduleDeliversOn(s, d, restarts))) {
+        return d;
+      }
+    }
+    return null;
+  }
+
+  /// When milk comes again after each run of days (alternate days).
+  Widget _afterRuns() {
+    final cards = <Widget>[];
+    for (final run in _runs()) {
+      final again = _nextMilk(run, true);
+      final usual = _nextMilk(run, false);
+      final key = _key(run.last);
+      final when = vacationDaysText(run);
+      if (again == null || usual == null || again == usual) {
+        cards.add(
+          Padding(
+            key: Key('vacationAfter-$key'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              again == null
+                  ? 'After $when: no milk in the next two weeks.'
+                  : 'After $when: milk again on ${_dayText(again)}.',
+            ),
+          ),
+        );
+        continue;
+      }
+      final restart = _restarts(run);
+      final after = DateTime(again.year, again.month, again.day + 2);
+      cards.add(
+        Card(
+          key: Key('vacationAfter-$key'),
+          margin: const EdgeInsets.only(bottom: 8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Text(
+                    'After $when, when should milk come?',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                RadioGroup<bool>(
+                  groupValue: restart,
+                  onChanged: (v) => _setRestart(run, v ?? true),
+                  child: Column(
+                    children: [
+                      RadioListTile<bool>(
+                        key: Key('vacationRestart-$key'),
+                        value: true,
+                        activeColor: _brandGreen,
+                        title: Text('From ${_dayText(again)}'),
+                        subtitle: Text(
+                          'The next day, then every other day '
+                          '(${after.day} ${_months[after.month - 1]}, …)',
+                        ),
+                      ),
+                      RadioListTile<bool>(
+                        key: Key('vacationKeep-$key'),
+                        value: false,
+                        activeColor: _brandGreen,
+                        title: Text('Keep my days: ${_dayText(usual)}'),
+                        subtitle: const Text('Milk on my usual alternate days'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: cards,
+    );
+  }
+
   late DateTime _month = () {
     final start = _days.isEmpty ? _first : (_days.toList()..sort()).first;
     return DateTime(start.year, start.month);
@@ -112,7 +294,11 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
 
   void _toggle(DateTime day) {
     setState(() {
-      if (!_days.remove(day)) _days.add(day);
+      if (_days.remove(day)) {
+        _restart.remove(day);
+      } else {
+        _addDay(day);
+      }
     });
   }
 
@@ -125,7 +311,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
         !d.isAfter(range.end);
         d = _nextDay(d)
       ) {
-        if (_canPick(d)) _days.add(d);
+        if (_canPick(d)) _addDay(d);
       }
       _month = DateTime(range.start.year, range.start.month);
     });
@@ -291,12 +477,19 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
               style: const TextStyle(color: Color(0xFF1565C0)),
             ),
           ),
+          if (sorted.isNotEmpty && widget.alternate.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _afterRuns(),
+          ],
           if (sorted.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 key: const Key('vacationClear'),
-                onPressed: () => setState(_days.clear),
+                onPressed: () => setState(() {
+                  _days.clear();
+                  _restart.clear();
+                }),
                 child: const Text('Clear all'),
               ),
             ),
@@ -311,7 +504,9 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
               backgroundColor: _brandGreen,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
-            onPressed: () => Navigator.of(context).pop(sorted),
+            onPressed: () => Navigator.of(context).pop(
+              VacationChoice(days: sorted, restartDates: _restartsToSave()),
+            ),
             child: const Text('Save vacation days'),
           ),
         ),

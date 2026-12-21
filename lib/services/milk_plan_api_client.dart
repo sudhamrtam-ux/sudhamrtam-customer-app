@@ -84,6 +84,9 @@ class MilkPlanApiClient implements MilkPlanRemote {
     'vacation_dates': [
       for (final d in plan.vacationDaysFrom(DateTime.now())) _date(d),
     ],
+    // Alternate days start again after these (2026-12-21); the server
+    // keeps the past ones whatever is sent.
+    'restart_dates': [for (final d in plan.restartDates) _date(d)],
     'shifts': [
       for (final shift in plan.shiftSchedules)
         {
@@ -152,6 +155,13 @@ class MilkPlanApiClient implements MilkPlanRemote {
         [
           for (final d
               in (json['vacation_dates'] as List? ?? const []).cast<String>())
+            _parseDate(d),
+        ]..sort(),
+      ),
+      restartDates: List<DateTime>.unmodifiable(
+        [
+          for (final d
+              in (json['restart_dates'] as List? ?? const []).cast<String>())
             _parseDate(d),
         ]..sort(),
       ),
