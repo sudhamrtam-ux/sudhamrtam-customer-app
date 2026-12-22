@@ -5,6 +5,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/milk_plan_api_client.dart';
 import '../account/phone_login_screen.dart';
 import '../milk_bills/milk_bills_screen.dart';
+import '../milk_bills/milk_calendar.dart';
 import '../milk_bills/spoiled_milk.dart';
 import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
@@ -103,26 +104,7 @@ class MilkPlanScreen extends StatelessWidget {
   Widget _myPlans(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(child: _sectionTitle(context, 'My subscriptions')),
-          // Owner request 2026-11-25: what comes on which day.
-          if (sudhamrtamMilkBills != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: TextButton.icon(
-                key: const Key('openDeliveryCalendar'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MilkBillsScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                label: const Text('Delivery calendar'),
-              ),
-            ),
-        ],
-      ),
+      _sectionTitle(context, 'My subscriptions'),
       ListenableBuilder(
         listenable: sudhamrtamMilkSync,
         builder: (context, _) {
@@ -224,6 +206,46 @@ class MilkPlanScreen extends StatelessWidget {
     ],
   );
 
+  /// Whether "My deliveries" can show: the customer is signed in to
+  /// Sudhamrtam and has a subscription that is not cancelled.
+  static bool _showDeliveries() {
+    final api = sudhamrtamMilkBills;
+    return api != null &&
+        api.isSignedIn &&
+        sudhamrtamMilkSubscriptions.subscriptions.any(
+          (plan) => plan.status != MilkSubscriptionStatus.cancelled,
+        );
+  }
+
+  /// The month's deliveries on the page itself (owner request 22 Dec
+  /// 2026: the small "Delivery calendar" link was easy to miss), with
+  /// the bills one tap away.
+  Widget _myDeliveries(BuildContext context) => Column(
+    key: const Key('myDeliveries'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(child: _sectionTitle(context, 'My deliveries')),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TextButton.icon(
+              key: const Key('openMilkBills'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MilkBillsScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+              label: const Text('Milk bills'),
+            ),
+          ),
+        ],
+      ),
+      MilkCalendar(api: sudhamrtamMilkBills!),
+    ],
+  );
+
   /// How often milk can come, as small tiles two a row.
   Widget _deliveryOptions(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -300,35 +322,62 @@ class MilkPlanScreen extends StatelessWidget {
               const NotApprovedCard(),
               heading,
               const SizedBox(height: 18),
-              if (wide)
-                // A website (owner, 2026-11-24): the plans on the left,
-                // starting one and the options on the right.
-                Row(
-                  key: const Key('milkPlanWide'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: _myPlans(context)),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _startPlan(context),
-                          const SizedBox(height: 22),
-                          _deliveryOptions(context),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              else ...[
-                _startPlan(context),
-                const SizedBox(height: 22),
-                _myPlans(context),
-                const SizedBox(height: 22),
-                _deliveryOptions(context),
-              ],
+              // With a subscription (owner request 22 Dec 2026): the
+              // subscriptions and the deliveries first, starting a new
+              // one lower down. Without one: starting one first.
+              ListenableBuilder(
+                listenable: sudhamrtamMilkSubscriptions,
+                builder: (context, _) {
+                  final deliveries = _showDeliveries();
+                  if (wide) {
+                    // A website (owner, 2026-11-24): the plans on the
+                    // left, the rest on the right.
+                    return Row(
+                      key: const Key('milkPlanWide'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: _myPlans(context)),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (deliveries) ...[
+                                _myDeliveries(context),
+                                const SizedBox(height: 22),
+                              ],
+                              _startPlan(context),
+                              const SizedBox(height: 22),
+                              _deliveryOptions(context),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: deliveries
+                        ? [
+                            _myPlans(context),
+                            const SizedBox(height: 22),
+                            _myDeliveries(context),
+                            const SizedBox(height: 22),
+                            _startPlan(context),
+                            const SizedBox(height: 22),
+                            _deliveryOptions(context),
+                          ]
+                        : [
+                            _startPlan(context),
+                            const SizedBox(height: 22),
+                            _myPlans(context),
+                            const SizedBox(height: 22),
+                            _deliveryOptions(context),
+                          ],
+                  );
+                },
+              ),
             ],
           ),
         ),
