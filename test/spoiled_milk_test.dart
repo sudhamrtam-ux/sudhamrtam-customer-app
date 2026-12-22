@@ -24,6 +24,9 @@ void main() {
   late List<Map<String, dynamic>> claims;
   late List<Map<String, dynamic>> sent;
   late Map<String, dynamic> item;
+
+  /// Another delivery in November, if any.
+  Map<String, dynamic>? extra;
   Map<String, dynamic>? refuse;
   late MilkBillApiClient api;
   final original = pickClaimPhoto;
@@ -34,6 +37,7 @@ void main() {
     claims = [];
     sent = [];
     refuse = null;
+    extra = null;
     item = {
       'product_id': 'buffalo_milk',
       'name': 'Buffalo Milk',
@@ -96,6 +100,7 @@ void main() {
                 'reason': null,
                 'items': [item],
               },
+            if (month == '2026-11' && extra != null) extra!,
           ],
           'totals': {
             'delivered': 1,
@@ -266,6 +271,8 @@ void main() {
     expect(inDay('Checking'), findsOneWidget);
     final pink = fill();
     expect(pink, isNot(delivered));
+    // The key shows Spoiled only in a month with such a day.
+    expect(find.text('Spoiled (reported)'), findsOneWidget);
 
     await showWith(claim('approved'));
     expect(inDay('Not charged'), findsOneWidget);
@@ -274,7 +281,41 @@ void main() {
     await showWith(claim('rejected'));
     expect(inDay('Spoiled'), findsNothing);
     expect(fill(), delivered);
-    expect(find.text('Spoiled (reported)'), findsOneWidget); // the key
+    expect(find.text('Spoiled (reported)'), findsNothing);
+  });
+
+  testWidgets('the key shows only what the month has; the red dot only '
+      'when one of two deliveries was missed (2026-12-22)', (tester) async {
+    await show(tester, MilkBillsScreen(api: api, today: today));
+    // One morning delivery, delivered: only Delivered in the key.
+    expect(find.text('Delivered'), findsOneWidget);
+    for (final text in [
+      'Missed',
+      'Paused',
+      'Not marked yet',
+      'Spoiled (reported)',
+    ]) {
+      expect(find.text(text), findsNothing, reason: text);
+    }
+    expect(find.byKey(const Key('legend-partly-missed')), findsNothing);
+
+    // An evening delivery that did not come, the same day.
+    extra = {
+      'date': '2026-11-10',
+      'shift': 'evening',
+      'outcome': 'not_delivered',
+      'reason': 'customer_not_available',
+      'items': [
+        {...item, 'can_claim': null, 'amount_paise': 0},
+      ],
+    };
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, MilkBillsScreen(api: api, today: today));
+    expect(find.byKey(const Key('legend-partly-missed')), findsOneWidget);
+    expect(
+      find.text("Red dot: one of the day's deliveries was missed"),
+      findsOneWidget,
+    );
   });
 
   testWidgets('every answer is in the list, with the reason', (tester) async {

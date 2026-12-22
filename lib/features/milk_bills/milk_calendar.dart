@@ -247,7 +247,30 @@ class _MilkCalendarState extends State<MilkCalendar> {
             onTapDay: (date) => _showDay(context, date),
           ),
           const SizedBox(height: 10),
-          const _Legend(),
+          // Only the marks this month shows (2026-12-22).
+          Builder(
+            builder: (context) {
+              final parts = _month.split('-').map(int.parse).toList();
+              final days = DateTime(parts[0], parts[1] + 1, 0).day;
+              final kinds = <_DayKind>{};
+              var partly = false;
+              for (var d = 1; d <= days; d++) {
+                final date = '$_month-${d.toString().padLeft(2, '0')}';
+                final on = data?.on(date) ?? const <MilkDelivery>[];
+                kinds.add(
+                  _kindOf(
+                    on,
+                    onVacation: vacation.containsKey(date),
+                    coming: coming[date] ?? const [],
+                  ),
+                );
+                partly = partly || _partlyMissed(on);
+              }
+              kinds.remove(_DayKind.none);
+              if (kinds.isEmpty && !partly) return const SizedBox.shrink();
+              return _Legend(kinds: kinds, partlyMissed: partly);
+            },
+          ),
         ],
       ),
     );
@@ -465,6 +488,52 @@ class _WeekdayHeader extends StatelessWidget {
   }
 }
 
+/// What a date shows; the key lists only those in the month
+/// (2026-12-22).
+enum _DayKind {
+  none,
+  vacation,
+  coming,
+  spoiled,
+  delivered,
+  missed,
+  paused,
+  pending,
+}
+
+/// The kind of a date, from its deliveries, the customer's vacation
+/// and what is coming.
+_DayKind _kindOf(
+  List<MilkDelivery> deliveries, {
+  required bool onVacation,
+  required List<UpcomingDelivery> coming,
+}) {
+  final delivered = deliveries.where((d) => d.isDelivered);
+  final missed = deliveries.any((d) => d.isMissed);
+  if (onVacation && delivered.isEmpty && !missed) return _DayKind.vacation;
+  if (deliveries.isEmpty) {
+    return coming.isNotEmpty ? _DayKind.coming : _DayKind.none;
+  }
+  if (_spoiledReports(deliveries).isNotEmpty) return _DayKind.spoiled;
+  if (delivered.isNotEmpty) return _DayKind.delivered;
+  if (missed) return _DayKind.missed;
+  if (deliveries.every((d) => d.isPaused)) return _DayKind.paused;
+  return _DayKind.pending;
+}
+
+/// Reports waiting or reimbursed; a refused one leaves it delivered.
+List<MilkClaim> _spoiledReports(List<MilkDelivery> deliveries) => [
+  for (final d in deliveries)
+    if (d.isDelivered)
+      for (final i in d.items)
+        if (i.claim case final c? when c.isPending || c.isApproved) c,
+];
+
+/// Some milk came that day and another delivery was missed (the red
+/// dot).
+bool _partlyMissed(List<MilkDelivery> deliveries) =>
+    deliveries.any((d) => d.isDelivered) && deliveries.any((d) => d.isMissed);
+
 class _MonthGrid extends StatelessWidget {
   const _MonthGrid({
     required this.month,
@@ -553,22 +622,17 @@ class _DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final delivered = deliveries.where((d) => d.isDelivered).toList();
-    final missed = deliveries.any((d) => d.isMissed);
-    // Reports waiting or reimbursed; a refused one leaves it delivered.
-    final reports = [
-      for (final d in delivered)
-        for (final i in d.items)
-          if (i.claim case final c? when c.isPending || c.isApproved) c,
-    ];
+    final reports = _spoiledReports(deliveries);
+    final kind = _kindOf(deliveries, onVacation: onVacation, coming: coming);
 
     final Color? fill;
     final List<String> lines;
     Color textColor = Colors.black87;
-    if (onVacation && delivered.isEmpty && !missed) {
+    if (kind == _DayKind.vacation) {
       fill = _vacationFill;
       lines = const ['Vacation'];
       textColor = _vacationText;
-    } else if (deliveries.isEmpty && coming.isNotEmpty) {
+    } else if (kind == _DayKind.coming) {
       fill = _comingFill;
       final ml = coming
           .where((c) => !sudhamrtamSubscriptionProducts.isPack(c.productId))
@@ -578,17 +642,17 @@ class _DayCell extends StatelessWidget {
           .fold(0, (s, c) => s + c.quantity);
       lines = ['Coming', if (ml > 0) billLitres(ml) else '$packs pk'];
       textColor = _comingText;
-    } else if (deliveries.isEmpty) {
+    } else if (kind == _DayKind.none) {
       fill = null;
       lines = const [];
-    } else if (reports.isNotEmpty) {
+    } else if (kind == _DayKind.spoiled) {
       fill = _spoiledFill;
       lines = [
         'Spoiled',
         reports.any((c) => c.isPending) ? 'Checking' : 'Not charged',
       ];
       textColor = _spoiledText;
-    } else if (delivered.isNotEmpty) {
+    } else if (kind == _DayKind.delivered) {
       fill = _deliveredFill;
       final ml = delivered.fold(0, (s, d) => s + d.quantityMl);
       final packs = delivered.fold(0, (s, d) => s + d.packs);
@@ -597,11 +661,11 @@ class _DayCell extends StatelessWidget {
         billRupees(delivered.fold(0, (s, d) => s + d.amountPaise)),
       ];
       textColor = _green;
-    } else if (missed) {
+    } else if (kind == _DayKind.missed) {
       fill = _missedFill;
       lines = const ['Missed'];
       textColor = _missedText;
-    } else if (deliveries.every((d) => d.isPaused)) {
+    } else if (kind == _DayKind.paused) {
       fill = _pausedFill;
       lines = const ['Paused'];
       textColor = _pausedText;
@@ -611,7 +675,7 @@ class _DayCell extends StatelessWidget {
       textColor = _pendingText;
     }
 
-    final mixed = delivered.isNotEmpty && missed;
+    final mixed = _partlyMissed(deliveries);
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Material(
@@ -645,7 +709,7 @@ class _DayCell extends StatelessWidget {
                     right: 2,
                     top: 2,
                     child: Tooltip(
-                      message: 'One delivery missed',
+                      message: "One of the day's deliveries was missed",
                       child: CircleAvatar(
                         radius: 4,
                         backgroundColor: _missedText,
@@ -694,8 +758,12 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+/// The colour key: only what the month shows (2026-12-22).
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.kinds, required this.partlyMissed});
+
+  final Set<_DayKind> kinds;
+  final bool partlyMissed;
 
   @override
   Widget build(BuildContext context) {
@@ -720,24 +788,32 @@ class _Legend extends StatelessWidget {
       spacing: 14,
       runSpacing: 4,
       children: [
-        item(_deliveredFill, 'Delivered'),
-        item(_missedFill, 'Missed'),
-        item(_spoiledFill, 'Spoiled (reported)'),
-        item(_pausedFill, 'Paused'),
-        item(_vacationFill, 'Vacation'),
-        item(_pendingFill, 'Not marked yet'),
-        item(_comingFill, 'Coming'),
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(radius: 4, backgroundColor: _missedText),
-            SizedBox(width: 4),
-            Text(
-              'One delivery missed',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          ],
-        ),
+        for (final (kind, color, text) in const [
+          (_DayKind.delivered, _deliveredFill, 'Delivered'),
+          (_DayKind.missed, _missedFill, 'Missed'),
+          (_DayKind.spoiled, _spoiledFill, 'Spoiled (reported)'),
+          (_DayKind.paused, _pausedFill, 'Paused'),
+          (_DayKind.vacation, _vacationFill, 'Vacation'),
+          (_DayKind.pending, _pendingFill, 'Not marked yet'),
+          (_DayKind.coming, _comingFill, 'Coming'),
+        ])
+          if (kinds.contains(kind)) item(color, text),
+        if (partlyMissed)
+          const Row(
+            key: Key('legend-partly-missed'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(radius: 4, backgroundColor: _missedText),
+              SizedBox(width: 4),
+              // Two lines on a narrow phone.
+              Flexible(
+                child: Text(
+                  "Red dot: one of the day's deliveries was missed",
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
