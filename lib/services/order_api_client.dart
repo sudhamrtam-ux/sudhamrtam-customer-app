@@ -8,6 +8,7 @@ import '../models/combo_offer.dart';
 import '../models/customer_address.dart';
 import '../models/customer_order.dart';
 import '../models/order_cutoff.dart';
+import 'payment_client.dart';
 
 /// The order could not be sent or confirmed (no connection, a
 /// server problem, or the customer must sign in again). Retrying
@@ -521,7 +522,11 @@ class OrderApiClient {
 
   /// Starts (or resumes) paying for an online order.
   Future<PaymentSession> startPayment(String orderId) async {
-    final response = await _send('POST', 'v1/orders/$orderId/payment');
+    final response = await _send(
+      'POST',
+      'v1/orders/$orderId/payment',
+      headers: paymentClientHeaders(),
+    );
     final json = _paymentJson(response);
     return PaymentSession(
       orderId: json['order_id'] as String,
@@ -624,6 +629,7 @@ class OrderApiClient {
     String method,
     String path, {
     Map<String, Object?>? body,
+    Map<String, String> headers = const {},
   }) async {
     final token = _token();
     if (token == null) {
@@ -631,6 +637,7 @@ class OrderApiClient {
     }
 
     final request = http.Request(method, _baseUri.resolve(path))
+      ..headers.addAll(headers)
       ..headers['authorization'] = 'Bearer $token';
     if (body != null) {
       request.headers['content-type'] = 'application/json';

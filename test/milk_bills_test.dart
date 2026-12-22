@@ -133,6 +133,9 @@ class FakeBillServer {
   Map<String, dynamic>? startError;
   final requests = <String>[];
 
+  /// Where each payment start said it came from (2026-12-22).
+  final startClients = <String?>[];
+
   late final client = MockClient((request) async {
     requests.add('${request.method} ${request.url.path}');
     if (down) throw http.ClientException('down');
@@ -172,6 +175,7 @@ class FakeBillServer {
       });
     }
     if (request.url.path.endsWith('/payment')) {
+      startClients.add(request.headers['x-sudhamrtam-client']);
       if (startError != null) return json(409, startError!);
       return json(200, {
         'order_id': 'bill_b1_1',
@@ -740,6 +744,8 @@ void main() {
       await tester.tap(find.byKey(const Key('payBillOnline')));
       await tester.pumpAndSettle();
       expect(launcher.sessions.single.orderId, 'bill_b1_1');
+      // Tests run as Android: the server notes the app (2026-12-22).
+      expect(server.startClients, ['android']);
       expect(server.checks, 3);
       expect(find.byKey(const Key('billPaid')), findsOneWidget);
       expect(find.byKey(const Key('payBillOnline')), findsNothing);

@@ -18,6 +18,7 @@ import 'package:sudhamrtam_customer_app/features/payment/payment_screen.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
 import 'package:sudhamrtam_customer_app/models/order_item.dart';
 import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
+import 'package:sudhamrtam_customer_app/services/payment_client.dart';
 
 const orderId = 'fedcba9876543210fedcba9876543210';
 
@@ -55,6 +56,9 @@ class FakePaymentServer {
   String orderStatus = 'pending';
   final calls = <String>[];
 
+  /// Where each payment start said it came from (2026-12-22).
+  final startClients = <String?>[];
+
   /// Paid after this many more checks (null: never by itself).
   int? paidAfterChecks;
   http.Response? nextStart;
@@ -76,6 +80,7 @@ class FakePaymentServer {
     calls.add('${request.method} $path');
 
     if (path.endsWith('/payment')) {
+      startClients.add(request.headers['x-sudhamrtam-client']);
       final override = nextStart;
       if (override != null) {
         nextStart = null;
@@ -190,6 +195,24 @@ void main() {
         'POST /v1/orders/$orderId/payment/check',
         'POST /v1/orders/$orderId/payment/cash-on-delivery',
       ]);
+      // Tests run as Android: the server notes the app (2026-12-22).
+      expect(server.startClients, ['android']);
+    });
+
+    test('says where a payment was started: app or website', () {
+      expect(paymentClientName(web: true), 'web');
+      expect(
+        paymentClientName(web: false, platform: TargetPlatform.android),
+        'android',
+      );
+      expect(
+        paymentClientName(web: false, platform: TargetPlatform.iOS),
+        'ios',
+      );
+      expect(
+        paymentClientName(web: false, platform: TargetPlatform.windows),
+        isNull,
+      );
     });
 
     test('refusals keep their code; outages are retryable', () async {

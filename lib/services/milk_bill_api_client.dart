@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'order_api_client.dart' show PaymentSession;
+import 'payment_client.dart';
 
 /// A milk bill request failed. [code] is the server's stable code
 /// when it refused (ALREADY_PAID, BILL_CANCELLED, PAYMENT_IN_PROGRESS,
@@ -665,7 +666,11 @@ class MilkBillApiClient {
 
   /// Starts or resumes paying a bill online.
   Future<PaymentSession> startPayment(String billId) async {
-    final json = await _send('POST', 'v1/milk-bills/$billId/payment');
+    final json = await _send(
+      'POST',
+      'v1/milk-bills/$billId/payment',
+      headers: paymentClientHeaders(),
+    );
     return PaymentSession(
       orderId: json['order_id'] as String,
       paymentSessionId: json['payment_session_id'] as String,
@@ -693,6 +698,7 @@ class MilkBillApiClient {
     String method,
     String path, {
     Object? body,
+    Map<String, String> headers = const {},
   }) async {
     final session = token();
     if (session == null) {
@@ -703,6 +709,7 @@ class MilkBillApiClient {
     }
 
     final request = http.Request(method, _baseUri.resolve(path))
+      ..headers.addAll(headers)
       ..headers['authorization'] = 'Bearer $session';
     if (body != null) {
       request.headers['content-type'] = 'application/json';
