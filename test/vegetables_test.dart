@@ -92,6 +92,14 @@ void main() {
       'cutoff_hour_ist': 19,
     });
     expect(CatalogProductData.fromJson(data.toJson()).cutoffHourIst, 19);
+    // The type too (2026-12-22); none: left out, as before.
+    final cut = CatalogProductData.fromJson({
+      ...data.toJson(),
+      'vegetable_type': 'cut',
+    });
+    expect(CatalogProductData.fromJson(cut.toJson()).vegetableType, 'cut');
+    expect(cut.toProduct().copyWith(price: 10).vegetableType, 'cut');
+    expect(data.toJson().containsKey('vegetable_type'), isFalse);
   });
 
   test('delivery dates: 7 PM with vegetables, 9 PM without', () {
@@ -229,6 +237,106 @@ void main() {
     await shop([curd]);
     expect(heading, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Shuddham: Ready cut, Whole, Leafy greens (owner decision '
+      '2026-12-22)', (tester) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Product veg(String id, String name, String? type) =>
+        CatalogProductData.fromJson({
+          'id': id,
+          'name': name,
+          'category': 'Vegetables',
+          'unit_label': '250 g',
+          'price_paise': 2500,
+          'cutoff_hour_ist': 19,
+          'vegetable_type': ?type,
+        }).toProduct();
+    final products = [
+      curd,
+      veg('cabbage_cut', 'Cabbage, cut', 'cut'),
+      veg('beans_cut', 'Beans, cut', 'cut'),
+      veg('cabbage_whole', 'Cabbage, whole', 'whole'),
+      veg('spinach', 'Spinach', 'bunch'),
+      veg('okra', 'Okra', null),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ShopScreen(
+            catalog: CatalogRepository(builtInProducts: products),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // Buttons for the types there are, with counts.
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Ready cut (2)'), findsOneWidget);
+    expect(find.text('Whole (1)'), findsOneWidget);
+    expect(find.text('Leafy greens (1)'), findsOneWidget);
+    // Under All: a heading for each, in order; one without a type last.
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final cut = find.byKey(const Key('shuddhamHeading_cut'));
+    final whole = find.byKey(const Key('shuddhamHeading_whole'));
+    final bunch = find.byKey(const Key('shuddhamHeading_bunch'));
+    final more = find.byKey(const Key('shuddhamHeading_none'));
+    expect(top(cut), lessThan(top(find.text('Cabbage, cut'))));
+    expect(top(find.text('Beans, cut')), lessThan(top(whole)));
+    expect(top(whole), lessThan(top(find.text('Cabbage, whole'))));
+    expect(top(find.text('Cabbage, whole')), lessThan(top(bunch)));
+    expect(top(bunch), lessThan(top(find.text('Spinach'))));
+    expect(top(more), lessThan(top(find.text('Okra'))));
+    expect(find.text('More vegetables'), findsOneWidget);
+    expect(top(find.text('Curd')), lessThan(top(cut)));
+
+    // One button shows only that type, without headings.
+    await tester.ensureVisible(find.byKey(const Key('shuddhamType_cut')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('shuddhamType_cut')));
+    await tester.pump();
+    expect(find.text('Cabbage, cut'), findsOneWidget);
+    expect(find.text('Beans, cut'), findsOneWidget);
+    expect(find.text('Cabbage, whole'), findsNothing);
+    expect(find.text('Spinach'), findsNothing);
+    expect(cut, findsNothing);
+    expect(find.text('Curd'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('shuddhamType_bunch')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('shuddhamType_bunch')));
+    await tester.pump();
+    expect(find.text('Spinach'), findsOneWidget);
+    expect(find.text('Cabbage, cut'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('shuddhamType_all')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('shuddhamType_all')));
+    await tester.pump();
+    expect(find.text('Okra'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Shuddham without types yet: as before, no buttons', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ShopScreen(
+            catalog: CatalogRepository(builtInProducts: [tomato, curd]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('shuddhamType_all')), findsNothing);
+    expect(find.text('More vegetables'), findsNothing);
+    expect(find.text('Tomato'), findsOneWidget);
   });
 
   testWidgets('Shuddham on Home: quick add, and See all opens the Shop', (

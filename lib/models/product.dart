@@ -28,6 +28,10 @@ class Product {
   /// the shop's closing time.
   final int? cutoffHourIst;
 
+  /// Vegetables only (owner request 2026-12-22): 'cut', 'whole' or
+  /// 'bunch', shown as Ready cut, Whole and Leafy greens; null: not set.
+  final String? vegetableType;
+
   const Product({
     required this.id,
     required this.name,
@@ -40,6 +44,7 @@ class Product {
     this.maxQuantity,
     this.stockLeft,
     this.cutoffHourIst,
+    this.vegetableType,
   });
 
   /// Placeholder for a saved cart item whose product is
@@ -72,6 +77,7 @@ class Product {
       maxQuantity: maxQuantity,
       stockLeft: stockLeft,
       cutoffHourIst: cutoffHourIst,
+      vegetableType: vegetableType,
     );
   }
 }

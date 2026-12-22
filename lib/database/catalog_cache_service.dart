@@ -25,6 +25,9 @@ class CatalogProductData {
   /// Its own closing hour (vegetables, 2026-12-20); null: the shop's.
   final int? cutoffHourIst;
 
+  /// cut, whole or bunch (vegetables, 2026-12-22); null: not set.
+  final String? vegetableType;
+
   const CatalogProductData({
     required this.id,
     required this.name,
@@ -36,6 +39,7 @@ class CatalogProductData {
     this.photoUrl,
     this.stockLeft,
     this.cutoffHourIst,
+    this.vegetableType,
   });
 
   factory CatalogProductData.fromJson(Map<String, Object?> json) {
@@ -56,6 +60,7 @@ class CatalogProductData {
       photoUrl: json['photo_url'] as String?,
       stockLeft: (json['stock_left'] as num?)?.toInt(),
       cutoffHourIst: (json['cutoff_hour_ist'] as num?)?.toInt(),
+      vegetableType: json['vegetable_type'] as String?,
     );
   }
 
@@ -70,6 +75,7 @@ class CatalogProductData {
     'photo_url': ?photoUrl,
     'stock_left': ?stockLeft,
     'cutoff_hour_ist': ?cutoffHourIst,
+    'vegetable_type': ?vegetableType,
   };
 
   Product toProduct() {
@@ -86,6 +92,7 @@ class CatalogProductData {
       isAvailable: isAvailable,
       stockLeft: stockLeft,
       cutoffHourIst: cutoffHourIst,
+      vegetableType: vegetableType,
       // Not more in the cart than is left (the server checks too).
       maxQuantity: stockLeft != null && stockLeft! > 0 ? stockLeft : null,
     );

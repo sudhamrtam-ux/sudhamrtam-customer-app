@@ -8,6 +8,7 @@ import '../../models/order_cutoff.dart';
 import 'product_details_screen.dart';
 import 'product_image.dart';
 import 'shuddham_heading.dart';
+import 'shuddham_types.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -132,7 +133,11 @@ class ShopScreen extends StatelessWidget {
                           if (others.isNotEmpty) const SizedBox(height: 28),
                           const ShuddhamHeading(),
                           const SizedBox(height: 16),
-                          _grid(context, vegetables),
+                          // Ready cut, Whole, Leafy greens (2026-12-22).
+                          ShuddhamTypes(
+                            vegetables: vegetables,
+                            grid: (shown) => _grid(context, shown),
+                          ),
                         ],
                       ],
                       const SizedBox(height: 20),
