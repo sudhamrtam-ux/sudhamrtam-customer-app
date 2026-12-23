@@ -60,7 +60,10 @@ class CatalogProductData {
       photoUrl: json['photo_url'] as String?,
       stockLeft: (json['stock_left'] as num?)?.toInt(),
       cutoffHourIst: (json['cutoff_hour_ist'] as num?)?.toInt(),
-      vegetableType: json['vegetable_type'] as String?,
+      // vegetable_kind has Piece too (2026-12-23); vegetable_type shows
+      // it as whole, for apps from before.
+      vegetableType:
+          (json['vegetable_kind'] ?? json['vegetable_type']) as String?,
     );
   }
 

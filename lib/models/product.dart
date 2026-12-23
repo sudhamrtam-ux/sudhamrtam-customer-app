@@ -28,8 +28,9 @@ class Product {
   /// the shop's closing time.
   final int? cutoffHourIst;
 
-  /// Vegetables only (owner request 2026-12-22): 'cut', 'whole' or
-  /// 'bunch', shown as Ready cut, Whole and Leafy greens; null: not set.
+  /// Vegetables only (owner requests 2026-12-22/23): 'cut', 'whole',
+  /// 'bunch' or 'piece', shown as Ready cut, Whole, Leafy greens and By
+  /// piece; null: not set.
   final String? vegetableType;
 
   const Product({

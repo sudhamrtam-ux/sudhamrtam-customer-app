@@ -261,6 +261,19 @@ void main() {
       veg('cabbage_whole', 'Cabbage, whole', 'whole'),
       veg('spinach', 'Spinach', 'bunch'),
       veg('okra', 'Okra', null),
+      // Piece (2026-12-23): the server says whole for older apps.
+      CatalogProductData.fromJson(const {
+        'id': 'banana_flower',
+        'name': 'Banana Flower',
+        'category': 'Vegetables',
+        'unit_label': '1 piece',
+        'price_paise': 3000,
+        'cutoff_hour_ist': 19,
+        'vegetable_type': 'whole',
+        'vegetable_kind': 'piece',
+      }).toProduct(),
+      // A type this app does not know: under More vegetables.
+      veg('mystery', 'Mystery Root', 'sliced'),
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -278,6 +291,7 @@ void main() {
     expect(find.text('Ready cut (2)'), findsOneWidget);
     expect(find.text('Whole (1)'), findsOneWidget);
     expect(find.text('Leafy greens (1)'), findsOneWidget);
+    expect(find.text('By piece (1)'), findsOneWidget);
     // Under All: a heading for each, in order; one without a type last.
     double top(Finder f) => tester.getTopLeft(f).dy;
     final cut = find.byKey(const Key('shuddhamHeading_cut'));
@@ -289,7 +303,12 @@ void main() {
     expect(top(whole), lessThan(top(find.text('Cabbage, whole'))));
     expect(top(find.text('Cabbage, whole')), lessThan(top(bunch)));
     expect(top(bunch), lessThan(top(find.text('Spinach'))));
+    final piece = find.byKey(const Key('shuddhamHeading_piece'));
+    expect(top(find.text('Spinach')), lessThan(top(piece)));
+    expect(top(piece), lessThan(top(find.text('Banana Flower'))));
+    expect(top(find.text('Banana Flower')), lessThan(top(more)));
     expect(top(more), lessThan(top(find.text('Okra'))));
+    expect(top(more), lessThan(top(find.text('Mystery Root'))));
     expect(find.text('More vegetables'), findsOneWidget);
     expect(top(find.text('Curd')), lessThan(top(cut)));
 

@@ -2,21 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../models/product.dart';
 
-/// The vegetable types in Shop order (owner decision 2026-12-22): cut
-/// (also shelled peas and sprouts), whole, bunch (leafy greens and
-/// lettuce). A vegetable sold both cut and whole is two products.
-const shuddhamTypes = ['cut', 'whole', 'bunch'];
+/// The vegetable types in Shop order (owner decisions 2026-12-22/23):
+/// cut (also shelled peas and sprouts), whole, bunch (leafy greens and
+/// lettuce), piece. A vegetable sold both cut and whole is two
+/// products.
+const shuddhamTypes = ['cut', 'whole', 'bunch', 'piece'];
 
 /// What customers see for a type; null: a vegetable without one yet.
 String shuddhamTypeLabel(String? type) => switch (type) {
   'cut' => 'Ready cut',
   'whole' => 'Whole',
   'bunch' => 'Leafy greens',
+  'piece' => 'By piece',
   _ => 'More vegetables',
 };
 
 /// The Shuddham vegetables with buttons All · Ready cut · Whole · Leafy
-/// greens, and under All a heading for each type (owner decision
+/// greens · By piece, and under All a heading for each type (owner decision
 /// 2026-12-22). Until the owner sets types, just the vegetables, as
 /// before.
 class ShuddhamTypes extends StatefulWidget {
@@ -43,9 +45,14 @@ class _ShuddhamTypesState extends State<ShuddhamTypes> {
   /// The chosen button; null: All.
   String? _type;
 
+  /// A type this app does not know yet goes under More vegetables.
   List<List<Product>> _of(String? type) => [
     for (final sizes in widget.vegetables)
-      if (sizes.first.vegetableType == type) sizes,
+      if ((shuddhamTypes.contains(sizes.first.vegetableType)
+              ? sizes.first.vegetableType
+              : null) ==
+          type)
+        sizes,
   ];
 
   @override
