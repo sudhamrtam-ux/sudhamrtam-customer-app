@@ -43,6 +43,8 @@ dependencies:
   flutter_cashfree_pg_sdk: 2.5.0+53
   pdf: 3.13.1
   printing: 5.15.1
+  # The order's QR for Sudhamrtam staff to scan (2026-12-24).
+  qr_flutter: 4.1.0
   image_picker: ^1.2.4
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1

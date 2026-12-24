@@ -43,6 +43,9 @@ class SentFeedback {
   /// Sudhamrtam's reply, if any.
   final String? handledNote;
 
+  /// The order it is about ("How was this order?", 2026-12-24).
+  final String? orderId;
+
   const SentFeedback({
     required this.id,
     required this.rating,
@@ -51,6 +54,7 @@ class SentFeedback {
     required this.createdAt,
     required this.handledAt,
     required this.handledNote,
+    this.orderId,
   });
 
   factory SentFeedback.fromJson(Map<String, dynamic> json) => SentFeedback(
@@ -63,6 +67,7 @@ class SentFeedback {
         ? null
         : DateTime.parse(json['handled_at'] as String),
     handledNote: json['handled_note'] as String?,
+    orderId: json['order_id'] as String?,
   );
 }
 
@@ -102,11 +107,13 @@ class FeedbackApiClient {
     required int rating,
     required String topic,
     required String message,
+    String? orderId,
   }) async {
     final json = await _send('PUT', 'v1/feedback/$id', {
       'rating': rating,
       'topic': topic,
       'message': message,
+      'order_id': ?orderId,
     });
     return SentFeedback.fromJson(json['feedback'] as Map<String, dynamic>);
   }

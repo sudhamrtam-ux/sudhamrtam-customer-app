@@ -193,6 +193,24 @@ Future<Uint8List> buildOrderReceiptPdf(
                     ),
                   ],
                 ),
+                // Sudhamrtam staff scan it to see the order (2026-12-24).
+                if (orderRef != null) ...[
+                  pw.SizedBox(width: 10),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.all(3),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.white,
+                      borderRadius: pw.BorderRadius.circular(3),
+                    ),
+                    child: pw.BarcodeWidget(
+                      barcode: pw.Barcode.qrCode(),
+                      data: orderRef,
+                      width: 44,
+                      height: 44,
+                      drawText: false,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

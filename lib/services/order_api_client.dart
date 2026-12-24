@@ -462,6 +462,9 @@ class OrderApiClient {
       'PUT',
       'v1/orders/${order.id}',
       body: requestBody(order),
+      // Which app placed it, for the staff's order life cycle
+      // (2026-12-24); not part of the order, so retries match.
+      headers: paymentClientHeaders(),
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {

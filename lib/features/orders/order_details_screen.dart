@@ -12,6 +12,7 @@ import '../../services/order_api_client.dart' show OrderPaymentStatus;
 import '../milk_bills/bill_pdf.dart' show billLogo, outputBillPdf;
 import 'order_number.dart';
 import 'order_parts_note.dart';
+import 'order_qr_and_rating.dart';
 import 'order_receipt_pdf.dart';
 import 'order_status_labels.dart';
 import '../../core/widgets/page_app_bar.dart';
@@ -264,7 +265,16 @@ class OrderDetailsScreen extends StatelessWidget {
             children: [
               StatusChip(partsHeadline(server) ?? deliveryLabel(order.status)),
               const SizedBox(height: 6),
-              _ReceiptButton(order: order),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  // For staff to scan (2026-12-24).
+                  OrderQrButton(orderId: order.id, orderRef: server?.orderRef),
+                  _ReceiptButton(order: order),
+                ],
+              ),
             ],
           ),
         ],
@@ -357,6 +367,12 @@ class OrderDetailsScreen extends StatelessWidget {
     ],
   );
 
+  /// Delivered, or at least a part of it.
+  bool get _delivered =>
+      order.status == OrderStatus.delivered ||
+      server?.orderStatus == 'delivered' ||
+      (server?.parts.any((p) => p.status == 'delivered') ?? false);
+
   @override
   Widget build(BuildContext context) {
     return SiteScaffold(
@@ -375,6 +391,9 @@ class OrderDetailsScreen extends StatelessWidget {
                     _header(),
                     // Delivered in parts (2026-12-09).
                     OrderPartsNote(server: server),
+                    // "How was this order?" once delivered (2026-12-24).
+                    if (_delivered && OrderDestination.sendsToServer)
+                      RateOrderCard(orderId: order.id),
                     const SizedBox(height: 10),
                     if (wide)
                       Row(
