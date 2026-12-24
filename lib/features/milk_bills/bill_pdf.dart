@@ -380,6 +380,14 @@ Future<Uint8List> buildBillPdf(
   final billNo =
       '${regNo ?? 'SM'}/${month.replaceAll('-', '')}'
       '${notFinal ? '/DRAFT' : ''}';
+  // For Sudhamrtam staff to scan: opens the bill's life cycle (order life
+  // cycle step 4, 2026-12-24). Small, by the bill number, away from the
+  // UPI QR. A "bill so far" has no bill yet.
+  final billId = bill['id'];
+  final staffQr =
+      billId is String && RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-').hasMatch(billId)
+      ? 'BILL-$billId'
+      : null;
 
   final (stampText, stampColor) = notFinal
       ? ('NOT FINAL', _amber)
@@ -792,6 +800,23 @@ Future<Uint8List> buildBillPdf(
                         pw.Text(v, style: bold.copyWith(fontSize: 9)),
                       ],
                     ),
+                  ),
+                if (staffQr != null)
+                  pw.Column(
+                    children: [
+                      pw.BarcodeWidget(
+                        barcode: pw.Barcode.qrCode(),
+                        data: staffQr,
+                        width: 30,
+                        height: 30,
+                        drawText: false,
+                      ),
+                      pw.SizedBox(height: 1),
+                      pw.Text(
+                        'For staff',
+                        style: const pw.TextStyle(fontSize: 5.5, color: _muted),
+                      ),
+                    ],
                   ),
               ],
             ),
