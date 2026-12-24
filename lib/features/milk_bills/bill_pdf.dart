@@ -25,7 +25,8 @@ outputBillPdf = (bytes, name, {required share}) async {
 /// The Sudhamrtam logo for the bill; null if it cannot be read.
 Future<Uint8List?> billLogo() async {
   try {
-    final data = await rootBundle.load('assets/images/sudhamrtam_logo.jpg');
+    // The main sun-and-river logo (owner rule 2026-12-24).
+    final data = await rootBundle.load('assets/images/logo.jpg');
     return data.buffer.asUint8List();
   } catch (_) {
     return null;
@@ -45,6 +46,65 @@ String billPdfDate(String iso) =>
     '${iso.substring(8, 10)}-${iso.substring(5, 7)}-${iso.substring(2, 4)}';
 
 /// "2026-10-05" → "05-Oct-26".
+/// [text] for the PDF's built-in font, which has only Latin letters:
+/// what it lacks (Telugu, emoji) is left out and the gap tidied, so
+/// "Tomato (టమాటా), whole" prints "Tomato, whole" (owner, 2026-12-24:
+/// it printed "?????"). ₹ becomes "Rs. ", curly quotes and dashes
+/// plain ones; a text of nothing else still shows "?".
+String billPdfText(String text) {
+  const plain = {
+    0x2018: "'",
+    0x2019: "'",
+    0x201C: '"',
+    0x201D: '"',
+    0x2013: '-',
+    0x2014: '-',
+    0x2212: '-',
+    0x2026: '...',
+    0x20B9: 'Rs. ',
+    0x00A0: ' ',
+    0x200B: '',
+    0x00D7: 'x',
+  };
+  var dropped = false;
+  final kept = StringBuffer();
+  for (final r in text.runes) {
+    final swap = plain[r];
+    if (swap != null) {
+      kept.write(swap);
+    } else if (r < 0x100) {
+      kept.writeCharCode(r);
+    } else {
+      dropped = true;
+    }
+  }
+  if (!dropped) return kept.toString();
+  final tidy = kept
+      .toString()
+      .replaceAll(RegExp(r'\s*\(\s*\)'), '')
+      .replaceAll(RegExp(r'\s*\[\s*\]'), '')
+      .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+      .replaceAllMapped(RegExp(r'[ \t]+([,.;:!?)])'), (m) => m[1]!)
+      .trim();
+  if (tidy.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').isEmpty) {
+    return [
+      for (final r in text.runes)
+        plain[r] ?? (r < 0x100 ? String.fromCharCode(r) : '?'),
+    ].join();
+  }
+  return tidy;
+}
+
+/// [billPdfText] for every text in the server's print data.
+Object? _billPdfData(Object? value) => switch (value) {
+  final String s => billPdfText(s),
+  final Map<String, dynamic> m => {
+    for (final e in m.entries) e.key: _billPdfData(e.value),
+  },
+  final List<dynamic> l => [for (final v in l) _billPdfData(v)],
+  _ => value,
+};
+
 String billPdfLongDate(String iso) =>
     '${iso.substring(8, 10)}-${_months[int.parse(iso.substring(5, 7)) - 1]}-'
     '${iso.substring(2, 4)}';
@@ -251,9 +311,10 @@ const _amber = PdfColor.fromInt(0xFFB26A00);
 
 /// The bill as an A4 PDF. [logo] is the Sudhamrtam logo (JPEG/PNG).
 Future<Uint8List> buildBillPdf(
-  Map<String, dynamic> print, {
+  Map<String, dynamic> data, {
   Uint8List? logo,
 }) async {
+  final print = _billPdfData(data) as Map<String, dynamic>;
   final bill = print['bill'] as Map<String, dynamic>;
   final customer = print['customer'] as Map<String, dynamic>;
   final settings = print['settings'] as Map<String, dynamic>;

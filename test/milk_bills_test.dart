@@ -213,6 +213,13 @@ class FakeLauncher implements PaymentLauncher {
 }
 
 void main() {
+  test('PDF text: Telugu is left out, not printed as ? (2026-12-24)', () {
+    expect(billPdfText('Tomato (టమాటా), whole'), 'Tomato, whole');
+    expect(billPdfText('₹50 × 2'), 'Rs. 50 x 2');
+    expect(billPdfText('Plain'), 'Plain');
+    expect(billPdfText('రామ'), '???');
+  });
+
   late FakeBillServer server;
   late MilkBillApiClient api;
   String? token;

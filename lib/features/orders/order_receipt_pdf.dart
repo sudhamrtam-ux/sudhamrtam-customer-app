@@ -11,7 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../models/combo_offer.dart';
 import '../../models/customer_order.dart';
 import '../milk_bills/bill_pdf.dart'
-    show billPdfAmount, billPdfLongDate, rupeesInWords;
+    show billPdfAmount, billPdfLongDate, billPdfText, rupeesInWords;
 
 const _company = 'Sudhamrtam';
 const _companyAddress =
@@ -28,7 +28,8 @@ const _muted = PdfColor.fromInt(0xFF6B7464);
 int _paise(double rupees) => (rupees * 100).round();
 
 /// The built-in PDF font has no ₹ or ×: "Rs." and "x" instead.
-String _plain(String text) => text.replaceAll('₹', 'Rs. ').replaceAll('×', 'x');
+/// The font has only Latin letters: Telugu is left out (2026-12-24).
+String _plain(String text) => billPdfText(text);
 
 /// "2026-11-26T07:09" → "26-Nov-26, 07:09".
 String _placed(DateTime at) {
@@ -224,20 +225,23 @@ Future<Uint8List> buildOrderReceiptPdf(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     box('Billed to', [
-                      pw.Text(billedName, style: bold.copyWith(fontSize: 10.5)),
+                      pw.Text(
+                        _plain(billedName),
+                        style: bold.copyWith(fontSize: 10.5),
+                      ),
                       if (billedPhone != null) pw.Text('Phone: $billedPhone'),
-                      if (billedAddress != null) pw.Text(billedAddress),
+                      if (billedAddress != null) pw.Text(_plain(billedAddress)),
                     ]),
                     pw.SizedBox(width: 10),
                     box(isDelivery ? 'Deliver to' : 'Store pickup', [
                       if (isDelivery) ...[
                         pw.Text(
-                          order.recipientName ?? '-',
+                          _plain(order.recipientName ?? '-'),
                           style: bold.copyWith(fontSize: 10.5),
                         ),
                         if (order.recipientPhone != null)
                           pw.Text('Phone: ${order.recipientPhone}'),
-                        pw.Text(order.deliveryAddress ?? '-'),
+                        pw.Text(_plain(order.deliveryAddress ?? '-')),
                         if (order.deliveryDate != null) ...[
                           pw.SizedBox(height: 3),
                           pw.Text(
@@ -388,7 +392,10 @@ Future<Uint8List> buildOrderReceiptPdf(
                 ),
                 if (order.notes != null && order.notes!.trim().isNotEmpty) ...[
                   pw.SizedBox(height: 8),
-                  pw.Text('Instructions: ${order.notes!.trim()}', style: small),
+                  pw.Text(
+                    _plain('Instructions: ${order.notes!.trim()}'),
+                    style: small,
+                  ),
                 ],
               ],
             ),
