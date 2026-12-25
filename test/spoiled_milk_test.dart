@@ -262,9 +262,22 @@ void main() {
       'decision_note': status == 'rejected' ? 'Another brand' : null,
     };
 
+    // The month box's Spoiled figure (owner 2026-12-25).
+    String? spoiledFigure() {
+      final stat = find.byKey(const Key('stat-spoiled'));
+      if (stat.evaluate().isEmpty) return null;
+      return tester
+          .widgetList<Text>(
+            find.descendant(of: stat, matching: find.byType(Text)),
+          )
+          .map((t) => t.data)
+          .join(' ');
+    }
+
     await showWith(null);
     final delivered = fill();
     expect(inDay('Spoiled'), findsNothing);
+    expect(spoiledFigure(), isNull);
 
     await showWith(claim('pending'));
     expect(inDay('Spoiled'), findsOneWidget);
@@ -273,15 +286,20 @@ void main() {
     expect(pink, isNot(delivered));
     // The key shows Spoiled only in a month with such a day.
     expect(find.text('Spoiled (reported)'), findsOneWidget);
+    expect(spoiledFigure(), '1 Spoiled');
+    expect(find.text('1 spoiled day being checked'), findsOneWidget);
 
     await showWith(claim('approved'));
     expect(inDay('Not charged'), findsOneWidget);
     expect(fill(), pink);
+    expect(spoiledFigure(), '1 Spoiled');
+    expect(find.text('1 spoiled day being checked'), findsNothing);
 
     await showWith(claim('rejected'));
     expect(inDay('Spoiled'), findsNothing);
     expect(fill(), delivered);
     expect(find.text('Spoiled (reported)'), findsNothing);
+    expect(spoiledFigure(), isNull);
   });
 
   testWidgets('the key shows only what the month has; the red dot only '

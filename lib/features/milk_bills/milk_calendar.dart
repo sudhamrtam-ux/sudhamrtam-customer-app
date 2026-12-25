@@ -875,7 +875,20 @@ class _MonthStrip extends StatelessWidget {
           packTotals[name] = (packTotals[name] ?? 0) + i.quantityMl;
         }
       }
+      // Spoiled days (owner 2026-12-25): reported, waiting or not
+      // charged; like the pink days of the calendar.
+      final spoiledDays = <String>{};
+      final checkingDays = <String>{};
+      for (final d in data.deliveries) {
+        for (final c in _spoiledReports([d])) {
+          spoiledDays.add(d.date);
+          if (c.isPending) checkingDays.add(d.date);
+        }
+      }
       final others = [
+        if (checkingDays.isNotEmpty)
+          '${checkingDays.length} spoiled '
+              'day${checkingDays.length == 1 ? '' : 's'} being checked',
         if (data.pausedCount > 0) '${data.pausedCount} paused',
         if (data.notMarkedCount > 0) '${data.notMarkedCount} not marked yet',
       ];
@@ -893,6 +906,13 @@ class _MonthStrip extends StatelessWidget {
               label: 'Missed',
               color: data.missedCount > 0 ? _missedText : null,
             ),
+            if (spoiledDays.isNotEmpty)
+              _Stat(
+                key: const Key('stat-spoiled'),
+                value: '${spoiledDays.length}',
+                label: 'Spoiled',
+                color: _spoiledText,
+              ),
             _Stat(
               key: const Key('stat-litres'),
               value: billLitres(data.deliveredMl),
