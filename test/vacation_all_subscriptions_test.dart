@@ -127,4 +127,87 @@ void main() {
     expect(away('c1'), isFalse);
     await finish(tester);
   });
+
+  // Pause until I resume, and Resume (owner decision 2026-12-25): the
+  // same question as for vacation days.
+  MilkSubscriptionStatus status(String id) => sudhamrtamMilkSubscriptions
+      .subscriptions
+      .firstWhere((p) => p.id == id)
+      .status;
+
+  Future<void> open(WidgetTester tester, List<MilkSubscription> plans) async {
+    tester.view.physicalSize = const Size(412, 3000) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => MilkDatabaseService.instance.database);
+    await sudhamrtamMilkSubscriptions.loadSavedSubscriptions(plans);
+    await tester.pumpWidget(const MaterialApp(home: MilkPlanScreen()));
+    final card = find.byKey(const ValueKey('milk_buffalo_milk'));
+    await settle(tester, () => card.evaluate().isNotEmpty);
+    await tester.tap(
+      find.descendant(of: card, matching: find.byKey(const Key('planPause'))),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pauseUntilResumed(WidgetTester tester) async {
+    await open(tester, [plan('b1', 'buffalo_milk'), plan('c1', 'cow_milk')]);
+    await tester.tap(find.byKey(const Key('pauseUntilResumed')));
+    await tester.pumpAndSettle();
+  }
+
+  const paused = MilkSubscriptionStatus.paused;
+  const active = MilkSubscriptionStatus.active;
+
+  testWidgets('Pause all: every subscription pauses', (tester) async {
+    await pauseUntilResumed(tester);
+    expect(find.byKey(const Key('askAllSubscriptions')), findsOneWidget);
+    expect(find.text('Pause all your milk?'), findsOneWidget);
+    expect(find.textContaining('You also get Cow Milk'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('allSubscriptions')));
+    await settle(
+      tester,
+      () => status('b1') == paused && status('c1') == paused,
+    );
+    expect(status('b1'), paused);
+    expect(status('c1'), paused);
+    expect(find.text('All your milk subscriptions paused.'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('Pause, only this one: the other still comes', (tester) async {
+    await pauseUntilResumed(tester);
+    await tester.tap(find.byKey(const Key('onlyThisSubscription')));
+    await settle(tester, () => status('b1') == paused);
+    expect(status('b1'), paused);
+    expect(status('c1'), active);
+    await finish(tester);
+  });
+
+  testWidgets('Resume all: both paused ones start again', (tester) async {
+    await open(tester, [
+      plan('b1', 'buffalo_milk').copyWith(status: paused),
+      plan('c1', 'cow_milk').copyWith(status: paused),
+    ]);
+    expect(find.text('Resume all your milk?'), findsOneWidget);
+    expect(find.textContaining('Cow Milk is also paused'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('allSubscriptions')));
+    await settle(
+      tester,
+      () => status('b1') == active && status('c1') == active,
+    );
+    expect(status('b1'), active);
+    expect(status('c1'), active);
+    await finish(tester);
+  });
+
+  testWidgets('one subscription: no question', (tester) async {
+    await open(tester, [plan('b1', 'buffalo_milk')]);
+    await tester.tap(find.byKey(const Key('pauseUntilResumed')));
+    await tester.pump();
+    expect(find.byKey(const Key('askAllSubscriptions')), findsNothing);
+    await settle(tester, () => status('b1') == paused);
+    expect(status('b1'), paused);
+    await finish(tester);
+  });
 }

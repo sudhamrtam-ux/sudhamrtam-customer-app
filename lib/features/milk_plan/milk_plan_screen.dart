@@ -626,19 +626,46 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
         return;
       }
     }
+    // The other subscriptions (owner decision 2026-12-25, as for
+    // vacation days): pause or resume them all, or only this one.
+    final from = pause
+        ? MilkSubscriptionStatus.active
+        : MilkSubscriptionStatus.paused;
+    final others = [
+      for (final o in sudhamrtamMilkSubscriptions.subscriptions)
+        if (o.id != subscription.id && o.status == from && !o.isRejected) o,
+    ];
+    var all = false;
+    if (others.isNotEmpty) {
+      final names = {for (final o in others) milkName(o.productId)}.join(', ');
+      final answer = await askAllSubscriptions(
+        context,
+        title: pause ? 'Pause all your milk?' : 'Resume all your milk?',
+        message: pause
+            ? 'You also get $names. Nobody at home? Pause all your milk '
+                  'until you tap Resume?'
+            : '$names is also paused. Start all your milk again?',
+        allLabel: pause ? 'Pause all' : 'Resume all',
+      );
+      if (answer == null || !mounted) return;
+      all = answer;
+    }
     setState(() => _isProcessing = true);
     try {
-      final success = pause
-          ? await sudhamrtamMilkSubscriptions.pauseSubscription(subscription.id)
-          : await sudhamrtamMilkSubscriptions.resumeSubscription(
-              subscription.id,
-            );
+      Future<bool> change(String id) => pause
+          ? sudhamrtamMilkSubscriptions.pauseSubscription(id)
+          : sudhamrtamMilkSubscriptions.resumeSubscription(id);
+      var success = await change(subscription.id);
+      if (success && all) {
+        for (final o in others) {
+          success = await change(o.id) && success;
+        }
+      }
       if (!mounted) return;
+      final forAll = all ? 'All your milk subscriptions' : 'Milk subscription';
       _showMessage(
         success
-            ? (pause
-                  ? 'Milk subscription paused.'
-                  : 'Milk subscription resumed.')
+            ? (pause ? '$forAll paused.' : '$forAll resumed.')
             : 'Unable to change subscription status. Please try again.',
       );
     } catch (error) {
