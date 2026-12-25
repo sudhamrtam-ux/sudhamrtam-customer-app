@@ -122,6 +122,18 @@ void main() {
     await show(tester, const Size(412, 4000), [plan('p1')]);
     expect(find.byKey(const Key('myDeliveries')), findsOneWidget);
     expect(find.byKey(const Key('openMilkBills')), findsOneWidget);
+    // A phone: the two buttons side by side under the title, then the
+    // subscriptions line, all above the month.
+    final bills = tester.getRect(find.byKey(const Key('openMilkBills')));
+    final add = tester.getRect(find.byKey(const Key('newSubscription')));
+    expect(bills.right, lessThan(add.left));
+    expect(bills.top, greaterThan(top(tester, 'Subscriptions')));
+    final strip = tester.getRect(find.byKey(const Key('subscriptionsStrip')));
+    expect(strip.top, greaterThan(add.bottom));
+    expect(
+      strip.bottom,
+      lessThan(tester.getTopLeft(find.byKey(const Key('calendarTotals'))).dy),
+    );
     // The old small link is gone, and so are the tiles.
     expect(find.byKey(const Key('openDeliveryCalendar')), findsNothing);
     expect(find.byKey(const Key('deliveryOptions')), findsNothing);
@@ -156,6 +168,15 @@ void main() {
     expect(month.right, lessThan(deliveries.left));
     expect(top(tester, 'My subscriptions'), greaterThan(month.bottom - 1));
     expect(find.byKey(const Key('newSubscription')), findsOneWidget);
+    // Milk bills beside New subscription at the top, then the line of
+    // what the customer has (owner 25 Dec 2026).
+    final bills = tester.getRect(find.byKey(const Key('openMilkBills')));
+    final add = tester.getRect(find.byKey(const Key('newSubscription')));
+    expect(bills.right, lessThan(add.left));
+    expect((bills.center.dy - add.center.dy).abs(), lessThan(2));
+    final strip = tester.getRect(find.byKey(const Key('subscriptionsStrip')));
+    expect(strip.top, greaterThan(add.bottom));
+    expect(strip.bottom, lessThan(month.top));
     expect(tester.takeException(), isNull);
     await finish(tester);
   });

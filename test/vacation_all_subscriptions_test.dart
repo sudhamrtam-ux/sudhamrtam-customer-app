@@ -55,8 +55,10 @@ void main() {
       '${day.year}-${day.month.toString().padLeft(2, '0')}-'
       '${day.day.toString().padLeft(2, '0')}';
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
+  /// Waits until [done] (a result, not a fixed time: the full run is
+  /// slow), at most about 5 seconds.
+  Future<void> settle(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 250 && !done(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -77,8 +79,8 @@ void main() {
       plan('c1', 'cow_milk'),
     ]);
     await tester.pumpWidget(const MaterialApp(home: MilkPlanScreen()));
-    await settle(tester);
     final card = find.byKey(const ValueKey('milk_buffalo_milk'));
+    await settle(tester, () => card.evaluate().isNotEmpty);
     await tester.tap(
       find.descendant(of: card, matching: find.byKey(const Key('planPause'))),
     );
@@ -110,7 +112,7 @@ void main() {
     expect(find.text('Nobody at home?'), findsOneWidget);
     expect(find.textContaining('You also get Cow Milk'), findsOneWidget);
     await tester.tap(find.byKey(const Key('allSubscriptions')));
-    await settle(tester);
+    await settle(tester, () => away('b1') && away('c1'));
     expect(away('b1'), isTrue);
     expect(away('c1'), isTrue);
     expect(find.textContaining('for all your subscriptions'), findsOneWidget);
@@ -120,7 +122,7 @@ void main() {
   testWidgets('Only this one: the other still comes', (tester) async {
     await pickTomorrow(tester);
     await tester.tap(find.byKey(const Key('onlyThisSubscription')));
-    await settle(tester);
+    await settle(tester, () => away('b1'));
     expect(away('b1'), isTrue);
     expect(away('c1'), isFalse);
     await finish(tester);

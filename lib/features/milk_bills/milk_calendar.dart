@@ -555,17 +555,19 @@ class SubscriptionsStrip extends StatelessWidget {
         return Container(
           key: const Key('subscriptionsStrip'),
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          // Light green with a green edge, dark text: easy to read
+          // (owner 25 Dec 2026).
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFFEFF6E4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFDCE6D0), width: 1.2),
+            border: Border.all(color: const Color(0xFFA9CF7A), width: 1.4),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.water_drop_outlined, color: _green, size: 18),
-              const SizedBox(width: 8),
+              const Icon(Icons.water_drop, color: _green, size: 20),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text.rich(
                   TextSpan(
@@ -578,7 +580,12 @@ class SubscriptionsStrip extends StatelessWidget {
                     ],
                   ),
                   key: const Key('subscriptionsLine'),
-                  style: const TextStyle(fontSize: 13.5),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    color: Color(0xFF1F3A12),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],

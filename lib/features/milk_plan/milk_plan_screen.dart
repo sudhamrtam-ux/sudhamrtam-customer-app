@@ -262,28 +262,56 @@ class MilkPlanScreen extends StatelessWidget {
   Widget _myDeliveries(BuildContext context, Widget calendar) => Column(
     key: const Key('myDeliveries'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(child: _sectionTitle(context, 'My deliveries')),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: TextButton.icon(
-              key: const Key('openMilkBills'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const MilkBillsScreen(),
-                ),
-              ),
-              icon: const Icon(Icons.receipt_long_outlined, size: 18),
-              label: const Text('Milk bills'),
-            ),
-          ),
-        ],
-      ),
-      calendar,
-    ],
+    children: [_sectionTitle(context, 'My deliveries'), calendar],
   );
+
+  /// The page's two buttons, side by side at the top (owner 25 Dec
+  /// 2026): Milk bills (white, green border) and New subscription
+  /// (solid green), both easy to see.
+  List<Widget> _topButtons(BuildContext context, {required bool fill}) {
+    const shape = StadiumBorder();
+    const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 14);
+    final text = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+    Widget sized(Widget child) => fill ? Expanded(child: child) : child;
+    return [
+      if (_showDeliveries())
+        sized(
+          OutlinedButton.icon(
+            key: const Key('openMilkBills'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MilkBillsScreen()),
+            ),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF3F6B1A),
+              side: const BorderSide(color: Color(0xFF82B440), width: 1.6),
+              shape: shape,
+              padding: padding,
+              textStyle: text,
+            ),
+            icon: const Icon(Icons.receipt_long_outlined, size: 20),
+            label: const FittedBox(child: Text('Milk bills')),
+          ),
+        ),
+      if (_showDeliveries()) const SizedBox(width: 10),
+      sized(
+        FilledButton.icon(
+          key: const Key('newSubscription'),
+          onPressed: () => _chooseNew(context),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF82B440),
+            foregroundColor: Colors.white,
+            shape: shape,
+            padding: padding,
+            textStyle: text,
+          ),
+          icon: const Icon(Icons.add, size: 20),
+          label: const FittedBox(child: Text('New subscription')),
+        ),
+      ),
+    ];
+  }
 
   /// A compact dashboard (owner redesign 2026-12-25): with a
   /// subscription, the month strip and the subscriptions, then the
@@ -407,16 +435,22 @@ class MilkPlanScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          if (active)
-                            FilledButton.tonalIcon(
-                              key: const Key('newSubscription'),
-                              onPressed: () => _chooseNew(context),
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('New subscription'),
-                            ),
+                          if (active && wide) ...[
+                            const SizedBox(width: 8),
+                            ..._topButtons(context, fill: false),
+                          ],
                         ],
                       ),
+                      // A phone: the two buttons in their own row.
+                      if (active && !wide) ...[
+                        const SizedBox(height: 10),
+                        Row(children: _topButtons(context, fill: true)),
+                      ],
+                      // What the customer has, in one line (owner 25 Dec).
+                      if (active) ...[
+                        const SizedBox(height: 12),
+                        const SubscriptionsStrip(),
+                      ],
                       if (!active) ...[
                         const SizedBox(height: 4),
                         const Text(
@@ -425,7 +459,7 @@ class MilkPlanScreen extends StatelessWidget {
                           style: TextStyle(color: Colors.black54),
                         ),
                       ],
-                      SizedBox(height: active ? 14 : 18),
+                      SizedBox(height: active ? 6 : 18),
                       _body(context, wide),
                     ],
                   );
