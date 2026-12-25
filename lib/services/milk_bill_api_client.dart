@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'order_api_client.dart' show PaymentSession;
+import '../app/app_version.dart';
 import 'payment_client.dart';
 
 /// A milk bill request failed. [code] is the server's stable code
@@ -676,6 +677,24 @@ class MilkBillApiClient {
       paymentSessionId: json['payment_session_id'] as String,
       environment: json['environment'] as String,
     );
+  }
+
+  /// Tells Sudhamrtam why a bill payment did not go through (owner
+  /// request 2026-12-25). Never fails.
+  Future<void> reportPaymentFailure(String billId, String message) async {
+    try {
+      await _send(
+        'POST',
+        'v1/milk-bills/$billId/payment/failure',
+        body: {
+          'message': failureReportText(message),
+          'app_version': appVersion,
+        },
+        headers: paymentClientHeaders(),
+      );
+    } catch (_) {
+      // Not told: the bill still shows as not paid.
+    }
   }
 
   /// Asks the server to check the payment with Cashfree. The answer

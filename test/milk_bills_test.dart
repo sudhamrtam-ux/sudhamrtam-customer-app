@@ -133,6 +133,9 @@ class FakeBillServer {
   int checksUntilPaid = 0;
   int checks = 0;
   Map<String, dynamic>? startError;
+
+  /// Why bill payments failed, as the app told it (2026-12-25).
+  final failures = <String>[];
   final requests = <String>[];
 
   /// Where each payment start said it came from (2026-12-22).
@@ -175,6 +178,12 @@ class FakeBillServer {
           'gstin': null,
         },
       });
+    }
+    if (request.url.path.endsWith('/payment/failure')) {
+      failures.add(
+        (jsonDecode(request.body) as Map<String, dynamic>)['message'] as String,
+      );
+      return json(200, {'category': 'cancelled'});
     }
     if (request.url.path.endsWith('/payment')) {
       startClients.add(request.headers['x-sudhamrtam-client']);
@@ -964,6 +973,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cancelled by you.'), findsOneWidget);
       expect(find.byKey(const Key('payBillOnline')), findsOneWidget);
+      // Told to Sudhamrtam too (2026-12-25).
+      for (var i = 0; i < 50 && server.failures.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+      expect(server.failures, ['Cancelled by you.']);
     });
 
     testWidgets('already paid: shows it paid', (tester) async {

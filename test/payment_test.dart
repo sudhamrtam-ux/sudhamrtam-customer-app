@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:sudhamrtam_customer_app/app/app_version.dart';
 import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_database_service.dart';
 import 'package:sudhamrtam_customer_app/features/orders/order_history_screen.dart';
@@ -59,6 +60,10 @@ class FakePaymentServer {
   /// Where each payment start said it came from (2026-12-22).
   final startClients = <String?>[];
 
+  /// Failed payments the app told the server about (2026-12-25).
+  final failures = <Map<String, dynamic>>[];
+  final failureClients = <String?>[];
+
   /// Paid after this many more checks (null: never by itself).
   int? paidAfterChecks;
   http.Response? nextStart;
@@ -79,6 +84,11 @@ class FakePaymentServer {
     final path = request.url.path;
     calls.add('${request.method} $path');
 
+    if (path.endsWith('/payment/failure')) {
+      failures.add(jsonDecode(request.body) as Map<String, dynamic>);
+      failureClients.add(request.headers['x-sudhamrtam-client']);
+      return ok({'category': 'setup'});
+    }
     if (path.endsWith('/payment')) {
       startClients.add(request.headers['x-sudhamrtam-client']);
       final override = nextStart;
@@ -420,6 +430,38 @@ void main() {
       await waitFor(tester, find.byKey(const Key('paymentPaid')));
 
       expect(launcher.sessions, hasLength(2));
+    });
+
+    // Owner request 2026-12-25: why a payment failed reaches the server,
+    // in Cashfree's own words (the customer sees the plainer text).
+    testWidgets('a failed payment is told to Sudhamrtam', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final launcher = FakeLauncher(
+        const PaymentLaunchFailed(
+          onlinePaymentNeedsPlayStore,
+          providerMessage: 'Not_available is not trusted source.',
+        ),
+      );
+      await pumpScreen(tester, launcher);
+      await waitFor(tester, find.byKey(const Key('paymentNotPaid')));
+      expect(
+        find.textContaining('installed from the Play Store'),
+        findsOneWidget,
+      );
+      for (var i = 0; i < 50 && server.failures.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+      expect(server.failures, [
+        {
+          'message': 'Not_available is not trusted source.',
+          'app_version': appVersion,
+        },
+      ]);
+      expect(server.failureClients, ['android']);
+      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('an order paid earlier shows as paid', (tester) async {

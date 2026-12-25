@@ -24,8 +24,16 @@ class PaymentLaunchFinished extends PaymentLaunchResult {
 
 /// The payment failed or the customer closed the screen.
 class PaymentLaunchFailed extends PaymentLaunchResult {
+  /// What the customer is shown.
   final String message;
-  const PaymentLaunchFailed(this.message);
+
+  /// The provider's own words when [message] is a plainer text.
+  final String? providerMessage;
+
+  const PaymentLaunchFailed(this.message, {this.providerMessage});
+
+  /// Why it failed, told to Sudhamrtam (2026-12-25).
+  String get detail => providerMessage ?? message;
 }
 
 /// Why online payment is not offered in the Windows app.
@@ -104,7 +112,10 @@ class CashfreePaymentLauncher implements PaymentLauncher {
         (CFErrorResponse error, String orderId) {
           if (!completer.isCompleted) {
             completer.complete(
-              PaymentLaunchFailed(paymentFailureText(error.getMessage())),
+              PaymentLaunchFailed(
+                paymentFailureText(error.getMessage()),
+                providerMessage: error.getMessage(),
+              ),
             );
           }
         },

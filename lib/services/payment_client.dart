@@ -22,3 +22,11 @@ Map<String, String> paymentClientHeaders() {
   final name = paymentClientName();
   return name == null ? const {} : {paymentClientHeader: name};
 }
+
+/// A failed payment's message as the server takes it: not empty, at
+/// most 2000 characters.
+String failureReportText(String message) {
+  final text = message.trim();
+  if (text.isEmpty) return 'No message';
+  return text.length > 2000 ? text.substring(0, 2000) : text;
+}

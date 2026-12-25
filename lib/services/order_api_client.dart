@@ -8,6 +8,7 @@ import '../models/combo_offer.dart';
 import '../models/customer_address.dart';
 import '../models/customer_order.dart';
 import '../models/order_cutoff.dart';
+import '../app/app_version.dart';
 import 'payment_client.dart';
 
 /// The order could not be sent or confirmed (no connection, a
@@ -536,6 +537,25 @@ class OrderApiClient {
       paymentSessionId: json['payment_session_id'] as String,
       environment: json['environment'] as String,
     );
+  }
+
+  /// Tells Sudhamrtam why a payment did not go through (owner request
+  /// 2026-12-25: failures inside the payment screen never reached the
+  /// server). Never fails: the customer is not bothered if it does.
+  Future<void> reportPaymentFailure(String orderId, String message) async {
+    try {
+      await _send(
+        'POST',
+        'v1/orders/$orderId/payment/failure',
+        body: {
+          'message': failureReportText(message),
+          'app_version': appVersion,
+        },
+        headers: paymentClientHeaders(),
+      );
+    } catch (_) {
+      // Not told: the payment still shows as not paid.
+    }
   }
 
   /// Asks the server to check the payment with Cashfree.

@@ -17,6 +17,7 @@ import 'services/account_api_client.dart';
 import 'services/account_sync_service.dart';
 import 'services/api_phone_auth_gateway.dart';
 import 'services/catalog_api_client.dart';
+import 'services/error_reporter.dart';
 import 'services/firebase_push_platform.dart';
 import 'services/push_notifications.dart';
 import 'services/feedback_api_client.dart';
@@ -34,6 +35,9 @@ import 'services/support_api_client.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Errors the app meets are told to Sudhamrtam (owner request
+  // 2026-12-25; release builds with a server only).
+  if (apiBaseUrl.isNotEmpty) ErrorReporter(baseUrl: apiBaseUrl).install();
   // The website keeps the app's SQLite database in the browser; the
   // Windows app in its own folder.
   await useWebDatabaseIfNeeded();

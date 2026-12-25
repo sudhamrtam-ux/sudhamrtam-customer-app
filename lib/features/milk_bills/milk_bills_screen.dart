@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/period_filter.dart';
@@ -638,6 +640,10 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
       if (mounted) setState(() => _sandbox = session.isSandbox);
 
       final result = await widget.launcher.launch(session);
+      // Why it failed, told to Sudhamrtam in the background (2026-12-25).
+      if (result is PaymentLaunchFailed) {
+        unawaited(widget.api.reportPaymentFailure(_bill.id, result.detail));
+      }
       await _confirm(
         expectPaid: result is PaymentLaunchFinished,
         notPaidMessage: result is PaymentLaunchFailed

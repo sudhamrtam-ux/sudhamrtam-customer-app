@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/site_layout.dart';
@@ -121,6 +123,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _show(_Phase.paying);
 
       final result = await widget.launcher.launch(session);
+      // Why it failed, told to Sudhamrtam in the background (2026-12-25).
+      if (result is PaymentLaunchFailed) {
+        unawaited(api.reportPaymentFailure(_orderId, result.detail));
+      }
       await _confirm(
         api,
         launchMessage: result is PaymentLaunchFailed ? result.message : null,
