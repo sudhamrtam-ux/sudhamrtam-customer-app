@@ -650,12 +650,16 @@ void main() {
       expect(cell(tester, '2026-11-14'), '14 Coming 0.50 L');
       expect(cell(tester, '2026-11-10'), '10 Pending');
       expect(find.byKey(const Key('legend-partly-away')), findsOneWidget);
-      // The subscriptions in one line on top (owner 2026-12-25).
-      final line =
-          tester.widget<Text>(find.byKey(const Key('calendarPlans'))).data!;
+      // The subscriptions in one line at the top of the page (owner
+      // 2026-12-25), not inside the calendar.
+      final line = subscriptionsLine(plans.subscriptions, today())!;
       expect(line, startsWith('Cow Milk · Morning '));
-      expect(line, contains('  |  Buffalo Milk · Morning '));
-      expect(line, endsWith(' · Daily'));
+      expect(line, contains(' · Daily  |  Buffalo Milk · Morning '));
+      expect(find.byKey(const Key('subscriptionsStrip')), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('subscriptionsStrip'))).bottom,
+        lessThan(tester.getRect(find.byKey(const Key('calendarTile'))).top),
+      );
       expect(find.textContaining('Vacation: no milk'), findsNothing);
       expect(
         find.textContaining('Vacation for one subscription on'),
@@ -668,6 +672,31 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    test('the line says when a subscription starts later', () {
+      final later = MilkSubscription(
+        id: 'p3',
+        productId: 'cow_milk',
+        shiftSchedules: [
+          MilkShiftSchedule(
+            shift: MilkDeliveryShift.morning,
+            quantityMl: 1000,
+            frequency: MilkDeliveryFrequency.alternateDays,
+            startDate: DateTime(2027, 1, 1),
+          ),
+        ],
+        quantity: 1,
+        frequency: MilkDeliveryFrequency.alternateDays,
+        startDate: DateTime(2027, 1, 1),
+      );
+      final line = subscriptionsLine([later], today())!;
+      expect(line, startsWith('Cow Milk · Morning '));
+      expect(line, endsWith(' · Alternate days · from 1 Jan'));
+      expect(
+        subscriptionsLine([later], DateTime(2027, 1, 2)),
+        endsWith(' · Alternate days'),
+      );
     });
 
     testWidgets('tomorrow as the server has it, with its one-day change', (

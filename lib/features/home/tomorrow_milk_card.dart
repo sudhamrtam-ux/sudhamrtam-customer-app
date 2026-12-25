@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../models/milk_quantity.dart';
 import '../../services/milk_tomorrow_client.dart';
+import '../milk_plan/vacation_days_screen.dart' show askAllSubscriptions;
 
 const _green = Color(0xFF82B440);
 const _deepGreen = Color(0xFF3F6B17);
@@ -341,6 +342,47 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
     await _load();
   }
 
+  /// Skips tomorrow on [planId], or undoes it. With more milk tomorrow
+  /// (owner decision 2026-12-25) it asks whether all of it stops (or
+  /// comes back): nobody may be at home.
+  Future<void> _skip(
+    MilkTomorrowClient client,
+    String date,
+    String planId, {
+    required bool skip,
+  }) async {
+    final milk = _milk;
+    final others = <String, String>{};
+    for (final s in milk?.shifts ?? const <TomorrowShift>[]) {
+      if (s.planId == planId || !s.open || s.skipped == skip) continue;
+      others[s.planId] = s.productName;
+    }
+    var all = false;
+    if (others.isNotEmpty) {
+      final names = {...others.values}.join(', ');
+      final answer = await askAllSubscriptions(
+        context,
+        title: skip ? 'Nobody at home tomorrow?' : 'All milk tomorrow?',
+        message: skip
+            ? 'You also get $names tomorrow. Skip all your milk tomorrow?'
+            : '$names is skipped tomorrow too. Bring all your milk '
+                  'tomorrow?',
+        allLabel: skip ? 'Skip all' : 'Bring all',
+      );
+      if (answer == null || !mounted) return;
+      all = answer;
+    }
+    await _run(() async {
+      var result = await client.skip(planId, date: date, skip: skip);
+      if (all) {
+        for (final id in others.keys) {
+          result = await client.skip(id, date: date, skip: skip);
+        }
+      }
+      return result;
+    }, refreshPlans: true);
+  }
+
   Widget _plan(
     MilkTomorrowClient client,
     String date,
@@ -369,10 +411,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: canSkip
-                    ? () => _run(
-                        () => client.skip(planId, date: date, skip: !skipped),
-                        refreshPlans: true,
-                      )
+                    ? () => _skip(client, date, planId, skip: !skipped)
                     : null,
                 icon: Icon(
                   skipped ? Icons.undo : Icons.event_busy_outlined,

@@ -12,6 +12,7 @@ import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
 import '../../models/milk_plan_merge.dart';
 import '../../models/subscription_products.dart';
+import '../../models/upcoming_deliveries.dart';
 import 'milk_plan_merge_dialog.dart';
 import 'milk_subscription_setup_screen.dart';
 import 'not_approved_card.dart';
@@ -491,20 +492,83 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
     );
     if (choice == null || !mounted) return;
     final days = choice.days;
+
+    // The other subscriptions (owner decision 2026-12-25): nobody is
+    // at home, so ask whether they stop on these days too.
+    DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final before = {
+      for (final d in subscription.vacationDates)
+        if (!dateOnly(d).isBefore(tomorrow)) dateOnly(d),
+    };
+    final after = {for (final d in days) dateOnly(d)};
+    final added = after.difference(before).toList()..sort();
+    final removed = before.difference(after).toList()..sort();
+    final others = [
+      for (final o in sudhamrtamMilkSubscriptions.subscriptions)
+        if (o.id != subscription.id &&
+            o.status != MilkSubscriptionStatus.cancelled &&
+            (added.any((d) => upcomingDeliveriesOn([o], d).isNotEmpty) ||
+                removed.any(o.isVacationDay)))
+          o,
+    ];
+    var all = false;
+    if (others.isNotEmpty) {
+      final names = {for (final o in others) milkName(o.productId)}.join(', ');
+      final answer = await askAllSubscriptions(
+        context,
+        title: added.isNotEmpty ? 'Nobody at home?' : 'Milk back for all?',
+        message: added.isNotEmpty
+            ? 'You also get $names on some of these days. Stop all your '
+                  'milk on ${vacationDaysText(added)}?'
+            : '$names also has no milk on ${vacationDaysText(removed)}. '
+                  'Start all your milk again on these days?',
+        allLabel: added.isNotEmpty ? 'Stop all' : 'Start all again',
+      );
+      if (answer == null || !mounted) return;
+      all = answer;
+    }
+
     setState(() => _isProcessing = true);
     try {
-      final success = await sudhamrtamMilkSubscriptions.setVacationDates(
+      var success = await sudhamrtamMilkSubscriptions.setVacationDates(
         subscription.id,
         days,
         restartDates: choice.restartDates,
       );
+      if (success && all) {
+        final restartAdded = {for (final d in choice.restartDates) dateOnly(d)}
+            .intersection(added.toSet());
+        for (final o in others) {
+          final mine = {for (final d in o.vacationDates) dateOnly(d), ...added}
+            ..removeAll(removed);
+          final today = DateTime(now.year, now.month, now.day);
+          // Alternate days start again as this subscription's do.
+          final restarts = [
+            for (final r in o.restartDates)
+              if (dateOnly(r).isBefore(today) || mine.contains(dateOnly(r)))
+                dateOnly(r),
+            ...restartAdded,
+          ];
+          success =
+              await sudhamrtamMilkSubscriptions.setVacationDates(
+                o.id,
+                mine.toList()..sort(),
+                restartDates: restarts,
+              ) &&
+              success;
+        }
+      }
       if (!mounted) return;
+      final forAll = all ? ' for all your subscriptions' : '';
       _showMessage(
         !success
             ? 'Unable to save vacation days. Please try again.'
             : days.isEmpty
-            ? 'Vacation days removed. Milk comes as usual.'
-            : 'Enjoy your trip! No milk on ${vacationDaysText(days)}.',
+            ? 'Vacation days removed$forAll. Milk comes as usual.'
+            : 'Enjoy your trip! No milk$forAll on '
+                  '${vacationDaysText(days)}.',
       );
     } catch (error) {
       debugPrint('Milk vacation error: $error');

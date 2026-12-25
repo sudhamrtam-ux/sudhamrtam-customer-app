@@ -307,6 +307,11 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    // What the customer subscribes to (owner 2026-12-25).
+                    SubscriptionsStrip(
+                      plans: widget.plans,
+                      today: widget.today,
+                    ),
                     MilkCalendar(
                       api: _api!,
                       today: widget.today,

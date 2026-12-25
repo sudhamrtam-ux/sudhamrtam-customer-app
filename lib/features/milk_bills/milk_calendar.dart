@@ -181,35 +181,6 @@ class _MilkCalendarState extends State<MilkCalendar> {
     return result;
   }
 
-  /// What each subscription brings, in one line; paused ones say so.
-  String? _planLine() {
-    final parts = <String>[];
-    for (final plan in _plans.subscriptions) {
-      if (plan.status == MilkSubscriptionStatus.cancelled) continue;
-      if (plan.approval == 'rejected') continue;
-      final shifts = [
-        for (final s in plan.shiftSchedules)
-          '${shiftText(s.shift)} '
-              '${sudhamrtamSubscriptionProducts.quantityText(plan.productId, s.quantityMl)}'
-              '${_howOften(s.frequency)}',
-      ].join(', ');
-      final state = plan.approval == 'pending'
-          ? ' (waiting for approval)'
-          : plan.status == MilkSubscriptionStatus.paused
-          ? ' (paused)'
-          : '';
-      parts.add('${milkName(plan.productId)} · $shifts$state');
-    }
-    return parts.isEmpty ? null : parts.join('  |  ');
-  }
-
-  static String _howOften(MilkDeliveryFrequency f) => switch (f) {
-    MilkDeliveryFrequency.daily => ' · Daily',
-    MilkDeliveryFrequency.alternateDays => ' · Alternate days',
-    MilkDeliveryFrequency.selectedDays => ' · Selected days',
-    MilkDeliveryFrequency.randomDays => ' · Chosen dates',
-  };
-
   Future<void> _loadTomorrow() async {
     final client = widget.tomorrow ?? sudhamrtamMilkTomorrow;
     if (client == null || !client.isSignedIn) return;
@@ -340,24 +311,6 @@ class _MilkCalendarState extends State<MilkCalendar> {
               ),
             ],
           ),
-          // The subscriptions in one line (owner 2026-12-25), e.g.
-          // "Buffalo Milk · Early morning 0.50 L · Daily".
-          if (_planLine() case final line?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Text(
-                line,
-                key: const Key('calendarPlans'),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
           const _WeekdayHeader(),
           const SizedBox(height: 4),
           _MonthGrid(
@@ -523,6 +476,115 @@ class _MilkCalendarState extends State<MilkCalendar> {
           ),
         ),
       ),
+    );
+  }
+}
+
+const _shortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// What each subscription brings, in one line (owner 2026-12-25):
+/// "Buffalo Milk · Early morning 0.50 L · Daily  |  Cow Milk · Morning
+/// 1.00 L · Alternate days · from 1 Jan". Not yet started, paused or
+/// waiting for approval say so; cancelled and refused ones are left
+/// out. Null without a subscription.
+String? subscriptionsLine(Iterable<MilkSubscription> plans, DateTime today) {
+  final day = DateTime(today.year, today.month, today.day);
+  String howOften(MilkDeliveryFrequency f) => switch (f) {
+    MilkDeliveryFrequency.daily => 'Daily',
+    MilkDeliveryFrequency.alternateDays => 'Alternate days',
+    MilkDeliveryFrequency.selectedDays => 'Selected days',
+    MilkDeliveryFrequency.randomDays => 'Chosen dates',
+  };
+  final parts = <String>[];
+  for (final plan in plans) {
+    if (plan.status == MilkSubscriptionStatus.cancelled) continue;
+    if (plan.approval == 'rejected') continue;
+    final shifts = [
+      for (final s in plan.shiftSchedules)
+        [
+          '${shiftText(s.shift)} '
+              '${sudhamrtamSubscriptionProducts.quantityText(plan.productId, s.quantityMl)}',
+          howOften(s.frequency),
+          if (s.startDate.isAfter(day))
+            'from ${s.startDate.day} ${_shortMonths[s.startDate.month - 1]}',
+        ].join(' · '),
+    ].join(', ');
+    final state = plan.approval == 'pending'
+        ? ' (waiting for approval)'
+        : plan.status == MilkSubscriptionStatus.paused
+        ? ' (paused)'
+        : '';
+    parts.add('${milkName(plan.productId)} · $shifts$state');
+  }
+  return parts.isEmpty ? null : parts.join('  |  ');
+}
+
+/// The top of the Milk Bills page: what the customer subscribes to, in
+/// one strip (owner 2026-12-25).
+class SubscriptionsStrip extends StatelessWidget {
+  const SubscriptionsStrip({super.key, this.plans, this.today});
+
+  /// Defaults to the app's.
+  final MilkSubscriptionManager? plans;
+  final DateTime Function()? today;
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = plans ?? sudhamrtamMilkSubscriptions;
+    return ListenableBuilder(
+      listenable: manager,
+      builder: (context, _) {
+        final line = subscriptionsLine(
+          manager.subscriptions,
+          (today ?? DateTime.now)(),
+        );
+        if (line == null) return const SizedBox.shrink();
+        return Container(
+          key: const Key('subscriptionsStrip'),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFDCE6D0), width: 1.2),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.water_drop_outlined, color: _green, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: 'Your subscriptions: ',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      TextSpan(text: line),
+                    ],
+                  ),
+                  key: const Key('subscriptionsLine'),
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

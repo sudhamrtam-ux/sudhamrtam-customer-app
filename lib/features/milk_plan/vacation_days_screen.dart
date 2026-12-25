@@ -23,6 +23,37 @@ DateTime _nextDay(DateTime d) => DateTime(d.year, d.month, d.day + 1);
 
 /// "15 Nov, 18 Nov, 22–24 Nov, 30 Nov – 2 Dec": vacation days with
 /// days in a row shown as a range.
+/// With several subscriptions (owner decision 2026-12-25): nobody is
+/// at home on vacation, so ask whether the others stop too. True:
+/// all ([allLabel], the main button); false: only this one; null:
+/// closed, nothing is saved.
+Future<bool?> askAllSubscriptions(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String allLabel,
+}) => showDialog<bool>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => AlertDialog(
+    key: const Key('askAllSubscriptions'),
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      TextButton(
+        key: const Key('onlyThisSubscription'),
+        onPressed: () => Navigator.of(context).pop(false),
+        child: const Text('Only this one'),
+      ),
+      FilledButton(
+        key: const Key('allSubscriptions'),
+        onPressed: () => Navigator.of(context).pop(true),
+        child: Text(allLabel),
+      ),
+    ],
+  ),
+);
+
 String vacationDaysText(List<DateTime> days) {
   final sorted = {for (final d in days) _dateOnly(d)}.toList()..sort();
   final parts = <String>[];

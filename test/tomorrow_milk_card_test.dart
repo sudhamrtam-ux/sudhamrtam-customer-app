@@ -21,10 +21,13 @@ void main() {
     int? ml,
     bool open = true,
     String closes = '2026-11-08T00:30:00.000Z',
+    String plan = 'a1',
+    String productId = 'buffalo_milk',
+    String product = 'Buffalo Milk',
   }) => {
-    'plan_id': 'a1',
-    'product_id': 'buffalo_milk',
-    'product_name': 'Buffalo Milk',
+    'plan_id': plan,
+    'product_id': productId,
+    'product_name': product,
     'shift': name,
     'usual_ml': usual,
     'quantity_ml': ml ?? usual,
@@ -41,8 +44,9 @@ void main() {
       if (request.method == 'PUT') {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         if (request.url.path.endsWith('/skip')) {
+          final plan = request.url.pathSegments[2];
           for (final s in shifts) {
-            s['skipped'] = body['skip'];
+            if (s['plan_id'] == plan) s['skipped'] = body['skip'];
           }
         } else {
           final s = shifts.firstWhere((s) => s['shift'] == body['shift']);
@@ -124,6 +128,72 @@ void main() {
     await tester.tap(find.byKey(const Key('tomorrowSkip-a1')));
     await tester.pumpAndSettle();
     expect(find.text('Skip tomorrow'), findsOneWidget);
+  });
+
+  // Owner decision 2026-12-25: nobody may be at home, so with more
+  // milk tomorrow a skip asks whether all of it stops.
+  group('two subscriptions tomorrow', () {
+    setUp(() {
+      shifts = [
+        shift('morning', 1000),
+        shift(
+          'morning',
+          500,
+          plan: 'c1',
+          productId: 'cow_milk',
+          product: 'Cow Milk',
+        ),
+      ];
+    });
+
+    int skips() => calls.where((c) => c.contains('/skip')).length;
+
+    testWidgets('Skip all skips both, Bring all brings both back', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('tomorrowSkip-a1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askAllSubscriptions')), findsOneWidget);
+      expect(
+        find.text(
+          'You also get Cow Milk tomorrow. Skip all your milk '
+          'tomorrow?',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('allSubscriptions')));
+      await tester.pumpAndSettle();
+      expect(skips(), 2);
+      expect(shifts.every((s) => s['skipped'] == true), isTrue);
+      expect(
+        find.text('No milk tomorrow on this subscription.'),
+        findsNWidgets(2),
+      );
+
+      await tester.tap(find.byKey(const Key('tomorrowSkip-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Bring all'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('allSubscriptions')));
+      await tester.pumpAndSettle();
+      expect(skips(), 4);
+      expect(shifts.every((s) => s['skipped'] == false), isTrue);
+    });
+
+    testWidgets('Only this one skips one', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('tomorrowSkip-a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('onlyThisSubscription')));
+      await tester.pumpAndSettle();
+      expect(skips(), 1);
+      expect(shifts[0]['skipped'], isTrue);
+      expect(shifts[1]['skipped'], isFalse);
+      expect(
+        find.text('No milk tomorrow on this subscription.'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('a closed shift cannot change', (tester) async {
