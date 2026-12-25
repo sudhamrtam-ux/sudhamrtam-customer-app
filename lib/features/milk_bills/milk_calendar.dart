@@ -6,6 +6,7 @@ import '../../models/milk_subscription_manager.dart';
 import '../../models/upcoming_deliveries.dart';
 import '../milk_plan/milk_plan_merge_dialog.dart' show milkName, shiftText;
 import '../../services/milk_bill_api_client.dart';
+import '../../services/milk_tomorrow_client.dart';
 import '../milk_plan/vacation_days_screen.dart';
 import 'milk_bills_screen.dart';
 import 'spoiled_milk.dart';
@@ -75,6 +76,7 @@ class MilkCalendar extends StatefulWidget {
     this.today,
     this.plans,
     this.layout,
+    this.tomorrow,
   });
 
   final MilkBillApiClient api;
@@ -89,6 +91,10 @@ class MilkCalendar extends StatefulWidget {
   /// above the calendar, or beside it on a wide screen.
   final Widget Function(Widget calendar, Widget summary)? layout;
 
+  /// Tomorrow's milk as the server has it, with one-day changes;
+  /// defaults to the app's.
+  final MilkTomorrowClient? tomorrow;
+
   @override
   State<MilkCalendar> createState() => _MilkCalendarState();
 }
@@ -99,6 +105,10 @@ class _MilkCalendarState extends State<MilkCalendar> {
   MilkDeliveryMonth? _data;
   String? _error;
   bool _loading = false;
+
+  /// Tomorrow from the server: one-day changes ("Need extra") are not
+  /// in the plans (owner 2026-12-25: the coming days must add up).
+  TomorrowMilk? _tomorrow;
 
   DateTime get _today => (widget.today ?? DateTime.now)();
 
@@ -138,10 +148,77 @@ class _MilkCalendarState extends State<MilkCalendar> {
     for (var d = 1; d <= days; d++) {
       final date = DateTime(parts[0], parts[1], d);
       if (!date.isAfter(today)) continue;
-      final coming = upcomingDeliveriesOn(_plans.subscriptions, date);
-      if (coming.isNotEmpty) result[_dateKey(date)] = coming;
+      final key = _dateKey(date);
+      final coming =
+          _serverDay(key) ?? upcomingDeliveriesOn(_plans.subscriptions, date);
+      if (coming.isNotEmpty) result[key] = coming;
     }
     return result;
+  }
+
+  /// What the server says comes on [date] (tomorrow only), with the
+  /// day's changes and skips; null to work it out from the plans.
+  List<UpcomingDelivery>? _serverDay(String date) {
+    final day = _tomorrow;
+    if (day == null || day.date != date) return null;
+    final result = <UpcomingDelivery>[];
+    for (final s in day.shifts) {
+      final shift = MilkDeliveryShift.values
+          .where((v) => v.apiName == s.shift)
+          .firstOrNull;
+      // An older server without product ids: use the plans.
+      if (shift == null || s.productId.isEmpty) return null;
+      if (s.skipped || s.quantityMl <= 0) continue;
+      result.add(
+        UpcomingDelivery(
+          productId: s.productId,
+          shift: shift,
+          quantity: s.quantityMl,
+        ),
+      );
+    }
+    result.sort((a, b) => a.shift.index.compareTo(b.shift.index));
+    return result;
+  }
+
+  /// What each subscription brings, in one line; paused ones say so.
+  String? _planLine() {
+    final parts = <String>[];
+    for (final plan in _plans.subscriptions) {
+      if (plan.status == MilkSubscriptionStatus.cancelled) continue;
+      if (plan.approval == 'rejected') continue;
+      final shifts = [
+        for (final s in plan.shiftSchedules)
+          '${shiftText(s.shift)} '
+              '${sudhamrtamSubscriptionProducts.quantityText(plan.productId, s.quantityMl)}'
+              '${_howOften(s.frequency)}',
+      ].join(', ');
+      final state = plan.approval == 'pending'
+          ? ' (waiting for approval)'
+          : plan.status == MilkSubscriptionStatus.paused
+          ? ' (paused)'
+          : '';
+      parts.add('${milkName(plan.productId)} · $shifts$state');
+    }
+    return parts.isEmpty ? null : parts.join('  |  ');
+  }
+
+  static String _howOften(MilkDeliveryFrequency f) => switch (f) {
+    MilkDeliveryFrequency.daily => ' · Daily',
+    MilkDeliveryFrequency.alternateDays => ' · Alternate days',
+    MilkDeliveryFrequency.selectedDays => ' · Selected days',
+    MilkDeliveryFrequency.randomDays => ' · Chosen dates',
+  };
+
+  Future<void> _loadTomorrow() async {
+    final client = widget.tomorrow ?? sudhamrtamMilkTomorrow;
+    if (client == null || !client.isSignedIn) return;
+    try {
+      final day = await client.fetch();
+      if (mounted) setState(() => _tomorrow = day);
+    } catch (_) {
+      // Offline: the plans' own days.
+    }
   }
 
   @override
@@ -151,6 +228,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
     _month = _thisMonth;
     _plans.addListener(_plansChanged);
     _load();
+    _loadTomorrow();
   }
 
   @override
@@ -160,7 +238,10 @@ class _MilkCalendarState extends State<MilkCalendar> {
   }
 
   void _plansChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    // A change to the plans (a skip, a vacation) may change tomorrow.
+    _loadTomorrow();
   }
 
   Future<void> _load() async {
@@ -208,10 +289,23 @@ class _MilkCalendarState extends State<MilkCalendar> {
     final vacation = _vacation;
     final coming = _comingIn(_month);
     final isFuture = _month.compareTo(_thisMonth) > 0;
-    final vacationThisMonth = [
-      for (final key in vacation.keys)
-        if (key.startsWith(_month)) DateTime.parse(key),
-    ];
+    // Vacation days with no milk at all, and days one subscription is
+    // away while other milk still comes (owner 2026-12-25).
+    final vacationThisMonth = <DateTime>[];
+    final partlyAwayThisMonth = <DateTime>[];
+    for (final key in vacation.keys) {
+      if (!key.startsWith(_month)) continue;
+      final kind = _kindOf(
+        data?.on(key) ?? const [],
+        onVacation: true,
+        coming: coming[key] ?? const [],
+      );
+      (kind == _DayKind.vacation ? vacationThisMonth : partlyAwayThisMonth).add(
+        DateTime.parse(key),
+      );
+    }
+    vacationThisMonth.sort();
+    partlyAwayThisMonth.sort();
     final calendar = _Tile(
       key: const Key('calendarTile'),
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
@@ -246,6 +340,24 @@ class _MilkCalendarState extends State<MilkCalendar> {
               ),
             ],
           ),
+          // The subscriptions in one line (owner 2026-12-25), e.g.
+          // "Buffalo Milk · Early morning 0.50 L · Daily".
+          if (_planLine() case final line?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(
+                line,
+                key: const Key('calendarPlans'),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
           const _WeekdayHeader(),
           const SizedBox(height: 4),
           _MonthGrid(
@@ -264,21 +376,30 @@ class _MilkCalendarState extends State<MilkCalendar> {
               final days = DateTime(parts[0], parts[1] + 1, 0).day;
               final kinds = <_DayKind>{};
               var partly = false;
+              var partlyAway = false;
               for (var d = 1; d <= days; d++) {
                 final date = '$_month-${d.toString().padLeft(2, '0')}';
                 final on = data?.on(date) ?? const <MilkDelivery>[];
-                kinds.add(
-                  _kindOf(
-                    on,
-                    onVacation: vacation.containsKey(date),
-                    coming: coming[date] ?? const [],
-                  ),
+                final kind = _kindOf(
+                  on,
+                  onVacation: vacation.containsKey(date),
+                  coming: coming[date] ?? const [],
                 );
+                kinds.add(kind);
+                partlyAway =
+                    partlyAway ||
+                    (vacation.containsKey(date) && kind != _DayKind.vacation);
                 partly = partly || _partlyMissed(on);
               }
               kinds.remove(_DayKind.none);
-              if (kinds.isEmpty && !partly) return const SizedBox.shrink();
-              return _Legend(kinds: kinds, partlyMissed: partly);
+              if (kinds.isEmpty && !partly && !partlyAway) {
+                return const SizedBox.shrink();
+              }
+              return _Legend(
+                kinds: kinds,
+                partlyMissed: partly,
+                partlyAway: partlyAway,
+              );
             },
           ),
         ],
@@ -296,6 +417,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
       onRetry: _load,
       coming: coming,
       vacationDays: vacationThisMonth,
+      partlyAwayDays: partlyAwayThisMonth,
     );
 
     if (widget.layout case final layout?) return layout(calendar, summary);
@@ -478,7 +600,11 @@ _DayKind _kindOf(
 }) {
   final delivered = deliveries.where((d) => d.isDelivered);
   final missed = deliveries.any((d) => d.isMissed);
-  if (onVacation && delivered.isEmpty && !missed) return _DayKind.vacation;
+  // Vacation only when no milk comes at all (owner 2026-12-25): with
+  // two subscriptions, one away, the other's milk still shows.
+  if (onVacation && coming.isEmpty && deliveries.every((d) => d.isPaused)) {
+    return _DayKind.vacation;
+  }
   if (deliveries.isEmpty) {
     return coming.isNotEmpty ? _DayKind.coming : _DayKind.none;
   }
@@ -642,6 +768,7 @@ class _DayCell extends StatelessWidget {
     }
 
     final mixed = _partlyMissed(deliveries);
+    final partlyAway = onVacation && kind != _DayKind.vacation;
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Material(
@@ -670,6 +797,20 @@ class _DayCell extends StatelessWidget {
                 : null,
             child: Stack(
               children: [
+                if (partlyAway)
+                  const Positioned(
+                    left: 2,
+                    top: 2,
+                    child: Tooltip(
+                      message:
+                          'One subscription is on vacation; other milk '
+                          'still comes',
+                      child: CircleAvatar(
+                        radius: 4,
+                        backgroundColor: _vacationText,
+                      ),
+                    ),
+                  ),
                 if (mixed)
                   const Positioned(
                     right: 2,
@@ -726,10 +867,17 @@ class _DayCell extends StatelessWidget {
 
 /// The colour key: only what the month shows (2026-12-22).
 class _Legend extends StatelessWidget {
-  const _Legend({required this.kinds, required this.partlyMissed});
+  const _Legend({
+    required this.kinds,
+    required this.partlyMissed,
+    this.partlyAway = false,
+  });
 
   final Set<_DayKind> kinds;
   final bool partlyMissed;
+
+  /// A day one subscription is away and other milk still comes.
+  final bool partlyAway;
 
   @override
   Widget build(BuildContext context) {
@@ -764,6 +912,21 @@ class _Legend extends StatelessWidget {
           (_DayKind.coming, _comingFill, 'Coming'),
         ])
           if (kinds.contains(kind)) item(color, text),
+        if (partlyAway)
+          const Row(
+            key: Key('legend-partly-away'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(radius: 4, backgroundColor: _vacationText),
+              SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  'Blue dot: one subscription on vacation, other milk comes',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
+            ],
+          ),
         if (partlyMissed)
           const Row(
             key: Key('legend-partly-missed'),
@@ -798,6 +961,7 @@ class _MonthStrip extends StatelessWidget {
     required this.onRetry,
     required this.coming,
     required this.vacationDays,
+    this.partlyAwayDays = const [],
   });
 
   final MilkDeliveryMonth? data;
@@ -808,6 +972,9 @@ class _MonthStrip extends StatelessWidget {
   final VoidCallback onRetry;
   final Map<String, List<UpcomingDelivery>> coming;
   final List<DateTime> vacationDays;
+
+  /// Days one subscription is away and other milk still comes.
+  final List<DateTime> partlyAwayDays;
 
   static const _small = TextStyle(fontSize: 12, color: Colors.black54);
 
@@ -965,6 +1132,20 @@ class _MonthStrip extends StatelessWidget {
                   ? '${milkName(e.key)}: ${e.value} packs'
                   : '${milkName(e.key)}: ${billLitres(e.value)}',
           ].join(' · '),
+        ),
+      );
+    }
+    if (partlyAwayDays.isNotEmpty) {
+      children.add(
+        _note(
+          key: const Key('calendarPartlyAway'),
+          icon: Icons.beach_access,
+          fill: _vacationFill,
+          color: _vacationText,
+          title:
+              'Vacation for one subscription on '
+              '${vacationDaysText(partlyAwayDays)}',
+          text: 'Milk from your other subscription still comes on these days.',
         ),
       );
     }

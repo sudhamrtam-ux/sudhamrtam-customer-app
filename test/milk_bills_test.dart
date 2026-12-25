@@ -7,10 +7,12 @@ import 'package:http/testing.dart';
 
 import 'package:sudhamrtam_customer_app/features/milk_bills/bill_pdf.dart';
 import 'package:sudhamrtam_customer_app/features/milk_bills/milk_bills_screen.dart';
+import 'package:sudhamrtam_customer_app/features/milk_bills/milk_calendar.dart';
 import 'package:sudhamrtam_customer_app/features/payment/payment_launcher.dart';
 import 'package:sudhamrtam_customer_app/models/milk_subscription.dart';
 import 'package:sudhamrtam_customer_app/models/milk_subscription_manager.dart';
 import 'package:sudhamrtam_customer_app/services/milk_bill_api_client.dart';
+import 'package:sudhamrtam_customer_app/services/milk_tomorrow_client.dart';
 import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
 
 Map<String, dynamic> billJson({
@@ -594,6 +596,137 @@ void main() {
         isNull,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    MilkSubscription dailyPlan(
+      String id,
+      String productId,
+      int ml, {
+      List<DateTime> vacation = const [],
+    }) => MilkSubscription(
+      id: id,
+      productId: productId,
+      shiftSchedules: [
+        MilkShiftSchedule(
+          shift: MilkDeliveryShift.morning,
+          quantityMl: ml,
+          frequency: MilkDeliveryFrequency.daily,
+          startDate: DateTime(2026, 11, 1),
+        ),
+      ],
+      quantity: 1,
+      frequency: MilkDeliveryFrequency.daily,
+      startDate: DateTime(2026, 11, 1),
+      vacationDates: vacation,
+    );
+
+    // Owner 2026-12-25: a day said "Vacation" while milk from another
+    // subscription still came, and the coming days did not add up.
+    testWidgets('one subscription away, the other still comes: shown so', (
+      tester,
+    ) async {
+      november();
+      final plans = MilkSubscriptionManager();
+      await plans.loadSavedSubscriptions([
+        dailyPlan(
+          'p1',
+          'cow_milk',
+          1000,
+          vacation: [DateTime(2026, 11, 10), DateTime(2026, 11, 14)],
+        ),
+        dailyPlan('p2', 'buffalo_milk', 500),
+      ]);
+      tester.view.physicalSize = const Size(400, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MilkBillsScreen(api: api, today: today, plans: plans),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Buffalo milk still comes on the 14th; today's is not marked yet.
+      expect(cell(tester, '2026-11-14'), '14 Coming 0.50 L');
+      expect(cell(tester, '2026-11-10'), '10 Pending');
+      expect(find.byKey(const Key('legend-partly-away')), findsOneWidget);
+      // The subscriptions in one line on top (owner 2026-12-25).
+      final line =
+          tester.widget<Text>(find.byKey(const Key('calendarPlans'))).data!;
+      expect(line, startsWith('Cow Milk · Morning '));
+      expect(line, contains('  |  Buffalo Milk · Morning '));
+      expect(line, endsWith(' · Daily'));
+      expect(find.textContaining('Vacation: no milk'), findsNothing);
+      expect(
+        find.textContaining('Vacation for one subscription on'),
+        findsOneWidget,
+      );
+      // 11–30 Nov: 20 days; cow milk away on the 14th.
+      expect(find.text('Still coming: 20 days'), findsOneWidget);
+      expect(
+        find.text('Cow Milk: 19.00 L · Buffalo Milk: 10.00 L'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tomorrow as the server has it, with its one-day change', (
+      tester,
+    ) async {
+      final plans = MilkSubscriptionManager();
+      await plans.loadSavedSubscriptions([
+        dailyPlan('p2', 'buffalo_milk', 500),
+      ]);
+      final tomorrow = MilkTomorrowClient(
+        baseUrl: 'https://api.test',
+        token: () => 'tok',
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'date': '2026-11-11',
+              'shifts': [
+                {
+                  'plan_id': 'p2',
+                  'product_id': 'buffalo_milk',
+                  'product_name': 'Buffalo Milk',
+                  'shift': 'morning',
+                  'usual_ml': 500,
+                  'quantity_ml': 1000,
+                  'skipped': false,
+                  'closes_at': '2026-11-10T15:30:00Z',
+                  'open': true,
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                MilkCalendar(
+                  api: api,
+                  today: today,
+                  plans: plans,
+                  tomorrow: tomorrow,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(cell(tester, '2026-11-11'), '11 Coming 1.00 L');
+      expect(cell(tester, '2026-11-12'), '12 Coming 0.50 L');
+      // 20 days: 19 × 0.50 L + 1.00 L.
+      expect(find.text('Buffalo Milk: 10.50 L'), findsOneWidget);
     });
 
     testWidgets('a computer: the month beside the calendar (2026-11-29)', (
