@@ -307,7 +307,8 @@ void main() {
     expect(find.byKey(const Key('milkPlanWide')), findsOneWidget);
     expect(find.byKey(const Key('startPlan-Buffalo Milk')), findsOneWidget);
     expect(find.byKey(const Key('startPlan-Cow Milk')), findsOneWidget);
-    expect(find.byKey(const Key('deliveryOptions')), findsOneWidget);
+    // The delivery option tiles are gone (owner redesign 2026-12-25).
+    expect(find.byKey(const Key('deliveryOptions')), findsNothing);
     // One page, one heading: no second bar.
     expect(find.text('Subscription'), findsNothing);
     await closeShell(tester);

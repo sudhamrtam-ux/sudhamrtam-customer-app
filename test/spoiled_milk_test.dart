@@ -287,15 +287,20 @@ void main() {
   testWidgets('the key shows only what the month has; the red dot only '
       'when one of two deliveries was missed (2026-12-22)', (tester) async {
     await show(tester, MilkBillsScreen(api: api, today: today));
-    // One morning delivery, delivered: only Delivered in the key.
-    expect(find.text('Delivered'), findsOneWidget);
+    // One morning delivery, delivered: only Delivered in the key (the
+    // calendar's; the month strip has its own figures).
+    Finder inCalendar(String text) => find.descendant(
+      of: find.byKey(const Key('calendarTile')),
+      matching: find.text(text),
+    );
+    expect(inCalendar('Delivered'), findsOneWidget);
     for (final text in [
       'Missed',
       'Paused',
       'Not marked yet',
       'Spoiled (reported)',
     ]) {
-      expect(find.text(text), findsNothing, reason: text);
+      expect(inCalendar(text), findsNothing, reason: text);
     }
     expect(find.byKey(const Key('legend-partly-missed')), findsNothing);
 

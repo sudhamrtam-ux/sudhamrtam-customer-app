@@ -398,56 +398,68 @@ void main() {
         .map((t) => t.data)
         .join(' ');
 
-    testWidgets('each date shows litres and amount; totals like the bill', (
-      tester,
-    ) async {
-      november();
-      await open(tester);
+    testWidgets(
+      'each date shows litres (the amount on tap); totals like the bill',
+      (tester) async {
+        november();
+        await open(tester);
 
-      expect(find.text('November 2026'), findsOneWidget);
-      expect(cell(tester, '2026-11-01'), '1 0.50 L ₹45');
-      // Two deliveries on the 2nd: added up.
-      expect(cell(tester, '2026-11-02'), '2 1.50 L ₹135');
-      expect(cell(tester, '2026-11-03'), '3 Missed');
-      expect(cell(tester, '2026-11-10'), '10 Pending');
-      expect(cell(tester, '2026-11-04'), '4');
-      expect(cell(tester, '2026-11-05'), '5 Paused');
-      // Nobody marked the 6th: not delivered, not charged.
-      expect(cell(tester, '2026-11-06'), '6 Missed');
+        expect(find.text('November 2026'), findsOneWidget);
+        expect(cell(tester, '2026-11-01'), '1 0.50 L');
+        // Two deliveries on the 2nd: added up.
+        expect(cell(tester, '2026-11-02'), '2 1.50 L');
+        expect(cell(tester, '2026-11-03'), '3 Missed');
+        expect(cell(tester, '2026-11-10'), '10 Pending');
+        expect(cell(tester, '2026-11-04'), '4');
+        expect(cell(tester, '2026-11-05'), '5 Paused');
+        // Nobody marked the 6th: not delivered, not charged.
+        expect(cell(tester, '2026-11-06'), '6 Missed');
 
-      expect(
-        find.text('3 delivered · 2 missed · 1 paused · 1 not marked yet'),
-        findsOneWidget,
-      );
-      expect(find.text('2.00 L'), findsOneWidget);
-      expect(find.text('₹90 per litre'), findsOneWidget);
-      expect(find.text('Amount so far'), findsOneWidget);
-      expect(find.text('₹180'), findsOneWidget);
-      // The bills follow.
-      expect(find.text('October 2026 · ₹230'), findsOneWidget);
+        // The month strip (owner redesign 2026-12-25).
+        String stat(String key) => tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byKey(Key('stat-$key')),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((t) => t.data)
+            .join(' ');
+        expect(stat('delivered'), '3 Delivered');
+        expect(stat('missed'), '2 Missed');
+        expect(stat('litres'), '2.00 L Litres');
+        expect(stat('amount'), '₹180 Amount so far');
+        expect(find.text('1 paused · 1 not marked yet'), findsOneWidget);
+        expect(find.text('2.00 L'), findsOneWidget);
+        expect(find.text('₹90 per litre'), findsOneWidget);
+        expect(find.text('Amount so far'), findsOneWidget);
+        expect(find.text('₹180'), findsOneWidget);
+        // The bills follow.
+        expect(find.text('October 2026 · ₹230'), findsOneWidget);
 
-      // A missed date says why.
-      await tester.tap(find.byKey(const Key('day-2026-11-03')));
-      await tester.pumpAndSettle();
-      expect(find.text('3 Nov 2026'), findsOneWidget);
-      expect(find.text('Refused at the door'), findsOneWidget);
-      await tester.tapAt(const Offset(200, 50));
-      await tester.pumpAndSettle();
+        // A missed date says why.
+        await tester.tap(find.byKey(const Key('day-2026-11-03')));
+        await tester.pumpAndSettle();
+        expect(find.text('3 Nov 2026'), findsOneWidget);
+        expect(find.text('Refused at the door'), findsOneWidget);
+        await tester.tapAt(const Offset(200, 50));
+        await tester.pumpAndSettle();
 
-      // Not marked that day: not delivered.
-      await tester.tap(find.byKey(const Key('day-2026-11-06')));
-      await tester.pumpAndSettle();
-      expect(find.text('Not delivered'), findsOneWidget);
-      await tester.tapAt(const Offset(200, 50));
-      await tester.pumpAndSettle();
+        // Not marked that day: not delivered.
+        await tester.tap(find.byKey(const Key('day-2026-11-06')));
+        await tester.pumpAndSettle();
+        expect(find.text('Not delivered'), findsOneWidget);
+        await tester.tapAt(const Offset(200, 50));
+        await tester.pumpAndSettle();
 
-      // The 2nd: each delivery with its rate.
-      await tester.tap(find.byKey(const Key('day-2026-11-02')));
-      await tester.pumpAndSettle();
-      expect(find.text('Buffalo Milk 1.00 L × ₹90/L = ₹90'), findsOneWidget);
-      expect(find.text('Buffalo Milk 0.50 L × ₹90/L = ₹45'), findsOneWidget);
-      expect(find.text('Evening'), findsOneWidget);
-    });
+        // The 2nd: each delivery with its rate.
+        await tester.tap(find.byKey(const Key('day-2026-11-02')));
+        await tester.pumpAndSettle();
+        expect(find.text('Buffalo Milk 1.00 L × ₹90/L = ₹90'), findsOneWidget);
+        expect(find.text('Buffalo Milk 0.50 L × ₹90/L = ₹45'), findsOneWidget);
+        expect(find.text('Evening'), findsOneWidget);
+      },
+    );
 
     testWidgets('earlier months, up to a year; the bill once sent', (
       tester,
@@ -472,7 +484,7 @@ void main() {
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pumpAndSettle();
       expect(find.text('October 2026'), findsWidgets);
-      expect(cell(tester, '2026-10-31'), '31 0.50 L ₹45');
+      expect(cell(tester, '2026-10-31'), '31 0.50 L');
       expect(find.text('Amount'), findsOneWidget);
       expect(
         find.text('Your bill for October 2026 has been sent: ₹45.'),
@@ -600,7 +612,7 @@ void main() {
       november();
       await open(tester, size: const Size(320, 1400));
       expect(tester.takeException(), isNull);
-      expect(cell(tester, '2026-11-02'), '2 1.50 L ₹135');
+      expect(cell(tester, '2026-11-02'), '2 1.50 L');
     });
   });
 

@@ -69,7 +69,13 @@ String missedReasonLabel(String? reason) => switch (reason) {
 /// from today on, from their milk plans, so the calendar can go
 /// forward to the months they are away.
 class MilkCalendar extends StatefulWidget {
-  const MilkCalendar({super.key, required this.api, this.today, this.plans});
+  const MilkCalendar({
+    super.key,
+    required this.api,
+    this.today,
+    this.plans,
+    this.layout,
+  });
 
   final MilkBillApiClient api;
 
@@ -78,6 +84,10 @@ class MilkCalendar extends StatefulWidget {
 
   /// For tests; defaults to now.
   final DateTime Function()? today;
+
+  /// Places the calendar and the month strip; defaults to the strip
+  /// above the calendar, or beside it on a wide screen.
+  final Widget Function(Widget calendar, Widget summary)? layout;
 
   @override
   State<MilkCalendar> createState() => _MilkCalendarState();
@@ -275,56 +285,20 @@ class _MilkCalendarState extends State<MilkCalendar> {
       ),
     );
 
-    final notes = <Widget>[
-      if (vacationThisMonth.isNotEmpty)
-        Container(
-          key: const Key('calendarVacation'),
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _vacationFill,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFBBDEFB)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.beach_access, color: _vacationText, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Vacation: no milk on '
-                  '${vacationDaysText(vacationThisMonth)}.',
-                  style: const TextStyle(
-                    color: _vacationText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      if (coming.isNotEmpty)
-        _ComingTotals(coming: coming, thisMonth: !isFuture),
-      if (isFuture)
-        const SizedBox.shrink()
-      else if (_loading && data == null)
-        const Center(
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: CircularProgressIndicator(),
-          ),
-        )
-      else if (_error != null)
-        Column(
-          children: [
-            Text(_error!, textAlign: TextAlign.center),
-            TextButton(onPressed: _load, child: const Text('Try again')),
-          ],
-        )
-      else if (data != null)
-        _MonthTotals(data: data, isThisMonth: _month == _thisMonth),
-    ];
+    // One compact month strip (owner redesign 2026-12-25): the counts,
+    // litres and amount, what is still coming and the vacation days.
+    final summary = _MonthStrip(
+      data: isFuture ? null : data,
+      isFuture: isFuture,
+      isThisMonth: _month == _thisMonth,
+      loading: _loading && data == null,
+      error: _error,
+      onRetry: _load,
+      coming: coming,
+      vacationDays: vacationThisMonth,
+    );
 
+    if (widget.layout case final layout?) return layout(calendar, summary);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: LayoutBuilder(
@@ -332,7 +306,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
           if (constraints.maxWidth < 760) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [calendar, const SizedBox(height: 12), ...notes],
+              children: [summary, const SizedBox(height: 12), calendar],
             );
           }
           return Row(
@@ -340,13 +314,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
             children: [
               Expanded(flex: 3, child: calendar),
               const SizedBox(width: 14),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: notes,
-                ),
-              ),
+              Expanded(flex: 2, child: summary),
             ],
           );
         },
@@ -606,7 +574,7 @@ class _DayCell extends StatelessWidget {
     this.coming = const [],
   });
 
-  static const double height = 64;
+  static const double height = 50;
 
   /// What the subscriptions bring that day (days after today).
   final List<UpcomingDelivery> coming;
@@ -656,10 +624,8 @@ class _DayCell extends StatelessWidget {
       fill = _deliveredFill;
       final ml = delivered.fold(0, (s, d) => s + d.quantityMl);
       final packs = delivered.fold(0, (s, d) => s + d.packs);
-      lines = [
-        ml > 0 ? billLitres(ml) : '$packs pk',
-        billRupees(delivered.fold(0, (s, d) => s + d.amountPaise)),
-      ];
+      // Litres only; the amount shows on tap (owner 2026-12-25).
+      lines = [ml > 0 ? billLitres(ml) : '$packs pk'];
       textColor = _green;
     } else if (kind == _DayKind.missed) {
       fill = _missedFill;
@@ -819,175 +785,297 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// What is still coming this month (or in a month ahead), per
-/// product: "Cow Milk 30.00 L · Curd 500 g 14 packs".
-class _ComingTotals extends StatelessWidget {
-  const _ComingTotals({required this.coming, required this.thisMonth});
+/// The month at a glance (owner redesign 2026-12-25): delivered,
+/// missed, litres and amount, then what is still coming and the
+/// vacation days, like the paper bill.
+class _MonthStrip extends StatelessWidget {
+  const _MonthStrip({
+    required this.data,
+    required this.isFuture,
+    required this.isThisMonth,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.coming,
+    required this.vacationDays,
+  });
 
+  final MilkDeliveryMonth? data;
+  final bool isFuture;
+  final bool isThisMonth;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
   final Map<String, List<UpcomingDelivery>> coming;
-  final bool thisMonth;
+  final List<DateTime> vacationDays;
+
+  static const _small = TextStyle(fontSize: 12, color: Colors.black54);
 
   @override
   Widget build(BuildContext context) {
-    final totals = <String, int>{};
-    for (final day in coming.values) {
-      for (final c in day) {
-        totals[c.productId] = (totals[c.productId] ?? 0) + c.quantity;
-      }
-    }
-    return Container(
-      key: const Key('calendarComing'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _comingFill,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFD7E8C4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final data = this.data;
+    final billTotal = data?.billTotalPaise;
+    final hasMilk = data != null && data.deliveries.isNotEmpty;
+
+    final children = <Widget>[
+      Row(
         children: [
-          Text(
-            '${thisMonth ? 'Still coming this month' : 'Coming this month'}'
-            ' (${coming.length} day${coming.length == 1 ? '' : 's'})',
-            style: const TextStyle(
-              color: _comingText,
-              fontWeight: FontWeight.bold,
+          const Icon(Icons.receipt_long_outlined, color: _green, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isFuture
+                  ? 'Coming this month'
+                  : (isThisMonth ? 'This month so far' : 'Month summary'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
-          ),
-          for (final e in totals.entries)
-            Text(
-              sudhamrtamSubscriptionProducts.isPack(e.key)
-                  ? '${milkName(e.key)}: ${e.value} packs'
-                  : '${milkName(e.key)}: ${billLitres(e.value)}',
-            ),
-          const Text(
-            'As your subscriptions are now; vacation days left out.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
         ],
       ),
-    );
-  }
-}
+      const SizedBox(height: 10),
+    ];
 
-/// The month's totals, like the paper bill: litres, rate, amount.
-class _MonthTotals extends StatelessWidget {
-  const _MonthTotals({required this.data, required this.isThisMonth});
-
-  final MilkDeliveryMonth data;
-  final bool isThisMonth;
-
-  @override
-  Widget build(BuildContext context) {
-    if (data.deliveries.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8),
-        child: Text(
+    if (loading) {
+      children.add(
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(8),
+            child: CircularProgressIndicator(),
+          ),
+        ),
+      );
+    } else if (error != null) {
+      children.addAll([
+        Text(error!, textAlign: TextAlign.center),
+        Center(
+          child: TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ),
+      ]);
+    } else if (data != null && !hasMilk) {
+      children.add(
+        const Text(
           'No milk deliveries this month.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.black54),
         ),
       );
-    }
-
-    final rates = data.rates.toList()..sort();
-    final packTotals = <String, int>{};
-    for (final d in data.deliveries) {
-      if (!d.isDelivered) continue;
-      for (final i in d.items) {
-        if (!i.isPack) continue;
-        final name = '${i.productName} ${i.unitLabel ?? ''}'.trim();
-        packTotals[name] = (packTotals[name] ?? 0) + i.quantityMl;
+    } else if (data != null) {
+      final rates = data.rates.toList()..sort();
+      final packTotals = <String, int>{};
+      var reimbursed = 0;
+      var free = 0;
+      for (final d in data.deliveries) {
+        for (final i in d.items) {
+          // Spoiled and not charged (2026-12-18), free days of the
+          // introductory offer (2026-12-19): already off the amount.
+          reimbursed += i.priceOf(i.reimbursedQuantity);
+          free += i.priceOf(i.freeQuantity);
+          if (!d.isDelivered || !i.isPack) continue;
+          final name = '${i.productName} ${i.unitLabel ?? ''}'.trim();
+          packTotals[name] = (packTotals[name] ?? 0) + i.quantityMl;
+        }
       }
-    }
-    final counts = [
-      '${data.deliveredCount} delivered',
-      if (data.missedCount > 0) '${data.missedCount} missed',
-      if (data.pausedCount > 0) '${data.pausedCount} paused',
-      if (data.notMarkedCount > 0) '${data.notMarkedCount} not marked yet',
-    ].join(' · ');
-
-    Widget row(String label, String value, {bool bold = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-              fontSize: bold ? 17 : null,
-              color: bold ? _green : null,
+      final others = [
+        if (data.pausedCount > 0) '${data.pausedCount} paused',
+        if (data.notMarkedCount > 0) '${data.notMarkedCount} not marked yet',
+      ];
+      children.addAll([
+        Row(
+          children: [
+            _Stat(
+              key: const Key('stat-delivered'),
+              value: '${data.deliveredCount}',
+              label: 'Delivered',
             ),
-          ),
+            _Stat(
+              key: const Key('stat-missed'),
+              value: '${data.missedCount}',
+              label: 'Missed',
+              color: data.missedCount > 0 ? _missedText : null,
+            ),
+            _Stat(
+              key: const Key('stat-litres'),
+              value: billLitres(data.deliveredMl),
+              label: 'Litres',
+            ),
+            _Stat(
+              key: const Key('stat-amount'),
+              value: billRupees(data.amountPaise),
+              label: billTotal != null || !isThisMonth
+                  ? 'Amount'
+                  : 'Amount so far',
+              color: _green,
+            ),
+          ],
+        ),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(others.join(' · '), style: _small),
         ],
-      ),
-    );
-
-    // Spoiled and not charged (2026-12-18): already off the amount.
-    // Free days of the introductory offer (2026-12-19) too.
-    var reimbursed = 0;
-    var free = 0;
-    for (final d in data.deliveries) {
-      for (final i in d.items) {
-        reimbursed += i.priceOf(i.reimbursedQuantity);
-        free += i.priceOf(i.freeQuantity);
-      }
+        const SizedBox(height: 6),
+        // Pack products (owner request 2026-11-25), by name.
+        for (final e in packTotals.entries) _line(e.key, '${e.value} packs'),
+        if (rates.isNotEmpty)
+          _line('Rate', '${rates.map(billRupees).join(', ')} per litre'),
+        if (reimbursed > 0)
+          _line('Reimbursed, not charged', billRupees(reimbursed)),
+        if (free > 0) _line('Free with your offer', billRupees(free)),
+      ]);
     }
 
-    final billTotal = data.billTotalPaise;
+    if (coming.isNotEmpty) {
+      final totals = <String, int>{};
+      for (final day in coming.values) {
+        for (final c in day) {
+          totals[c.productId] = (totals[c.productId] ?? 0) + c.quantity;
+        }
+      }
+      children.add(
+        _note(
+          key: const Key('calendarComing'),
+          icon: Icons.local_shipping_outlined,
+          fill: _comingFill,
+          color: _comingText,
+          title:
+              '${isFuture ? 'Coming' : 'Still coming'}: ${coming.length} '
+              'day${coming.length == 1 ? '' : 's'}',
+          text: [
+            for (final e in totals.entries)
+              sudhamrtamSubscriptionProducts.isPack(e.key)
+                  ? '${milkName(e.key)}: ${e.value} packs'
+                  : '${milkName(e.key)}: ${billLitres(e.value)}',
+          ].join(' · '),
+        ),
+      );
+    }
+    if (vacationDays.isNotEmpty) {
+      children.add(
+        _note(
+          key: const Key('calendarVacation'),
+          icon: Icons.beach_access,
+          fill: _vacationFill,
+          color: _vacationText,
+          title: 'Vacation: no milk on ${vacationDaysText(vacationDays)}.',
+        ),
+      );
+    }
+    if (!loading && error == null && (hasMilk || coming.isNotEmpty)) {
+      children.addAll([
+        const SizedBox(height: 8),
+        Text(
+          billTotal != null && data != null
+              ? 'Your bill for ${billMonthLabel(data.month)} has been '
+                    'sent: ${billRupees(billTotal)}.'
+              : 'Only delivered milk is charged; tap a day for its '
+                    'details. ${coming.isNotEmpty ? 'Coming days are as your '
+                              'subscriptions are now. ' : ''}Your bill comes '
+                    'after the month ends.',
+          style: _small,
+        ),
+      ]);
+    }
+
     return _Tile(
       key: const Key('calendarTotals'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.receipt_long_outlined, color: _green, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isThisMonth ? 'This month so far' : 'Month summary',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 16),
-          Text(counts, style: const TextStyle(color: Colors.black54)),
-          const SizedBox(height: 6),
-          row('Total litres', billLitres(data.deliveredMl)),
-          // Pack products (owner request 2026-11-25), by name.
-          for (final e in packTotals.entries) row(e.key, '${e.value} packs'),
-          if (rates.isNotEmpty)
-            row('Rate', '${rates.map(billRupees).join(', ')} per litre'),
-          if (reimbursed > 0)
-            row('Reimbursed, not charged', billRupees(reimbursed)),
-          if (free > 0) row('Free with your offer', billRupees(free)),
-          row(
-            billTotal != null
-                ? 'Amount'
-                : (isThisMonth ? 'Amount so far' : 'Amount'),
-            billRupees(data.amountPaise),
-            bold: true,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            billTotal != null
-                ? 'Your bill for ${billMonthLabel(data.month)} has been '
-                      'sent: ${billRupees(billTotal)}.'
-                : 'Only delivered milk is charged. Your bill comes after '
-                      'the month ends.',
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
-          ),
-        ],
+        children: children,
       ),
     );
   }
+
+  Widget _line(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
+
+  Widget _note({
+    required Key key,
+    required IconData icon,
+    required Color fill,
+    required Color color,
+    required String title,
+    String? text,
+  }) => Container(
+    key: key,
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: color, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+              if (text != null && text.isNotEmpty)
+                Text(text, style: const TextStyle(fontSize: 13)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One figure of the month strip: a value over its label.
+class _Stat extends StatelessWidget {
+  const _Stat({
+    super.key,
+    required this.value,
+    required this.label,
+    this.color,
+  });
+
+  final String value;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color ?? Colors.black87,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DeliveryDetail extends StatelessWidget {

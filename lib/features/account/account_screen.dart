@@ -123,307 +123,254 @@ class AccountScreen extends StatelessWidget {
     }
   }
 
-  /// Builds a reusable Account menu tile.
-  /// A section's tiles: one under the other on a phone; on a website
-  /// (owner, 2026-11-24) three a row, like a shop's account page.
-  Widget _tileGroup(BuildContext context, List<Widget> tiles) {
-    if (!isWideSite(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: tiles,
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - 24) / 3;
-        return Wrap(
-          spacing: 12,
+  /// One group of the page (owner redesign 2026-12-25): a heading over
+  /// one white card, its rows divided by thin lines.
+  Widget _group(BuildContext context, String title, List<Widget> rows) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final tile in tiles) SizedBox(width: width, child: tile),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Colors.black54,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE3EADA)),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 64,
+                          color: Color(0xFFEDF1E8),
+                        ),
+                      rows[i],
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
-        );
-      },
-    );
-  }
+        ),
+      );
 
-  Widget _buildAccountTile({
+  Widget _row({
+    Key? key,
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-  }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: _brandGreen.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: _brandGreen),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right, color: Colors.black45),
-        onTap: onTap,
+  }) => ListTile(
+    key: key,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    leading: Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: _brandGreen.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
       ),
-    );
-  }
+      child: Icon(icon, color: _brandGreen, size: 21),
+    ),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: Text(
+      subtitle,
+      style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+    ),
+    trailing: const Icon(Icons.chevron_right, color: Colors.black38),
+    onTap: onTap,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final gateway = auth ?? sudhamrtamAuth;
+    // Rows for a signed-in customer only, with the server.
+    if (gateway case final ApiPhoneAuthGateway api) {
+      return StreamBuilder<AuthUser?>(
+        stream: api.authStateChanges(),
+        initialData: api.currentUser,
+        builder: (context, snapshot) =>
+            _page(context, gateway, snapshot.data == null ? null : api),
+      );
+    }
+    return _page(context, gateway, null);
+  }
+
+  Widget _page(
+    BuildContext context,
+    PhoneAuthGateway? gateway,
+    ApiPhoneAuthGateway? signedIn,
+  ) {
+    final wide = isWideSite(context);
+    final reminders = signedIn == null ? null : sudhamrtamReminders;
+
+    final account = _group(context, 'MY ACCOUNT', [
+      _row(
+        icon: Icons.person_outline,
+        title: 'My Profile',
+        subtitle: 'Your name and personal details',
+        onTap: () => _openCustomerProfile(context),
+      ),
+      _row(
+        icon: Icons.location_on_outlined,
+        title: 'Saved Addresses',
+        subtitle: 'Your delivery addresses',
+        onTap: () => _openSavedAddresses(context),
+      ),
+      // More numbers on the same account (owner decision 2026-12-19).
+      if (signedIn != null)
+        _row(
+          key: const Key('openLoginNumbers'),
+          icon: Icons.group_outlined,
+          title: 'Login numbers',
+          subtitle: 'Let family sign in with their own number',
+          onTap: () => openLoginNumbers(Navigator.of(context), signedIn),
+        ),
+      // Evening reminder (owner decision 2026-11-25).
+      if (reminders != null)
+        EveningReminderTile(
+          key: ValueKey(signedIn!.currentUser?.uid),
+          client: reminders,
+        ),
+    ]);
+
+    final ordersAndBills = _group(context, 'ORDERS & BILLS', [
+      _row(
+        icon: Icons.receipt_long_outlined,
+        title: 'My Orders',
+        subtitle: 'Your orders and where they are',
+        onTap: () => _openOrderHistory(context),
+      ),
+      _row(
+        icon: Icons.request_quote_outlined,
+        title: 'Milk Bills',
+        subtitle: 'See and pay your monthly milk bills',
+        onTap: () => _openMilkBills(context),
+      ),
+    ]);
+
+    // Everything to reach us in one place (owner 2026-12-25: Contact
+    // us belongs with support).
+    final support = _group(context, 'SUPPORT', [
+      _row(
+        icon: Icons.help_outline,
+        title: 'Help & Support',
+        subtitle: 'Call us, email us or raise a query',
+        onTap: () => _openHelpSupport(context),
+      ),
+      _row(
+        icon: Icons.contact_phone_outlined,
+        title: 'Contact us',
+        subtitle: 'Phone, email and address',
+        onTap: () => _openPage(context, sudhamrtamContactUrl),
+      ),
+      // Spoiled milk is not charged (owner request 2026-12-18).
+      _row(
+        icon: Icons.verified_outlined,
+        title: 'Milk not good?',
+        subtitle: 'Send a photo; spoiled milk is not charged',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SpoiledMilkScreen()),
+        ),
+      ),
+      _row(
+        icon: Icons.rate_review_outlined,
+        title: 'Send Feedback',
+        subtitle: 'Tell us how we are doing',
+        onTap: () => _openFeedback(context),
+      ),
+      // The first-login tour again (phone app only, like the tour).
+      if (!wide)
+        _row(
+          key: const Key('accountShowTour'),
+          icon: Icons.tour_outlined,
+          title: 'Show the app tour',
+          subtitle: 'A quick look at Shop, Subscriptions and more',
+          onTap: () => appTourRequests.value++,
+        ),
+    ]);
+
+    final legal = _group(context, 'POLICIES', [
+      _row(
+        icon: Icons.privacy_tip_outlined,
+        title: 'Privacy Policy',
+        subtitle: 'What we collect and how we use it',
+        onTap: () => _openPage(context, sudhamrtamPrivacyUrl),
+      ),
+      _row(
+        icon: Icons.description_outlined,
+        title: 'Terms of Use',
+        subtitle: 'Orders, subscriptions, bills and payments',
+        onTap: () => _openPage(context, sudhamrtamTermsUrl),
+      ),
+      _row(
+        icon: Icons.currency_rupee,
+        title: 'Refunds and Cancellations',
+        subtitle: 'Cancel the evening before; refunds in 5–7 working days',
+        onTap: () => _openPage(context, sudhamrtamRefundsUrl),
+      ),
+    ]);
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, wide ? 24 : 16, 16, 16),
       children: [
-        const SizedBox(height: 16),
-
-        // Account header: the photo (tap to change) when signed in.
-        const Center(child: ProfilePhotoAvatar()),
-
-        const SizedBox(height: 12),
-
-        Text(
-          'My Account',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 12),
+          child: Text(
+            'My Account',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
         ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Welcome to Sudhamrtam',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black54),
-        ),
-
-        const SizedBox(height: 12),
-
-        const Text(
-          'Pure goodness, delivered with care.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: _brandGreen, fontWeight: FontWeight.w500),
-        ),
-
+        // Who is signed in, with the photo; or sign in.
+        _SignInCard(auth: gateway),
         const SizedBox(height: 20),
-
-        _SignInCard(auth: auth ?? sudhamrtamAuth),
-
-        const SizedBox(height: 20),
-
-        // Account management heading.
-        Text(
-          'ACCOUNT MANAGEMENT',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Colors.black54,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.1,
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        _tileGroup(context, [
-          // My Profile — active.
-          _buildAccountTile(
-            icon: Icons.person_outline,
-            title: 'My Profile',
-            subtitle: 'View and update your personal details',
-            onTap: () => _openCustomerProfile(context),
-          ),
-
-          // Saved Addresses — active.
-          _buildAccountTile(
-            icon: Icons.location_on_outlined,
-            title: 'Saved Addresses',
-            subtitle: 'Manage your delivery addresses',
-            onTap: () => _openSavedAddresses(context),
-          ),
-
-          // My Orders — existing working feature.
-          _buildAccountTile(
-            icon: Icons.receipt_long_outlined,
-            title: 'My Orders',
-            subtitle: 'View your order history and order status',
-            onTap: () => _openOrderHistory(context),
-          ),
-
-          // Milk Bills — monthly bills from the server.
-          _buildAccountTile(
-            icon: Icons.request_quote_outlined,
-            title: 'Milk Bills',
-            subtitle: 'See and pay your monthly milk bills',
-            onTap: () => _openMilkBills(context),
-          ),
-
-          // Spoiled milk is not charged (owner request 2026-12-18).
-          _buildAccountTile(
-            icon: Icons.verified_outlined,
-            title: 'Milk not good?',
-            subtitle: 'Send a photo; you are not charged for spoiled milk',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const SpoiledMilkScreen(),
-              ),
-            ),
-          ),
-        ]),
-
-        // More numbers on the same account (owner decision 2026-12-19):
-        // signed in, with the server only.
-        if ((auth ?? sudhamrtamAuth) case final ApiPhoneAuthGateway gateway)
-          StreamBuilder<AuthUser?>(
-            stream: gateway.authStateChanges(),
-            initialData: gateway.currentUser,
-            builder: (context, snapshot) => snapshot.data == null
-                ? const SizedBox.shrink()
-                : _tileGroup(context, [
-                    KeyedSubtree(
-                      key: const Key('openLoginNumbers'),
-                      child: _buildAccountTile(
-                        icon: Icons.group_outlined,
-                        title: 'Login numbers',
-                        subtitle: 'Let family sign in with their own number',
-                        onTap: () =>
-                            openLoginNumbers(Navigator.of(context), gateway),
-                      ),
-                    ),
-                  ]),
-          ),
-
-        // Evening reminder (owner decision 2026-11-25): signed in only.
-        if ((auth ?? sudhamrtamAuth) case final ApiPhoneAuthGateway gateway)
-          if (sudhamrtamReminders case final reminders?)
-            StreamBuilder<AuthUser?>(
-              stream: gateway.authStateChanges(),
-              initialData: gateway.currentUser,
-              builder: (context, snapshot) => snapshot.data == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: _tileGroup(context, [
-                        EveningReminderTile(
-                          key: ValueKey(snapshot.data!.uid),
-                          client: reminders,
-                        ),
-                      ]),
-                    ),
-            ),
-
-        const SizedBox(height: 20),
-
-        // Support heading.
-        Text(
-          'SUPPORT',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Colors.black54,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.1,
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        _tileGroup(context, [
-          // Send Feedback — stars, topic and message to the team.
-          _buildAccountTile(
-            icon: Icons.rate_review_outlined,
-            title: 'Send Feedback',
-            subtitle: 'Tell us how we are doing',
-            onTap: () => _openFeedback(context),
-          ),
-
-          // Help & Support: call, email or raise a query.
-          _buildAccountTile(
-            icon: Icons.help_outline,
-            title: 'Help & Support',
-            subtitle: 'Call us, email us or raise a query',
-            onTap: () => _openHelpSupport(context),
-          ),
-
-          // The first-login tour again (phone app only, like the tour).
-          if (!isWideSite(context))
-            KeyedSubtree(
-              key: const Key('accountShowTour'),
-              child: _buildAccountTile(
-                icon: Icons.tour_outlined,
-                title: 'Show the app tour',
-                subtitle: 'A quick look at Shop, Subscriptions and more',
-                onTap: () => appTourRequests.value++,
-              ),
-            ),
-        ]),
-
-        const SizedBox(height: 20),
-
-        Text(
-          'ABOUT',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Colors.black54,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.1,
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        _tileGroup(context, [
-          _buildAccountTile(
-            icon: Icons.privacy_tip_outlined,
-            title: 'Privacy Policy',
-            subtitle: 'What we collect and how we use it',
-            onTap: () => _openPage(context, sudhamrtamPrivacyUrl),
-          ),
-
-          _buildAccountTile(
-            icon: Icons.description_outlined,
-            title: 'Terms of Use',
-            subtitle: 'Orders, subscriptions, bills and payments',
-            onTap: () => _openPage(context, sudhamrtamTermsUrl),
-          ),
-
-          _buildAccountTile(
-            icon: Icons.currency_rupee,
-            title: 'Refunds and Cancellations',
-            subtitle: 'Cancel the evening before; refunds in 5–7 working days',
-            onTap: () => _openPage(context, sudhamrtamRefundsUrl),
-          ),
-
-          _buildAccountTile(
-            icon: Icons.contact_phone_outlined,
-            title: 'Contact us',
-            subtitle: 'Phone, email and address',
-            onTap: () => _openPage(context, sudhamrtamContactUrl),
-          ),
-        ]),
-
+        // A website (owner, 2026-11-24): two columns.
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Column(children: [account, ordersAndBills])),
+              const SizedBox(width: 20),
+              Expanded(child: Column(children: [support, legal])),
+            ],
+          )
+        else ...[
+          account,
+          ordersAndBills,
+          support,
+          legal,
+        ],
         // Delete my account: signed in, with the server only.
-        if ((auth ?? sudhamrtamAuth) case final ApiPhoneAuthGateway gateway)
-          StreamBuilder<AuthUser?>(
-            stream: gateway.authStateChanges(),
-            initialData: gateway.currentUser,
-            builder: (context, snapshot) => snapshot.data == null
-                ? const SizedBox.shrink()
-                : Center(
-                    child: TextButton.icon(
-                      key: const Key('openDeleteAccount'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFC62828),
-                      ),
-                      onPressed: () => _openDeleteAccount(context, gateway),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete my account'),
-                    ),
-                  ),
+        if (signedIn != null)
+          Center(
+            child: TextButton.icon(
+              key: const Key('openDeleteAccount'),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFC62828),
+              ),
+              onPressed: () => _openDeleteAccount(context, signedIn),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Delete my account'),
+            ),
           ),
-
-        const SizedBox(height: 24),
-
+        const SizedBox(height: 16),
         // Footer.
         const Center(
           child: Text(
@@ -442,7 +389,6 @@ class AccountScreen extends StatelessWidget {
             style: TextStyle(color: Colors.black45, fontSize: 11, height: 1.5),
           ),
         ),
-
         const SizedBox(height: 16),
       ],
     );
@@ -546,15 +492,8 @@ class _SignedInCardState extends State<_SignedInCard> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEAF3DC),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.verified_user, color: _cardGreen),
-            ),
+            // The photo, tap to change (owner redesign 2026-12-25).
+            const ProfilePhotoAvatar(radius: 28),
             const SizedBox(width: 14),
             Expanded(
               child: SignedInName(

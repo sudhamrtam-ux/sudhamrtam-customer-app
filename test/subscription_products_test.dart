@@ -298,10 +298,16 @@ void main() {
       MaterialApp(key: UniqueKey(), home: const MilkPlanScreen()),
     );
     await tester.pump();
+    // With a subscription, the products are behind "+ New
+    // subscription" (owner redesign 2026-12-25).
+    await tester.tap(find.byKey(const Key('newSubscription')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('startPlan-Curd')), findsOneWidget);
     // Curd and Paneer (made from Curd) both save 10%.
     expect(find.text('Save 10% on subscription'), findsNWidgets(2));
     expect(find.byKey(const Key('startPlan-Paneer')), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('startPlan-Curd')))).pop();
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('milkCard_curd')), findsOneWidget);
     expect(find.text('2 × 500 g'), findsWidgets);
     expect(find.byKey(Key('endsNote_${plan.id}')), findsOneWidget);

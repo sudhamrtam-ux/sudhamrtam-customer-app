@@ -113,37 +113,50 @@ void main() {
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
-  testWidgets('a phone with a subscription: deliveries before a new one', (
+  // The compact page (owner redesign 2026-12-25): the month, the
+  // subscriptions, then the calendar; a new one from the top button.
+  testWidgets('a phone with a subscription: month, plans, calendar', (
     tester,
   ) async {
     sudhamrtamMilkBills = api();
     await show(tester, const Size(412, 4000), [plan('p1')]);
     expect(find.byKey(const Key('myDeliveries')), findsOneWidget);
     expect(find.byKey(const Key('openMilkBills')), findsOneWidget);
-    // The old small link is gone.
+    // The old small link is gone, and so are the tiles.
     expect(find.byKey(const Key('openDeliveryCalendar')), findsNothing);
+    expect(find.byKey(const Key('deliveryOptions')), findsNothing);
+    expect(find.text('Start a new subscription'), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('calendarTotals'))).dy,
+      lessThan(top(tester, 'My subscriptions')),
+    );
     expect(
       top(tester, 'My subscriptions'),
       lessThan(top(tester, 'My deliveries')),
     );
-    expect(
-      top(tester, 'My deliveries'),
-      lessThan(top(tester, 'Start a new subscription')),
-    );
+    expect(tester.takeException(), isNull);
+
+    // "+ New subscription": the products in a sheet.
+    await tester.tap(find.byKey(const Key('newSubscription')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new subscription'), findsOneWidget);
+    expect(find.byKey(const Key('startPlan-Buffalo Milk')), findsOneWidget);
+    expect(find.byKey(const Key('startPlan-Cow Milk')), findsOneWidget);
     await finish(tester);
   });
 
-  testWidgets('a computer: deliveries at the top of the right column', (
+  testWidgets('a computer: the month and plans left, the calendar right', (
     tester,
   ) async {
     sudhamrtamMilkBills = api();
     await show(tester, const Size(1440, 3000), [plan('p1')]);
     expect(find.byKey(const Key('milkPlanWide')), findsOneWidget);
-    expect(find.byKey(const Key('myDeliveries')), findsOneWidget);
-    expect(
-      top(tester, 'My deliveries'),
-      lessThan(top(tester, 'Start a new subscription')),
-    );
+    final deliveries = tester.getRect(find.byKey(const Key('myDeliveries')));
+    final month = tester.getRect(find.byKey(const Key('calendarTotals')));
+    expect(month.right, lessThan(deliveries.left));
+    expect(top(tester, 'My subscriptions'), greaterThan(month.bottom - 1));
+    expect(find.byKey(const Key('newSubscription')), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await finish(tester);
   });
 
@@ -155,6 +168,8 @@ void main() {
       plan('p1', status: MilkSubscriptionStatus.cancelled),
     ]);
     expect(find.byKey(const Key('myDeliveries')), findsNothing);
+    // No button: the product tiles are on the page.
+    expect(find.byKey(const Key('newSubscription')), findsNothing);
     expect(
       top(tester, 'Start a new subscription'),
       lessThan(top(tester, 'My subscriptions')),

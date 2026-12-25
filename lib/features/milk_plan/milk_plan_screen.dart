@@ -43,6 +43,12 @@ class MilkPlanScreen extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _sectionTitle(context, 'Start a new subscription'),
+      _offerGrid(context),
+    ],
+  );
+
+  /// The products, two side by side; [pick] opens one's setup.
+  Widget _offerGrid(BuildContext context, {void Function(String)? pick}) =>
       ListenableBuilder(
         listenable: sudhamrtamSubscriptionProducts,
         builder: (context, _) {
@@ -55,11 +61,11 @@ class MilkPlanScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: _offerCard(context, offers[i])),
+                    Expanded(child: _offerCard(context, offers[i], pick)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: i + 1 < offers.length
-                          ? _offerCard(context, offers[i + 1])
+                          ? _offerCard(context, offers[i + 1], pick)
                           : const SizedBox.shrink(),
                     ),
                   ],
@@ -72,33 +78,65 @@ class MilkPlanScreen extends StatelessWidget {
             children: rows,
           );
         },
-      ),
-    ],
+      );
+
+  Widget _offerCard(
+    BuildContext context,
+    SubscriptionOffer offer,
+    void Function(String)? pick,
+  ) => _MilkProductCard(
+    name: offer.name,
+    description: offer.saveBp > 0
+        ? 'Save ${offer.savePercent} on subscription'
+        : switch (offer.productId) {
+            'buffalo_milk' => 'Rich and creamy',
+            'cow_milk' => 'Fresh and wholesome',
+            _ =>
+              offer.isPack
+                  ? '${offer.unitLabel} packs'
+                  : 'From ${offer.quantityText(offer.quantities.first)}',
+          },
+    icon: switch (offer.productId) {
+      'buffalo_milk' => Icons.water_drop,
+      'cow_milk' => Icons.water_drop_outlined,
+      _ =>
+        offer.isPack
+            ? Icons.shopping_basket_outlined
+            : Icons.local_drink_outlined,
+    },
+    onTap: () => pick != null
+        ? pick(offer.productId)
+        : openMilkPlanSetup(context, offer.productId),
   );
 
-  Widget _offerCard(BuildContext context, SubscriptionOffer offer) =>
-      _MilkProductCard(
-        name: offer.name,
-        description: offer.saveBp > 0
-            ? 'Save ${offer.savePercent} on subscription'
-            : switch (offer.productId) {
-                'buffalo_milk' => 'Rich and creamy',
-                'cow_milk' => 'Fresh and wholesome',
-                _ =>
-                  offer.isPack
-                      ? '${offer.unitLabel} packs'
-                      : 'From ${offer.quantityText(offer.quantities.first)}',
-              },
-        icon: switch (offer.productId) {
-          'buffalo_milk' => Icons.water_drop,
-          'cow_milk' => Icons.water_drop_outlined,
-          _ =>
-            offer.isPack
-                ? Icons.shopping_basket_outlined
-                : Icons.local_drink_outlined,
-        },
-        onTap: () => openMilkPlanSetup(context, offer.productId),
-      );
+  /// "+ New subscription" (owner redesign 2026-12-25): the products in
+  /// a sheet instead of tiles on the page.
+  void _chooseNew(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _sectionTitle(sheet, 'Start a new subscription'),
+              _offerGrid(
+                sheet,
+                pick: (productId) {
+                  Navigator.of(sheet).pop();
+                  openMilkPlanSetup(context, productId);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// The customer's plans, one card per milk.
   Widget _myPlans(BuildContext context) => Column(
@@ -220,7 +258,7 @@ class MilkPlanScreen extends StatelessWidget {
   /// The month's deliveries on the page itself (owner request 22 Dec
   /// 2026: the small "Delivery calendar" link was easy to miss), with
   /// the bills one tap away.
-  Widget _myDeliveries(BuildContext context) => Column(
+  Widget _myDeliveries(BuildContext context, Widget calendar) => Column(
     key: const Key('myDeliveries'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -242,69 +280,93 @@ class MilkPlanScreen extends StatelessWidget {
           ),
         ],
       ),
-      MilkCalendar(api: sudhamrtamMilkBills!),
+      calendar,
     ],
   );
 
-  /// How often milk can come, as small tiles two a row.
-  Widget _deliveryOptions(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _sectionTitle(context, 'Delivery options'),
-      GridView.count(
-        key: const Key('deliveryOptions'),
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 2.6,
-        children: const [
-          _DeliveryOption(
-            icon: Icons.calendar_today_outlined,
-            title: 'Daily',
-            subtitle: 'Every day',
-          ),
-          _DeliveryOption(
-            icon: Icons.date_range_outlined,
-            title: 'Alternate days',
-            subtitle: 'Every other day',
-          ),
-          _DeliveryOption(
-            icon: Icons.event_available_outlined,
-            title: 'Selected days',
-            subtitle: 'Your weekdays',
-          ),
-          _DeliveryOption(
-            icon: Icons.calendar_month_outlined,
-            title: 'Random days',
-            subtitle: 'Dates you pick',
-          ),
+  /// A compact dashboard (owner redesign 2026-12-25): with a
+  /// subscription, the month strip and the subscriptions, then the
+  /// calendar (beside them on a website); a new one from the button
+  /// at the top. Without one, the products to start one come first.
+  Widget _body(BuildContext context, bool wide) {
+    final active = sudhamrtamMilkSubscriptions.subscriptions.any(
+      (plan) => plan.status != MilkSubscriptionStatus.cancelled,
+    );
+    if (!active) {
+      if (wide) {
+        return Row(
+          key: const Key('milkPlanWide'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 3, child: _startPlan(context)),
+            const SizedBox(width: 24),
+            Expanded(flex: 2, child: _myPlans(context)),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _startPlan(context),
+          const SizedBox(height: 22),
+          _myPlans(context),
         ],
-      ),
-    ],
-  );
+      );
+    }
+    if (!_showDeliveries()) {
+      if (!wide) return _myPlans(context);
+      return Row(
+        key: const Key('milkPlanWide'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 3, child: _myPlans(context)),
+          const Spacer(flex: 2),
+        ],
+      );
+    }
+    return MilkCalendar(
+      api: sudhamrtamMilkBills!,
+      layout: (calendar, summary) {
+        if (wide) {
+          // A website: the month and the subscriptions on the left,
+          // the calendar on the right.
+          return Row(
+            key: const Key('milkPlanWide'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    summary,
+                    const SizedBox(height: 18),
+                    _myPlans(context),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(flex: 1, child: _myDeliveries(context, calendar)),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            summary,
+            const SizedBox(height: 18),
+            _myPlans(context),
+            const SizedBox(height: 10),
+            _myDeliveries(context, calendar),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final wide = isWideSite(context);
-
-    final heading = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Subscriptions',
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Fresh milk at your door, early morning to evening. '
-          'Pause it any time you travel.',
-          style: TextStyle(color: Colors.black54),
-        ),
-      ],
-    );
 
     return Scaffold(
       // The app's bar (phone) or the site's header is above this page,
@@ -320,61 +382,51 @@ class MilkPlanScreen extends StatelessWidget {
               const FreshPromiseCard(),
               // A new subscription Sudhamrtam did not approve, and why.
               const NotApprovedCard(),
-              heading,
-              const SizedBox(height: 18),
-              // With a subscription (owner request 22 Dec 2026): the
-              // subscriptions and the deliveries first, starting a new
-              // one lower down. Without one: starting one first.
               ListenableBuilder(
                 listenable: sudhamrtamMilkSubscriptions,
                 builder: (context, _) {
-                  final deliveries = _showDeliveries();
-                  if (wide) {
-                    // A website (owner, 2026-11-24): the plans on the
-                    // left, the rest on the right.
-                    return Row(
-                      key: const Key('milkPlanWide'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: _myPlans(context)),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (deliveries) ...[
-                                _myDeliveries(context),
-                                const SizedBox(height: 22),
-                              ],
-                              _startPlan(context),
-                              const SizedBox(height: 22),
-                              _deliveryOptions(context),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  }
+                  final active = sudhamrtamMilkSubscriptions.subscriptions.any(
+                    (plan) => plan.status != MilkSubscriptionStatus.cancelled,
+                  );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: deliveries
-                        ? [
-                            _myPlans(context),
-                            const SizedBox(height: 22),
-                            _myDeliveries(context),
-                            const SizedBox(height: 22),
-                            _startPlan(context),
-                            const SizedBox(height: 22),
-                            _deliveryOptions(context),
-                          ]
-                        : [
-                            _startPlan(context),
-                            const SizedBox(height: 22),
-                            _myPlans(context),
-                            const SizedBox(height: 22),
-                            _deliveryOptions(context),
-                          ],
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            // Smaller on a narrow phone, never wrapped.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Subscriptions',
+                                maxLines: 1,
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (active)
+                            FilledButton.tonalIcon(
+                              key: const Key('newSubscription'),
+                              onPressed: () => _chooseNew(context),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('New subscription'),
+                            ),
+                        ],
+                      ),
+                      if (!active) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Fresh milk at your door, early morning to '
+                          'evening. Pause it any time you travel.',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                      ],
+                      SizedBox(height: active ? 14 : 18),
+                      _body(context, wide),
+                    ],
                   );
                 },
               ),
@@ -1304,64 +1356,6 @@ class _MilkProductCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// DELIVERY OPTION TILE
-// ============================================================
-
-class _DeliveryOption extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _DeliveryOption({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const brandGreen = Color(0xFF82B440);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F8F0),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: brandGreen, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
