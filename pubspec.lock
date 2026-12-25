@@ -258,10 +258,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_cashfree_pg_sdk
-      sha256: "5198c1383fc01abcedcde120e6b28c942a7d65f1ac67ceef00cf01ea3075c662"
+      sha256: "2ab25f1b52e3f18608bcf25e76e7b6f4a90b65da0f2f4f23eff24bb61f545fdc"
       url: "https://pub.dev"
     source: hosted
-    version: "2.5.0+53"
+    version: "2.8.1+57"
   flutter_driver:
     dependency: transitive
     description: flutter
