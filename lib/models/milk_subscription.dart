@@ -198,10 +198,6 @@ class MilkSubscription {
     return null;
   }
 
-  bool get hasMorningDelivery => scheduleFor(MilkDeliveryShift.morning) != null;
-
-  bool get hasEveningDelivery => scheduleFor(MilkDeliveryShift.evening) != null;
-
   // Sum of configured quantities.
   // This is not necessarily the quantity delivered each day,
   // because Morning and Evening may follow different schedules.

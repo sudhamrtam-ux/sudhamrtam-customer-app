@@ -13,11 +13,6 @@ const _months = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
-/// "Cow Ghee, Honey & Curd".
-String giftNames(List<String> names) => names.length < 2
-    ? names.join()
-    : '${names.take(names.length - 1).join(', ')} & ${names.last}';
-
 /// The owner's picture of a combo as an image; null without one (or
 /// without a server).
 ImageProvider? comboPicture(ComboOffer combo) {

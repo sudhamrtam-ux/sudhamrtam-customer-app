@@ -41,10 +41,6 @@ const _months = [
 const _red = PdfColor.fromInt(0xFFC62828);
 const _grey = PdfColor.fromInt(0xFF757575);
 
-/// "2026-10-05" → "05-10-26".
-String billPdfDate(String iso) =>
-    '${iso.substring(8, 10)}-${iso.substring(5, 7)}-${iso.substring(2, 4)}';
-
 /// "2026-10-05" → "05-Oct-26".
 /// [text] for the PDF's built-in font, which has only Latin letters:
 /// what it lacks (Telugu, emoji) is left out and the gap tidied, so

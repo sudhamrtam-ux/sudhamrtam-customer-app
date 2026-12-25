@@ -203,7 +203,5 @@ void main() {
   test('the offers answer: tiles per row, colours, an older server', () {
     expect(offHeadline(1000), '10% off');
     expect(offHeadline(1250), '12.5% off');
-    expect(giftNames(['Cow Ghee', 'Honey', 'Curd']), 'Cow Ghee, Honey & Curd');
-    expect(giftNames(['Curd']), 'Curd');
   });
 }

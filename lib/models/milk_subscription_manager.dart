@@ -134,12 +134,6 @@ class MilkSubscriptionManager extends ChangeNotifier {
 
   List<MilkSubscription> get subscriptions => List.unmodifiable(_subscriptions);
 
-  List<MilkSubscription> get activeSubscriptions => _subscriptions
-      .where(
-        (subscription) => subscription.status == MilkSubscriptionStatus.active,
-      )
-      .toList(growable: false);
-
   int get subscriptionCount => _subscriptions.length;
 
   // ============================================================
@@ -381,7 +375,6 @@ class MilkSubscriptionManager extends ChangeNotifier {
   // QUANTITY RULES
   // ============================================================
 
-  static const int minimumQuantityMl = minimumMilkMl;
   static const int maximumQuantityMl = maximumMilkMl;
 
   /// Milk: 0.5 L to 10 L; 750 ml packets too, but no x.25 L. Other

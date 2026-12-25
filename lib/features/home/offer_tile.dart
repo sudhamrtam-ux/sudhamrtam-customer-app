@@ -18,40 +18,11 @@ const occasionTileColours = {
 };
 const offerGreen = Color(0xFF4F7A1F);
 
-/// Colours the owner can choose instead.
-const tileSwatches = [
-  Color(0xFF8E1B3A), // maroon
-  Color(0xFFC8641A), // saffron
-  Color(0xFF3F7A22), // leaf green
-  Color(0xFF2F5D1E), // forest
-  Color(0xFF1F6F6B), // teal
-  Color(0xFF2A5C9A), // royal blue
-  Color(0xFF5B3A9E), // purple
-  Color(0xFFA8660A), // gold
-  Color(0xFF3A3A3A), // charcoal
-];
-
-/// Ready-made gradients for combo tiles (owner request 2026-11-26):
-/// name, first colour, second colour. Deep enough for white text.
-const tileGradients = [
-  ('Diwali', Color(0xFFE65100), Color(0xFF8E1B3A)),
-  ('Sunrise', Color(0xFFF57C00), Color(0xFFC62828)),
-  ('Leaf', Color(0xFF558B2F), Color(0xFF1F6F6B)),
-  ('Forest', Color(0xFF2F5D1E), Color(0xFF1B3A12)),
-  ('Ocean', Color(0xFF1F6F6B), Color(0xFF2A5C9A)),
-  ('Royal', Color(0xFF2A5C9A), Color(0xFF5B3A9E)),
-  ('Rose', Color(0xFFAD1457), Color(0xFF5B3A9E)),
-  ('Gold', Color(0xFFB8860B), Color(0xFF8E1B3A)),
-];
-
-/// '#8E1B3A' ↔ Color.
+/// '#8E1B3A' → Color.
 Color? colourFromHex(String? hex) {
   if (hex == null || !RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)) return null;
   return Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
 }
-
-String colourToHex(Color c) =>
-    '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 /// The tile's colour: the chosen one, else the occasion's.
 Color tileColourFor(String? occasion, String? chosen) =>

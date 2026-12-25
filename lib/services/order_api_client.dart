@@ -574,11 +574,6 @@ class OrderApiClient {
     );
   }
 
-  /// The payment status of the customer's recent orders on the
-  /// server (one request), by order ID.
-  Future<Map<String, OrderPaymentStatus>> fetchPaymentStatuses() async =>
-      paymentStatusesOf(await fetchOrdersJson());
-
   /// The customer's recent orders as the server sends them (`GET
   /// /v1/orders`, newest first), also those placed on another phone,
   /// the website or by staff.
@@ -588,7 +583,8 @@ class OrderApiClient {
     return orders.cast<Map<String, dynamic>>();
   }
 
-  /// [fetchPaymentStatuses] from orders already fetched.
+  /// The payment status of each order in [orders] (from
+  /// [fetchOrdersJson]), by order ID.
   static Map<String, OrderPaymentStatus> paymentStatusesOf(
     List<Map<String, dynamic>> orders,
   ) => {

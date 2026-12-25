@@ -280,12 +280,6 @@ class CustomerAddressDatabaseService {
     });
   }
 
-  /// Deletes every saved address of a customer.
-  Future<void> deleteAllAddresses(String customerId) async {
-    final db = await MilkDatabaseService.instance.database;
-    await db.delete(_table, where: 'customer_id = ?', whereArgs: [customerId]);
-  }
-
   /// Marks [addressId] as the billing address (the others unmarked), or
   /// unmarks it.
   Future<void> setBillingAddress({
