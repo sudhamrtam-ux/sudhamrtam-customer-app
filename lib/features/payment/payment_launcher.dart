@@ -33,6 +33,27 @@ const onlinePaymentNotHere =
     'Online payment works in the Sudhamrtam phone app and on '
     'sudhamrtam.in. Please pay there, or choose Cash on Delivery.';
 
+/// Cashfree refuses payments in an app that was not installed from the
+/// Play Store, e.g. our APK from Drive (its server says "… is not
+/// trusted source …"; owner test 2026-12-25): said plainly instead.
+const onlinePaymentNeedsPlayStore =
+    'Online payment in this app works only when the app is installed '
+    'from the Play Store. Please install it from the Play Store, or pay '
+    'on sudhamrtam.in. For an order you can also choose Cash on '
+    'Delivery.';
+
+/// What to show for Cashfree's [message] about a failed payment.
+String paymentFailureText(String? message) {
+  if (message == null || message.trim().isEmpty) {
+    return 'The payment was not completed.';
+  }
+  final text = message.toLowerCase();
+  if (text.contains('not trusted source') || text.contains('whitelisted')) {
+    return onlinePaymentNeedsPlayStore;
+  }
+  return message;
+}
+
 /// Opens a payment provider's payment screen.
 abstract class PaymentLauncher {
   Future<PaymentLaunchResult> launch(PaymentSession session);
@@ -83,9 +104,7 @@ class CashfreePaymentLauncher implements PaymentLauncher {
         (CFErrorResponse error, String orderId) {
           if (!completer.isCompleted) {
             completer.complete(
-              PaymentLaunchFailed(
-                error.getMessage() ?? 'The payment was not completed.',
-              ),
+              PaymentLaunchFailed(paymentFailureText(error.getMessage())),
             );
           }
         },

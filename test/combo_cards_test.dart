@@ -172,5 +172,10 @@ void main() {
       await tester.pump();
     }
     expect(tester.takeException(), isNull);
+    // Close the page and let its timers (the "added" message) run out,
+    // so none is still pending when the test ends (seen in the full
+    // run, 25 Dec 2026).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 }

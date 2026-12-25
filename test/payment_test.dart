@@ -538,4 +538,22 @@ void main() {
       expect(find.text('Delivery pending'), findsOneWidget);
     });
   });
+
+  // Cashfree refuses an app not installed from the Play Store (owner
+  // test 2026-12-25): a plain message instead of its own words.
+  test('Cashfree: not from the Play Store, said plainly', () {
+    expect(
+      paymentFailureText(
+        'Not_available is not trusted source. App should be installed '
+        'from play store or another whitelisted app store',
+      ),
+      onlinePaymentNeedsPlayStore,
+    );
+    expect(
+      paymentFailureText('Payment cancelled by user'),
+      'Payment cancelled by user',
+    );
+    expect(paymentFailureText(null), 'The payment was not completed.');
+    expect(paymentFailureText('  '), 'The payment was not completed.');
+  });
 }
