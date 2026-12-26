@@ -9,12 +9,15 @@ import '../../models/order_item.dart';
 import '../payment/order_payment_status.dart';
 import '../../database/order_ref_service.dart';
 import '../../services/order_api_client.dart' show OrderPaymentStatus;
+import '../../services/returns_api_client.dart';
 import '../milk_bills/bill_pdf.dart' show billLogo, outputBillPdf;
 import 'order_number.dart';
 import 'order_parts_note.dart';
 import 'order_qr_and_rating.dart';
 import 'order_receipt_pdf.dart';
 import 'order_status_labels.dart';
+import 'return_request_screen.dart';
+import 'returns_list.dart' show ReplacementForNote;
 import '../../core/widgets/page_app_bar.dart';
 
 /// One order (owner request 2026-11-26: everything on one screen). A
@@ -26,7 +29,16 @@ class OrderDetailsScreen extends StatelessWidget {
   /// The server's view, for an order delivered in parts; null if unknown.
   final OrderPaymentStatus? server;
 
-  const OrderDetailsScreen({super.key, required this.order, this.server});
+  /// Returns and replacements; null without a server. Pops true
+  /// after a request was sent from here.
+  final ReturnsApiClient? returns;
+
+  const OrderDetailsScreen({
+    super.key,
+    required this.order,
+    this.server,
+    this.returns,
+  });
 
   static const Color _brandGreen = Color(0xFF82B440);
   static const Color _line = Color(0xFFD6E0C8);
@@ -282,6 +294,21 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
+  /// "Return or replace": back to the list (true) once a request is sent.
+  Future<void> _askReturn(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final sent = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReturnRequestScreen(
+          orderId: order.id,
+          orderRef: server?.orderRef,
+          api: returns,
+        ),
+      ),
+    );
+    if (sent == true) navigator.pop(true);
+  }
+
   Widget _products() => _card(
     'ORDERED PRODUCTS',
     Icons.shopping_basket_outlined,
@@ -391,6 +418,31 @@ class OrderDetailsScreen extends StatelessWidget {
                     _header(),
                     // Delivered in parts (2026-12-09).
                     OrderPartsNote(server: server),
+                    if (server?.returnUntil != null &&
+                        (returns?.isSignedIn ?? false))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Builder(
+                          builder: (context) => FilledButton.icon(
+                            key: const Key('order-details-return'),
+                            onPressed: () => _askReturn(context),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFD814),
+                              foregroundColor: Colors.black87,
+                            ),
+                            icon: const Icon(
+                              Icons.assignment_return_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Return or replace items'),
+                          ),
+                        ),
+                      ),
+                    if (server?.replacementForRef case final ref?)
+                      ReplacementForNote(
+                        key: const Key('order-details-replacement-for'),
+                        orderRef: ref,
+                      ),
                     // "How was this order?" once delivered (2026-12-24).
                     if (_delivered && OrderDestination.sendsToServer)
                       RateOrderCard(orderId: order.id),
@@ -439,8 +491,51 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 }
 
-/// Downloads the order receipt PDF (owner request 2026-11-26): both
-/// addresses, the items, the total and the payment as the server has it.
+/// Makes and shares the order receipt PDF (owner request 2026-11-26):
+/// both addresses, the items, the total and the payment as the server
+/// has it. Also the order card's "Invoice" (2026-12-26).
+Future<void> downloadOrderReceipt(
+  BuildContext context,
+  CustomerOrder order,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    // The server's payment and short number when it can be asked.
+    OrderPaymentStatus? server;
+    final api = OrderDestination.server;
+    if (api != null) {
+      try {
+        server = await api.fetchPaymentStatus(order.id);
+      } catch (_) {
+        // The phone's copy is enough for a receipt.
+      }
+    }
+    String? ref = server?.orderRef;
+    if (ref == null && OrderDestination.sendsToServer) {
+      try {
+        ref = await OrderRefService.instance.refFor(order.id);
+      } catch (_) {}
+    }
+    final bytes = await buildOrderReceiptPdf(
+      order,
+      orderRef: ref,
+      payment: paymentLabel(order, server).text,
+      status: deliveryLabel(order.status).text,
+      logo: await billLogo(),
+    );
+    await outputBillPdf(
+      bytes,
+      'Sudhamrtam receipt ${ref ?? order.id}',
+      share: true,
+    );
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Could not make the receipt. Try again.')),
+    );
+  }
+}
+
+/// Downloads the order receipt PDF ([downloadOrderReceipt]).
 class _ReceiptButton extends StatefulWidget {
   const _ReceiptButton({required this.order});
 
@@ -456,44 +551,8 @@ class _ReceiptButtonState extends State<_ReceiptButton> {
   Future<void> _download() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final order = widget.order;
     try {
-      // The server's payment and short number when it can be asked.
-      OrderPaymentStatus? server;
-      final api = OrderDestination.server;
-      if (api != null) {
-        try {
-          server = await api.fetchPaymentStatus(order.id);
-        } catch (_) {
-          // The phone's copy is enough for a receipt.
-        }
-      }
-      String? ref = server?.orderRef;
-      if (ref == null && OrderDestination.sendsToServer) {
-        try {
-          ref = await OrderRefService.instance.refFor(order.id);
-        } catch (_) {}
-      }
-      final bytes = await buildOrderReceiptPdf(
-        order,
-        orderRef: ref,
-        payment: paymentLabel(order, server).text,
-        status: deliveryLabel(order.status).text,
-        logo: await billLogo(),
-      );
-      await outputBillPdf(
-        bytes,
-        'Sudhamrtam receipt ${ref ?? order.id}',
-        share: true,
-      );
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not make the receipt. Try again.'),
-          ),
-        );
-      }
+      await downloadOrderReceipt(context, widget.order);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

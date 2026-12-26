@@ -349,7 +349,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
           padding: EdgeInsets.all(24),
           child: Text(
             'Tell us what went wrong with this order. Sudhamrtam will '
-            'reply here, and your phone will tell you.',
+            "reply here within 24–48 hours, and your phone will tell you.",
             key: Key('support-start-hint'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54),

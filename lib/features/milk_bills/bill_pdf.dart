@@ -331,6 +331,8 @@ Future<Uint8List> buildBillPdf(
   final subtotal = bill['subtotal_paise'] as int? ?? bill['total_paise'] as int;
   // Credit for spoiled milk on an earlier bill is part of the discount.
   final credit = bill['credit_paise'] as int? ?? 0;
+  // The part of the credit that is refunds for returned items.
+  final returnCredit = bill['return_credit_paise'] as int? ?? 0;
   final discount = (bill['discount_paise'] as int? ?? 0) - credit;
   final percent = bill['discount_percent_bp'] as int?;
   final gst = bill['gst_paise'] as int? ?? 0;
@@ -1024,10 +1026,15 @@ Future<Uint8List> buildBillPdf(
                                     : 'Discount (${(percent / 100).toStringAsFixed(percent % 100 == 0 ? 0 : 2)}%)',
                                 '- ${billPdfAmount(discount)}',
                               ),
-                            if (credit > 0)
+                            if (credit > returnCredit)
                               sumRow(
                                 'Spoiled milk credit',
-                                '- ${billPdfAmount(credit)}',
+                                '- ${billPdfAmount(credit - returnCredit)}',
+                              ),
+                            if (returnCredit > 0)
+                              sumRow(
+                                'Refund for returned items',
+                                '- ${billPdfAmount(returnCredit)}',
                               ),
                             if (gst > 0 && gstin != null) ...[
                               sumRow('CGST', billPdfAmount(cgst)),

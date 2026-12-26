@@ -12,10 +12,12 @@ import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_ref_service.dart';
 import 'package:sudhamrtam_customer_app/features/orders/order_history_screen.dart';
+import 'package:sudhamrtam_customer_app/features/orders/returns_list.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
 import 'package:sudhamrtam_customer_app/models/order_item.dart';
 import 'package:sudhamrtam_customer_app/models/product.dart';
 import 'package:sudhamrtam_customer_app/services/order_api_client.dart';
+import 'package:sudhamrtam_customer_app/services/returns_api_client.dart';
 import 'package:sudhamrtam_customer_app/services/support_api_client.dart';
 
 /// My Orders as cards: a header (placed, total, number), where the order
@@ -115,6 +117,7 @@ void main() {
     WidgetTester tester, {
     OrderApiClient? api,
     SupportApiClient? support,
+    ReturnsApiClient? returns,
     Finder? until,
   }) async {
     tester.view.physicalSize = const Size(1080, 4000);
@@ -125,6 +128,7 @@ void main() {
         home: OrderHistoryScreen(
           api: api,
           support: support,
+          returns: returns,
           productLookup: (id) => id == milk.id ? milk : null,
           clock: () => DateTime(2026, 11, 26, 9),
         ),
@@ -647,6 +651,366 @@ void main() {
     expect(await saved(), {
       '1': OrderStatus.cancelled,
       '2': OrderStatus.delivered,
+    });
+  });
+
+  group('Returns & Orders cards (owner request 2026-12-26)', () {
+    const one = 'aaaa0000aaaa0000aaaa0000aaaa0001';
+    OrderApiClient server({String? returnUntil}) => OrderApiClient(
+      baseUrl: 'http://api.test',
+      token: () => 'tok',
+      httpClient: MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'orders': [
+              {
+                'id': one,
+                'order_ref': 'SUD0000001',
+                'status': 'pending',
+                'payment_method': 'cash_on_delivery',
+                'payment_status': 'due_on_delivery',
+                'items': <Object>[],
+                'return_until': ?returnUntil,
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+
+    testWidgets('Track order: what happened, then what is still to come', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      final returns = ReturnsApiClient(
+        baseUrl: 'http://api.test',
+        token: () => 'tok',
+        httpClient: MockClient((request) async {
+          asked.add(request.url.path);
+          return http.Response(
+            jsonEncode({
+              'order_ref': 'SUD0000001',
+              'steps': [
+                {'step': 'placed', 'at': '2026-11-18T04:30:00.000Z'},
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      await open(
+        tester,
+        api: server(),
+        returns: returns,
+        until: find.byKey(const Key('track-$one')),
+      );
+      // Only for orders the server knows.
+      expect(
+        find.byKey(const Key('track-aaaa0000aaaa0000aaaa0000aaaa0002')),
+        findsNothing,
+      );
+      await tester.ensureVisible(find.byKey(const Key('track-$one')));
+      await tester.tap(find.byKey(const Key('track-$one')));
+      for (var i = 0; i < 50; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+        if (find.text('Order placed').evaluate().isNotEmpty) break;
+      }
+      expect(asked, ['/v1/orders/$one/track']);
+      final sheet = find.byKey(const Key('track-order'));
+      expect(
+        find.descendant(of: sheet, matching: find.text('Track SUD0000001')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Order placed')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Out for delivery')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Arriving Sun 6 Dec')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Delivered')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Return or replace items: only while the server allows it', (
+      tester,
+    ) async {
+      final returns = ReturnsApiClient(
+        baseUrl: 'http://api.test',
+        token: () => 'tok',
+        httpClient: MockClient((_) async => http.Response('{}', 500)),
+      );
+      await open(
+        tester,
+        api: server(returnUntil: '2026-11-27T01:00:00.000Z'),
+        returns: returns,
+        until: find.byKey(const Key('return-$one')),
+      );
+      expect(find.text('Return or replace items'), findsOneWidget);
+      // The phone-only order has no return button.
+      expect(
+        find.byKey(const Key('return-aaaa0000aaaa0000aaaa0000aaaa0002')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'DELIVER TO shows the whole address; Invoice beside the details',
+      (tester) async {
+        await open(tester, api: server(), until: find.text('SUD0000001'));
+        final tip = tester.widget<Tooltip>(
+          find.byKey(const Key('deliver-to-$one')),
+        );
+        expect(tip.richMessage!.toPlainText(), contains('SAMPLE address'));
+        expect(tip.triggerMode, TooltipTriggerMode.tap);
+        expect(find.byKey(const Key('invoice_$one')), findsOneWidget);
+        expect(find.byKey(const Key('details_$one')), findsOneWidget);
+        // No server for returns in this build: no Track order.
+        expect(find.byKey(const Key('track-$one')), findsNothing);
+      },
+    );
+  });
+
+  group('Returns tab and replacements (owner decisions 2026-12-26)', () {
+    const one = 'aaaa0000aaaa0000aaaa0000aaaa0001';
+    final photo = File('assets/images/products/groundnut_oil.jpg')
+        .readAsBytesSync();
+    Map<String, Object?> returnJson({
+      String status = 'approved',
+      String? decision = 'refund',
+      String? refundWay = 'bill',
+      String? creditedMonth = '2026-12',
+    }) => {
+      'id': 'r1',
+      'order_id': one,
+      'order_ref': 'SUD0000001',
+      'wants': 'refund',
+      'problem': 'damaged',
+      'note': 'The bottle was leaking',
+      'items': [
+        {
+          'line_no': 1,
+          'product_id': 'buffalo_milk',
+          'product_name': 'Groundnut Oil',
+          'unit_label': '1 L',
+          'quantity': 1,
+          'amount_paise': 32000,
+        },
+      ],
+      'value_paise': 32000,
+      'photos': 1,
+      'status': status,
+      'decision': decision,
+      'amount_paise': 32000,
+      'refund_way': refundWay,
+      'credited_month': creditedMonth,
+      'created_at': '2026-11-19T04:30:00.000Z',
+    };
+
+    OrderApiClient server({String? replacementFor, String? returnUntil}) =>
+        OrderApiClient(
+          baseUrl: 'http://api.test',
+          token: () => 'tok',
+          httpClient: MockClient(
+            (request) async => http.Response(
+              jsonEncode({
+                'orders': [
+                  {
+                    'id': one,
+                    'order_ref': 'SUD0000002',
+                    'status': 'delivered',
+                    'payment_method': 'cash_on_delivery',
+                    'payment_status': 'paid_cash',
+                    'items': <Object>[],
+                    'replacement_for_ref': ?replacementFor,
+                    'return_until': ?returnUntil,
+                  },
+                ],
+              }),
+              200,
+            ),
+          ),
+        );
+
+    ReturnsApiClient returns(List<Map<String, Object?>> list) =>
+        ReturnsApiClient(
+          baseUrl: 'http://api.test',
+          token: () => 'tok',
+          httpClient: MockClient((request) async {
+            if (request.url.path.contains('/photos/')) {
+              return http.Response.bytes(photo, 200);
+            }
+            return http.Response(jsonEncode({'returns': list}), 200);
+          }),
+        );
+
+    Future<void> waitFor(WidgetTester tester, Finder finder) async {
+      for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+    }
+
+    test('what happened to a request, in plain words', () {
+      CustomerReturn r(Map<String, Object?> extra) =>
+          CustomerReturn.fromJson({...returnJson(), ...extra});
+      expect(
+        returnOutcome(r({'status': 'pending'})).title,
+        'Waiting for our reply',
+      );
+      expect(returnOutcome(r({'status': 'pending'})).lines, [
+        "We'll reply within 24–48 hours.",
+      ]);
+      final no = returnOutcome(
+        r({'status': 'rejected', 'decision_note': 'The seal was open'}),
+      );
+      expect(no.title, 'Not approved');
+      expect(no.lines, ['The seal was open']);
+      final bill = returnOutcome(r({}));
+      expect(bill.title, 'Refund of ₹320 approved');
+      expect(bill.lines, ['Taken off your December 2026 milk bill.']);
+      expect(returnOutcome(r({'credited_month': null})).lines, [
+        'It comes off your next milk bill.',
+      ]);
+      expect(
+        returnOutcome(r({'refund_way': 'cashfree', 'credited_month': null}))
+            .lines,
+        ['It goes back to the way you paid.'],
+      );
+      expect(
+        returnOutcome(r({'refund_way': 'cash_upi', 'credited_month': null}))
+            .lines,
+        ['We will give it back in cash or by UPI.'],
+      );
+      final swap = returnOutcome(
+        r({
+          'decision': 'replacement',
+          'amount_paise': null,
+          'refund_way': null,
+          'replacement_order_ref': 'SUD0000009',
+          'replacement_date': '2026-11-22',
+          'collect_back': true,
+        }),
+      );
+      expect(swap.title, 'Replacement approved');
+      expect(swap.lines, [
+        'Free order SUD0000009, coming Sun 22 Nov. Nothing to pay.',
+        'Our delivery partner will collect the item back.',
+      ]);
+      expect(
+        returnOutcome(r({'collect_back': true, 'collected': 'collected'}))
+            .lines
+            .last,
+        'The item was collected back.',
+      );
+    });
+
+    testWidgets('two tabs: the Returns tab lists the requests', (tester) async {
+      await open(
+        tester,
+        api: server(),
+        returns: returns([returnJson()]),
+        until: find.byKey(const Key('tab-returns')),
+      );
+      expect(find.text('Returns & Orders'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tab-returns')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await waitFor(tester, find.byKey(const Key('return-card-r1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Refund of ₹320 approved'), findsOneWidget);
+      expect(
+        find.text('Taken off your December 2026 milk bill.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('You asked for: Refund · Damaged or leaking'),
+        findsOneWidget,
+      );
+      expect(find.text('"The bottle was leaking"'), findsOneWidget);
+      await waitFor(tester, find.byType(Image));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('return-card-photo-r1-1')),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no requests yet: says how to ask', (tester) async {
+      await open(
+        tester,
+        api: server(),
+        returns: returns(const []),
+        until: find.byKey(const Key('tab-returns')),
+      );
+      await tester.tap(find.byKey(const Key('tab-returns')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await waitFor(tester, find.byKey(const Key('returns-empty')));
+      expect(find.byKey(const Key('returns-empty')), findsOneWidget);
+    });
+
+    testWidgets('without a server: no tabs, the old title', (tester) async {
+      await open(tester, until: find.text('Buffalo Milk'));
+      expect(find.text('My Orders'), findsOneWidget);
+      expect(find.byKey(const Key('tab-returns')), findsNothing);
+    });
+
+    testWidgets('a free replacement order says which order it replaces', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        api: server(replacementFor: 'SUD0000001'),
+        returns: returns(const []),
+        until: find.byKey(const Key('replacement-for-$one')),
+      );
+      expect(
+        find.text('Replacement for SUD0000001: free, nothing to pay.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.byKey(const Key('details_$one')));
+      await tester.tap(find.byKey(const Key('details_$one')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('order-details-replacement-for')),
+        findsOneWidget,
+      );
+      // Not returnable: no Return button on the details page.
+      expect(find.byKey(const Key('order-details-return')), findsNothing);
+    });
+
+    testWidgets('the details page has Return or replace while allowed', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        api: server(returnUntil: '2026-11-27T01:00:00.000Z'),
+        returns: returns(const []),
+        until: find.byKey(const Key('return-$one')),
+      );
+      await tester.ensureVisible(find.byKey(const Key('details_$one')));
+      await tester.tap(find.byKey(const Key('details_$one')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('order-details-return')), findsOneWidget);
     });
   });
 }

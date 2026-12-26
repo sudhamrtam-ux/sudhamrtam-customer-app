@@ -4,10 +4,12 @@ import '../../app/sudhamrtam_app.dart';
 import '../../core/widgets/site_layout.dart';
 import '../account/customer_name.dart';
 import '../messages/messages_screen.dart';
+import '../orders/order_history_screen.dart';
 import '../shop/product_image.dart';
 
-/// The website's header: the brand, the main pages, messages, account
-/// and the cart with its count and total.
+/// The website's header: the brand, the main pages, messages, account,
+/// Returns & Orders (owner request 2026-12-26) and the cart with its
+/// count and total.
 class SiteHeader extends StatelessWidget {
   const SiteHeader({
     super.key,
@@ -21,12 +23,18 @@ class SiteHeader extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   static const _dark = Color(0xFF2F4A14);
+
+  static void _openOrders(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen()));
   static const _green = Color(0xFF82B440);
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final side = ((width - siteContentWidth) / 2).clamp(32.0, double.infinity);
+    // Narrower screens: Returns & Orders as an icon, a shorter name.
+    final compact = width < 1100;
 
     Widget link(String label, int index) {
       final selected = selectedIndex == index;
@@ -37,7 +45,10 @@ class SiteHeader extends StatelessWidget {
           onPressed: () => onSelect(index),
           style: TextButton.styleFrom(
             foregroundColor: selected ? _dark : Colors.black87,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 14,
+              vertical: 20,
+            ),
             shape: const RoundedRectangleBorder(),
           ),
           child: Container(
@@ -107,7 +118,7 @@ class SiteHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 24),
+            SizedBox(width: compact ? 12 : 24),
             link('Home', 0),
             link('Shop', 1),
             link('Subscriptions', 2),
@@ -124,7 +135,7 @@ class SiteHeader extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.person_outline),
                 label: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 180),
+                  constraints: BoxConstraints(maxWidth: compact ? 90 : 180),
                   child: Text(
                     user != null && name != null ? name : 'Account',
                     key: const Key('site-account-name'),
@@ -134,6 +145,41 @@ class SiteHeader extends StatelessWidget {
                 ),
               ),
             ),
+            // Returns & Orders, as Amazon's header (owner request 2026-12-26).
+            if (compact)
+              IconButton(
+                key: const Key('site-orders'),
+                tooltip: 'Returns & Orders',
+                icon: const Icon(Icons.receipt_long_outlined),
+                onPressed: () => _openOrders(context),
+              )
+            else
+              // Shrinks (with "…") rather than overflow on a tight screen.
+              Flexible(
+                child: TextButton(
+                  key: const Key('site-orders'),
+                  onPressed: () => _openOrders(context),
+                  style: TextButton.styleFrom(foregroundColor: Colors.black87),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Returns',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                      Text(
+                        '& Orders',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(width: 12),
             ListenableBuilder(
               listenable: sudhamrtamCart,

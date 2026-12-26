@@ -8,6 +8,7 @@ import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
 import '../home/home_screen.dart';
 import '../messages/messages_screen.dart';
+import '../orders/order_history_screen.dart';
 import '../shop/product_image.dart';
 import '../shop/shop_screen.dart';
 import 'site_header.dart';
@@ -272,15 +273,29 @@ class _CustomerShellState extends State<CustomerShell> {
                   const SizedBox.shrink(),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'Sudhamrtam',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            // Gives way on a small phone (Orders and messages beside it).
+            const Flexible(
+              child: Text(
+                'Sudhamrtam',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
 
         // Temporary button for SQLite testing.
         actions: [
+          // Returns & Orders (owner request 2026-12-26).
+          IconButton(
+            key: const Key('shell-orders'),
+            tooltip: 'Returns & Orders',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen()),
+            ),
+          ),
           // Messages from Sudhamrtam; hidden without a server.
           KeyedSubtree(key: _bellKey, child: const MessagesBell()),
           // A developer tool: only in debug builds.

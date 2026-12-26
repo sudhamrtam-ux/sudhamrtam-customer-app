@@ -898,6 +898,34 @@ void main() {
       expect(find.text('Pay ₹211.80 online'), findsOneWidget);
     });
 
+    testWidgets('spoiled milk and returned items are credited apart', (
+      tester,
+    ) async {
+      server.bills = [
+        {
+          ...billJson(total: 15500),
+          'subtotal_paise': 23000,
+          'discount_paise': 7500,
+          'credit_paise': 7500,
+          'return_credit_paise': 4500,
+          'gst_paise': 0,
+        },
+      ];
+      await openBill(tester, FakeLauncher(const PaymentLaunchFinished()));
+      final amounts = find.byKey(const Key('billAmounts'));
+      String text() => tester
+          .widgetList<Text>(
+            find.descendant(of: amounts, matching: find.byType(Text)),
+          )
+          .map((t) => t.data)
+          .join(' | ');
+      expect(
+        text(),
+        'Actual amount | ₹230 | Spoiled milk credit | − ₹30 | '
+        'Refund for returned items | − ₹45 | GST | + ₹0 | Total | ₹155',
+      );
+    });
+
     testWidgets('a bill from before GST shows its total as the actual amount', (
       tester,
     ) async {

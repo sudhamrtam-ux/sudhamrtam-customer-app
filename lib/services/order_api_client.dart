@@ -152,7 +152,16 @@ class OrderPaymentStatus {
     this.canPayOnline = false,
     this.parts = const [],
     this.refundDuePaise = 0,
+    this.returnUntil,
+    this.replacementForRef,
   });
+
+  /// Until when items may be asked to be returned or replaced (24 hours
+  /// after delivery, 2026-12-26); null when nothing can be asked now.
+  final DateTime? returnUntil;
+
+  /// A free replacement: the order it replaces ("SUD0000123").
+  final String? replacementForRef;
 
   /// Delivered in parts (2026-12-09): each item's day and status; empty
   /// when the order comes all together.
@@ -182,6 +191,10 @@ class OrderPaymentStatus {
       canCancel: order['can_cancel'] as bool? ?? false,
       canPayOnline: order['can_pay_online'] as bool? ?? false,
       refundDuePaise: (order['refund_due_paise'] as num?)?.toInt() ?? 0,
+      returnUntil: order['return_until'] is String
+          ? DateTime.tryParse(order['return_until'] as String)
+          : null,
+      replacementForRef: order['replacement_for_ref'] as String?,
       parts: [
         for (final i
             in (order['items'] as List? ?? const [])

@@ -385,6 +385,7 @@ void main() {
           'subtotal_paise': 18000,
           'discount_paise': 5000,
           'credit_paise': 4500,
+          'return_credit_paise': 1500,
           'gst_paise': 0,
           'total_paise': 13000,
           'lines': <Object>[],
@@ -417,9 +418,11 @@ void main() {
         'total_paise': 13000,
         'discount_paise': 5000,
         'credit_paise': 4500,
+        'return_credit_paise': 1500,
         'milk': <Object>[],
       });
       expect(bill.creditPaise, 4500);
+      expect(bill.returnCreditPaise, 1500);
     },
   );
 }

@@ -456,8 +456,16 @@ class _BillAmounts extends StatelessWidget {
                   : 'Discount (${billPercent(percent)})',
               '− ${billRupees(bill.discountPaise - bill.creditPaise)}',
             ),
-          if (bill.creditPaise > 0)
-            row('Spoiled milk credit', '− ${billRupees(bill.creditPaise)}'),
+          if (bill.creditPaise > bill.returnCreditPaise)
+            row(
+              'Spoiled milk credit',
+              '− ${billRupees(bill.creditPaise - bill.returnCreditPaise)}',
+            ),
+          if (bill.returnCreditPaise > 0)
+            row(
+              'Refund for returned items',
+              '− ${billRupees(bill.returnCreditPaise)}',
+            ),
           row('GST', '+ ${billRupees(bill.gstPaise)}'),
           if (bill.freeDays > 0)
             row(

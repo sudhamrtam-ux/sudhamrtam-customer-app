@@ -160,6 +160,10 @@ class MilkBill {
   /// earlier bill (2026-12-18).
   final int creditPaise;
 
+  /// The part of [creditPaise] that is refunds for returned items
+  /// (2026-12-26); the rest is spoiled milk.
+  final int returnCreditPaise;
+
   /// The introductory offer's free days and their worth
   /// (2026-12-19): not in the actual amount or the total.
   final int freeDays;
@@ -189,6 +193,7 @@ class MilkBill {
     this.discountPaise = 0,
     this.discountPercentBp,
     this.creditPaise = 0,
+    this.returnCreditPaise = 0,
     this.freeDays = 0,
     this.freePaise = 0,
     this.gstPaise = 0,
@@ -213,6 +218,7 @@ class MilkBill {
     discountPaise: json['discount_paise'] as int? ?? 0,
     discountPercentBp: json['discount_percent_bp'] as int?,
     creditPaise: json['credit_paise'] as int? ?? 0,
+    returnCreditPaise: json['return_credit_paise'] as int? ?? 0,
     freeDays: json['free_days'] as int? ?? 0,
     freePaise: json['free_paise'] as int? ?? 0,
     gstPaise: json['gst_paise'] as int? ?? 0,

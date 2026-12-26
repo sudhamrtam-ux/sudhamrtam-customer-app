@@ -102,10 +102,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
+            // The reply time (owner request 2026-12-26).
             sent.ref == null
-                ? 'Your query was sent. We will get back to you soon.'
-                : 'Your query ${sent.ref} was sent. We will get back to '
-                      'you soon; quote ${sent.ref} if you call us.',
+                ? "Your query was sent. We'll reply within 24–48 hours."
+                : "Your query ${sent.ref} was sent. We'll reply within "
+                      '24–48 hours; quote ${sent.ref} if you call us.',
           ),
         ),
       );

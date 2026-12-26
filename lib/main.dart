@@ -21,6 +21,7 @@ import 'services/error_reporter.dart';
 import 'services/firebase_push_platform.dart';
 import 'services/push_notifications.dart';
 import 'services/feedback_api_client.dart';
+import 'services/returns_api_client.dart';
 import 'services/message_api_client.dart';
 import 'services/profile_photo_api_client.dart';
 import 'services/milk_bill_api_client.dart';
@@ -107,6 +108,10 @@ Future<void> main() async {
         token: () => auth.sessionToken,
       );
       sudhamrtamFeedback = FeedbackApiClient(
+        baseUrl: apiBaseUrl,
+        token: () => auth.sessionToken,
+      );
+      sudhamrtamReturns = ReturnsApiClient(
         baseUrl: apiBaseUrl,
         token: () => auth.sessionToken,
       );

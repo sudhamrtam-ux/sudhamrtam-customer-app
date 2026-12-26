@@ -24,6 +24,7 @@ import '../services/feedback_api_client.dart';
 import '../services/intro_offer_client.dart';
 import '../services/milk_tomorrow_client.dart';
 import '../services/reminder_api_client.dart';
+import '../services/returns_api_client.dart';
 import '../services/support_api_client.dart';
 import '../services/milk_bill_api_client.dart';
 import '../services/milk_plan_sync_service.dart';
@@ -111,6 +112,10 @@ MilkBillApiClient? sudhamrtamMilkBills;
 /// Customer feedback, or null when this build has no server.
 /// Set by main().
 FeedbackApiClient? sudhamrtamFeedback;
+
+/// Track order, returns and replacements, or null when this build has
+/// no server. Set by main().
+ReturnsApiClient? sudhamrtamReturns;
 
 /// The introductory milk offer for this customer, or null when this
 /// build has no server. Set by main().

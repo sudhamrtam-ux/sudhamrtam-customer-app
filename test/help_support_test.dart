@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Query no. Q-1002'), findsOneWidget);
     expect(
       find.text(
-        'Your query Q-1002 was sent. We will get back to you soon; '
+        "Your query Q-1002 was sent. We'll reply within 24–48 hours; "
         'quote Q-1002 if you call us.',
       ),
       findsOneWidget,

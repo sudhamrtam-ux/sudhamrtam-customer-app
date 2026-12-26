@@ -11,6 +11,7 @@ import '../../models/customer_order.dart';
 import '../../models/order_item.dart';
 import '../../models/product.dart';
 import '../../services/order_api_client.dart';
+import '../../services/returns_api_client.dart';
 import '../checkout/order_destination.dart';
 import '../payment/payment_screen.dart';
 import '../shop/product_image.dart';
@@ -22,6 +23,9 @@ import 'order_number.dart';
 import 'server_orders.dart';
 import 'order_parts_note.dart';
 import 'order_status_labels.dart';
+import 'return_request_screen.dart';
+import 'returns_list.dart';
+import 'track_order_sheet.dart';
 import '../../core/widgets/page_app_bar.dart';
 
 /// The product an order line was, as it is in the shop today; null when
@@ -92,17 +96,26 @@ class OrderHistoryScreen extends StatefulWidget {
     OrderApiClient? api,
     OrderProductLookup? productLookup,
     SupportApiClient? support,
+    ReturnsApiClient? returns,
+    this.showReturns = false,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now,
        api = api ?? OrderDestination.server,
        productLookup = productLookup ?? _shopProduct,
-       support = support ?? sudhamrtamSupport;
+       support = support ?? sudhamrtamSupport,
+       returns = returns ?? sudhamrtamReturns;
 
   /// Payment statuses come from here; null without a server.
   final OrderApiClient? api;
 
   /// Each order's help conversation; null without a server.
   final SupportApiClient? support;
+
+  /// Track order, returns and replacements; null without a server.
+  final ReturnsApiClient? returns;
+
+  /// Opens on the Returns tab.
+  final bool showReturns;
 
   /// For photos and "Buy it again".
   final OrderProductLookup productLookup;
@@ -114,7 +127,8 @@ class OrderHistoryScreen extends StatefulWidget {
   State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
-class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+class _OrderHistoryScreenState extends State<OrderHistoryScreen>
+    with SingleTickerProviderStateMixin {
   static const Color _brandGreen = Color(0xFF82B440);
   static const Color _headerGrey = Color(0xFFF0F2F2);
   static const Color _border = Color(0xFFD5D9D9);
@@ -154,6 +168,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   /// How far back the list goes (owner request 2026-11-26).
   Period _period = Period.all;
 
+  /// Orders and Returns (owner decision 2026-12-26), for signed-in
+  /// customers of a server build.
+  late final TabController _tabs = TabController(
+    length: 2,
+    vsync: this,
+    initialIndex: widget.showReturns ? 1 : 0,
+  );
+  final _returnsList = GlobalKey<ReturnsListState>();
+
+  bool get _hasReturnsTab => widget.returns?.isSignedIn ?? false;
+
   @override
   void initState() {
     super.initState();
@@ -163,6 +188,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -316,17 +342,26 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
-  void _openOrderDetails(CustomerOrder order) {
+  Future<void> _openOrderDetails(CustomerOrder order) async {
     // The status the card shows (the server's when known).
     final shown = order.copyWith(
       status: effectiveStatus(order, _payments[order.id]),
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            OrderDetailsScreen(order: shown, server: _payments[order.id]),
+    final returned = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (context) => OrderDetailsScreen(
+          order: shown,
+          server: _payments[order.id],
+          returns: widget.returns,
+        ),
       ),
     );
+    // A return asked from the details page shows on the Returns tab.
+    if (returned == true && mounted) {
+      _tabs.animateTo(1);
+      await _returnsList.currentState?.reload();
+      await _loadPayments();
+    }
   }
 
   /// Puts one of [item] in the cart, at today's price.
@@ -557,6 +592,112 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return name == null || name.isEmpty ? 'Home delivery' : name;
   }
 
+  /// DELIVER TO with the whole address on hover (computer) or tap
+  /// (phone), as Amazon's order cards (owner request 2026-12-26).
+  Widget _deliverToField(CustomerOrder order) {
+    final pickup = order.fulfillmentMethod == FulfillmentMethod.pickup;
+    final address = order.deliveryAddress?.trim();
+    if (pickup || address == null || address.isEmpty) {
+      return _headerField(pickup ? 'PICKUP' : 'DELIVER TO', _deliverTo(order));
+    }
+    final phone = order.recipientPhone?.trim();
+    return Tooltip(
+      key: Key('deliver-to-${order.id}'),
+      triggerMode: TooltipTriggerMode.tap,
+      waitDuration: const Duration(milliseconds: 150),
+      showDuration: const Duration(seconds: 8),
+      preferBelow: true,
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      richMessage: TextSpan(
+        style: const TextStyle(
+          color: Colors.black87,
+          fontSize: 14,
+          height: 1.4,
+        ),
+        children: [
+          TextSpan(
+            text: '${_deliverTo(order)}\n',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          TextSpan(text: address),
+          if (phone != null && phone.isNotEmpty)
+            TextSpan(text: '\nPhone: $phone'),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'DELIVER TO',
+            style: TextStyle(
+              fontSize: 11,
+              letterSpacing: 0.5,
+              color: Colors.black54,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  _deliverTo(order),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, color: _linkColor),
+                ),
+              ),
+              const Icon(Icons.expand_more, size: 18, color: _linkColor),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "Invoice": the order receipt PDF, as on the details page.
+  Widget _invoiceLink(CustomerOrder order) => InkWell(
+    key: Key('invoice_${order.id}'),
+    onTap: () => downloadOrderReceipt(
+      context,
+      order.copyWith(status: effectiveStatus(order, _payments[order.id])),
+    ),
+    child: const Padding(
+      padding: EdgeInsets.symmetric(vertical: 4),
+      child: Text(
+        'Invoice',
+        style: TextStyle(color: _linkColor, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+
+  /// "View order details | Invoice".
+  Widget _headerLinks(CustomerOrder order) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      _detailsLink(order),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8),
+        child: Text('|', style: TextStyle(color: Color(0xFFBBBBBB))),
+      ),
+      _invoiceLink(order),
+    ],
+  );
+
   Widget _orderNumber(CustomerOrder order, OrderPaymentStatus? server) =>
       OrderNumberText(
         key: ValueKey('${order.id}-${server?.orderRef}'),
@@ -589,12 +730,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       '₹${order.total.toStringAsFixed(2)}',
       align: wide ? CrossAxisAlignment.start : CrossAxisAlignment.end,
     );
-    final deliverTo = _headerField(
-      order.fulfillmentMethod == FulfillmentMethod.pickup
-          ? 'PICKUP'
-          : 'DELIVER TO',
-      _deliverTo(order),
-    );
+    final deliverTo = _deliverToField(order);
 
     return Container(
       color: _headerGrey,
@@ -612,7 +748,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       _orderNumber(order, server),
-                      _detailsLink(order),
+                      _headerLinks(order),
                     ],
                   ),
                 ),
@@ -631,12 +767,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 const SizedBox(height: 8),
                 deliverTo,
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(child: _orderNumber(order, server)),
-                    _detailsLink(order),
-                  ],
-                ),
+                _orderNumber(order, server),
+                _headerLinks(order),
               ],
             ),
     );
@@ -763,8 +895,34 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     await _loadPayments();
   }
 
-  /// "View order details" and "Get help with this order", and
-  /// "Cancel order" while the server allows it.
+  /// "Return or replace items"; the list is read again after a request.
+  Future<void> _askReturn(CustomerOrder order) async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReturnRequestScreen(
+          orderId: order.id,
+          orderRef: _payments[order.id]?.orderRef,
+          api: widget.returns,
+        ),
+      ),
+    );
+    if (sent == true && mounted) {
+      // The new request shows on the Returns tab.
+      _tabs.animateTo(1);
+      await _returnsList.currentState?.reload();
+      await _loadPayments();
+    }
+  }
+
+  /// Delivered, or at least a part of it.
+  bool _isDelivered(CustomerOrder order) {
+    final server = _payments[order.id];
+    return effectiveStatus(order, server) == OrderStatus.delivered ||
+        (server?.parts.any((p) => p.status == 'delivered') ?? false);
+  }
+
+  /// "Track order", "Rate this order", "View order details", "Get help
+  /// with this order", and "Cancel order" while the server allows it.
   List<Widget> _actions(CustomerOrder order) {
     final style = OutlinedButton.styleFrom(
       minimumSize: const Size.fromHeight(42),
@@ -783,6 +941,46 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ),
           icon: const Icon(Icons.credit_card, size: 18),
           label: const Text('Pay online now'),
+        ),
+      // Track order (2026-12-26): orders the server knows.
+      if ((widget.returns?.isSignedIn ?? false) &&
+          _payments.containsKey(order.id))
+        FilledButton(
+          key: Key('track-${order.id}'),
+          onPressed: () => showTrackOrder(
+            context,
+            orderId: order.id,
+            orderRef: _payments[order.id]?.orderRef,
+            deliveryDate: order.deliveryDate,
+            api: widget.returns,
+          ),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(42),
+            backgroundColor: const Color(0xFFFFD814),
+            foregroundColor: Colors.black87,
+            shape: const StadiumBorder(),
+            elevation: 0,
+          ),
+          child: const Text('Track order'),
+        ),
+      // Return or replace (2026-12-26): while the server allows it
+      // (24 hours after delivery, not Fresh Dairy).
+      if ((widget.returns?.isSignedIn ?? false) &&
+          _payments[order.id]?.returnUntil != null)
+        OutlinedButton(
+          key: Key('return-${order.id}'),
+          onPressed: () => _askReturn(order),
+          style: style,
+          child: const Text('Return or replace items'),
+        ),
+      if (_isDelivered(order) &&
+          OrderDestination.sendsToServer &&
+          (sudhamrtamFeedback?.isSignedIn ?? false))
+        OutlinedButton(
+          key: Key('rate-${order.id}'),
+          onPressed: () => showRateOrder(context, orderId: order.id),
+          style: style,
+          child: const Text('Rate this order'),
         ),
       OutlinedButton(
         key: Key('details-button-${order.id}'),
@@ -920,6 +1118,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ?_helpLine(order),
         // Delivered in parts (2026-12-09).
         OrderPartsNote(server: server),
+        if (server?.replacementForRef case final ref?)
+          ReplacementForNote(
+            key: Key('replacement-for-${order.id}'),
+            orderRef: ref,
+          ),
         const SizedBox(height: 16),
         for (final item in order.items.take(_itemsShown)) _buildItemRow(item),
         if (more > 0)
@@ -1030,7 +1233,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     return SiteScaffold(
       appBar: PageAppBar(
-        title: const Text('My Orders'),
+        title: Text(_hasReturnsTab ? 'Returns & Orders' : 'My Orders'),
         actions: [
           IconButton(
             tooltip: 'Refresh orders',
@@ -1040,68 +1243,98 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ],
       ),
 
-      body: FutureBuilder<List<CustomerOrder>>(
-        future: _ordersFuture,
-        builder: (context, snapshot) {
-          // LOADING STATE
+      body: _hasReturnsTab
+          ? Column(
+              children: [
+                Material(
+                  color: Colors.white,
+                  child: TabBar(
+                    controller: _tabs,
+                    labelColor: const Color(0xFF3E6B12),
+                    indicatorColor: _brandGreen,
+                    tabs: const [
+                      Tab(key: Key('tab-orders'), text: 'Orders'),
+                      Tab(key: Key('tab-returns'), text: 'Returns'),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabs,
+                    children: [
+                      _ordersBody(),
+                      ReturnsList(key: _returnsList, api: widget.returns!),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : _ordersBody(),
+    );
+  }
 
-          if (snapshot.connectionState != ConnectionState.done ||
-              _serverPending) {
-            return const Center(
-              child: CircularProgressIndicator(color: _brandGreen),
-            );
-          }
+  Widget _ordersBody() {
+    return FutureBuilder<List<CustomerOrder>>(
+      future: _ordersFuture,
+      builder: (context, snapshot) {
+        // LOADING STATE
 
-          // ERROR STATE
+        if (snapshot.connectionState != ConnectionState.done ||
+            _serverPending) {
+          return const Center(
+            child: CircularProgressIndicator(color: _brandGreen),
+          );
+        }
 
-          if (snapshot.hasError) {
-            return _buildErrorState();
-          }
+        // ERROR STATE
 
-          final local = snapshot.data ?? <CustomerOrder>[];
-          final orders = _serverAnswered
-              ? serverOrdersWin(local, _serverOrders, serverIds: _payments.keys)
-              : withServerOrders(local, _serverOrders);
+        if (snapshot.hasError) {
+          return _buildErrorState();
+        }
 
-          // EMPTY STATE
+        final local = snapshot.data ?? <CustomerOrder>[];
+        final orders = _serverAnswered
+            ? serverOrdersWin(local, _serverOrders, serverIds: _payments.keys)
+            : withServerOrders(local, _serverOrders);
 
-          if (orders.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _refreshOrders,
-              child: _buildEmptyState(),
-            );
-          }
+        // EMPTY STATE
 
-          // ORDER LIST
-
-          final shown = _filtered(orders);
+        if (orders.isEmpty) {
           return RefreshIndicator(
             onRefresh: _refreshOrders,
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(14),
-              itemCount: shown.length + 1 + (shown.isEmpty ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _limitWidth(_buildTop(orders.length, shown.length));
-                }
-                if (shown.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.only(top: 40),
-                    child: Center(
-                      child: Text(
-                        'No orders match. Try another period or search.',
-                        style: TextStyle(color: Colors.black54),
-                      ),
-                    ),
-                  );
-                }
-                return _limitWidth(_buildOrderCard(shown[index - 1]));
-              },
-            ),
+            child: _buildEmptyState(),
           );
-        },
-      ),
+        }
+
+        // ORDER LIST
+
+        final shown = _filtered(orders);
+        return RefreshIndicator(
+          onRefresh: _refreshOrders,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(14),
+            itemCount: shown.length + 1 + (shown.isEmpty ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return _limitWidth(_buildTop(orders.length, shown.length));
+              }
+              if (shown.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(
+                    child: Text(
+                      'No orders match. Try another period or search.',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ),
+                );
+              }
+              return _limitWidth(_buildOrderCard(shown[index - 1]));
+            },
+          ),
+        );
+      },
     );
   }
 }
