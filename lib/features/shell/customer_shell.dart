@@ -263,15 +263,13 @@ class _CustomerShellState extends State<CustomerShell> {
               ),
         title: Row(
           children: [
-            ClipOval(
-              child: Image.asset(
-                sudhamrtamLogoAsset,
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const SizedBox.shrink(),
-              ),
+            // The whole clean logo, never cropped (owner 2026-12-26).
+            Image.asset(
+              sudhamrtamLogoAsset,
+              height: 48,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
             ),
             const SizedBox(width: 10),
             const Text(

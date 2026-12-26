@@ -77,15 +77,13 @@ class SiteHeader extends StatelessWidget {
               onTap: () => onSelect(0),
               child: Row(
                 children: [
-                  ClipOval(
-                    child: Image.asset(
-                      sudhamrtamLogoAsset,
-                      width: 44,
-                      height: 44,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const SizedBox.shrink(),
-                    ),
+                  // The whole clean logo, never cropped (owner 2026-12-26).
+                  Image.asset(
+                    sudhamrtamLogoAsset,
+                    height: 60,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const SizedBox.shrink(),
                   ),
                   const SizedBox(width: 12),
                   const Column(
@@ -109,7 +107,7 @@ class SiteHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 40),
+            const SizedBox(width: 24),
             link('Home', 0),
             link('Shop', 1),
             link('Subscriptions', 2),

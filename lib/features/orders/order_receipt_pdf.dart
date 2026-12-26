@@ -113,18 +113,16 @@ Future<Uint8List> buildOrderReceiptPdf(
               children: [
                 if (logo != null) ...[
                   pw.Container(
-                    width: 54,
-                    height: 54,
-                    padding: const pw.EdgeInsets.all(3),
+                    height: 62,
+                    padding: const pw.EdgeInsets.all(4),
                     decoration: const pw.BoxDecoration(
                       color: PdfColors.white,
-                      shape: pw.BoxShape.circle,
+                      borderRadius: pw.BorderRadius.all(pw.Radius.circular(8)),
                     ),
-                    child: pw.ClipOval(
-                      child: pw.Image(
-                        pw.MemoryImage(logo),
-                        fit: pw.BoxFit.cover,
-                      ),
+                    // The whole clean logo, never cropped (owner 2026-12-26).
+                    child: pw.Image(
+                      pw.MemoryImage(logo),
+                      fit: pw.BoxFit.contain,
                     ),
                   ),
                   pw.SizedBox(width: 12),

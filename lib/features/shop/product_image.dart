@@ -25,7 +25,7 @@ const Map<String, String> productImageAssets = {
   'sunflower_oil': 'assets/images/products/sunflower_oil.jpg',
 };
 
-const String sudhamrtamLogoAsset = 'assets/images/logo.jpg';
+const String sudhamrtamLogoAsset = 'assets/images/logo.png';
 
 /// A product's photo as an image (the owner's from the server first,
 /// else the bundled one, else another size's); null when it has none.

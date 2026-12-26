@@ -26,7 +26,7 @@ outputBillPdf = (bytes, name, {required share}) async {
 Future<Uint8List?> billLogo() async {
   try {
     // The main sun-and-river logo (owner rule 2026-12-24).
-    final data = await rootBundle.load('assets/images/logo.jpg');
+    final data = await rootBundle.load('assets/images/logo.png');
     return data.buffer.asUint8List();
   } catch (_) {
     return null;
@@ -721,18 +721,16 @@ Future<Uint8List> buildBillPdf(
               children: [
                 if (logo != null)
                   pw.Container(
-                    width: 58,
-                    height: 58,
-                    padding: const pw.EdgeInsets.all(3),
+                    height: 62,
+                    padding: const pw.EdgeInsets.all(4),
                     decoration: const pw.BoxDecoration(
                       color: PdfColors.white,
-                      shape: pw.BoxShape.circle,
+                      borderRadius: pw.BorderRadius.all(pw.Radius.circular(8)),
                     ),
-                    child: pw.ClipOval(
-                      child: pw.Image(
-                        pw.MemoryImage(logo),
-                        fit: pw.BoxFit.cover,
-                      ),
+                    // The whole clean logo, never cropped (owner 2026-12-26).
+                    child: pw.Image(
+                      pw.MemoryImage(logo),
+                      fit: pw.BoxFit.contain,
                     ),
                   ),
                 if (logo != null) pw.SizedBox(width: 12),
