@@ -1268,7 +1268,6 @@ const teluguWords = <String, String>{
   'PICKUP': 'తీసుకోవడం',
   'DELIVER TO': 'డెలివరీ చిరునామా',
   '\nPhone: {phone}': '\nఫోన్: {phone}',
-  'Invoice': 'ఇన్‌వాయిస్',
   'View order details': 'ఆర్డర్ వివరాలు చూడండి',
   'ORDER PLACED': 'ఆర్డర్ తేదీ',
   'TOTAL': 'మొత్తం',

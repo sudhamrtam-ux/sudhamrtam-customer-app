@@ -766,7 +766,7 @@ void main() {
     });
 
     testWidgets(
-      'DELIVER TO shows the whole address; Invoice beside the details',
+      'DELIVER TO shows the whole address; Receipt beside the details',
       (tester) async {
         await open(tester, api: server(), until: find.text('SUD0000001'));
         final tip = tester.widget<Tooltip>(
@@ -774,7 +774,15 @@ void main() {
         );
         expect(tip.richMessage!.toPlainText(), contains('SAMPLE address'));
         expect(tip.triggerMode, TooltipTriggerMode.tap);
-        expect(find.byKey(const Key('invoice_$one')), findsOneWidget);
+        expect(find.byKey(const Key('receipt_$one')), findsOneWidget);
+        // Called Receipt, as the PDF and the details page (2026-12-27).
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('receipt_$one')),
+            matching: find.text('Receipt'),
+          ),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('details_$one')), findsOneWidget);
         // No server for returns in this build: no Track order.
         expect(find.byKey(const Key('track-$one')), findsNothing);

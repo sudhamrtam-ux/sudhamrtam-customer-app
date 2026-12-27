@@ -688,9 +688,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     );
   }
 
-  /// "Invoice": the order receipt PDF, as on the details page.
-  Widget _invoiceLink(CustomerOrder order) => InkWell(
-    key: Key('invoice_${order.id}'),
+  /// "Receipt": the order receipt PDF, as on the details page (named
+  /// "Invoice" until 2026-12-27; the PDF says ORDER RECEIPT).
+  Widget _receiptLink(CustomerOrder order) => InkWell(
+    key: Key('receipt_${order.id}'),
     onTap: () => downloadOrderReceipt(
       context,
       order.copyWith(status: effectiveStatus(order, _payments[order.id])),
@@ -698,13 +699,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     child: Padding(
       padding: EdgeInsets.symmetric(vertical: 4),
       child: Text(
-        tr('Invoice'),
+        tr('Receipt'),
         style: TextStyle(color: _linkColor, fontWeight: FontWeight.w600),
       ),
     ),
   );
 
-  /// "View order details | Invoice".
+  /// "View order details | Receipt".
   Widget _headerLinks(CustomerOrder order) => Wrap(
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
@@ -713,7 +714,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         padding: EdgeInsets.symmetric(horizontal: 8),
         child: Text('|', style: TextStyle(color: Color(0xFFBBBBBB))),
       ),
-      _invoiceLink(order),
+      _receiptLink(order),
     ],
   );
 

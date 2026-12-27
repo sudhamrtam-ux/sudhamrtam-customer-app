@@ -510,7 +510,7 @@ class OrderDetailsScreen extends StatelessWidget {
 
 /// Makes and shares the order receipt PDF (owner request 2026-11-26):
 /// both addresses, the items, the total and the payment as the server
-/// has it. Also the order card's "Invoice" (2026-12-26).
+/// has it. Also the order card's "Receipt" (2026-12-26).
 Future<void> downloadOrderReceipt(
   BuildContext context,
   CustomerOrder order,
