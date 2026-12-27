@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/reminder_api_client.dart';
+import '../../core/lang.dart';
 
 /// "Evening reminder · 8 PM" with a switch (owner decision 2026-11-25):
 /// a phone notification about tomorrow's deliveries before the 9 PM
@@ -41,8 +42,8 @@ class _EveningReminderTileState extends State<EveningReminderTile> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Not saved. Please check your connection.'),
+          SnackBar(
+            content: Text(tr('Not saved. Please check your connection.')),
           ),
         );
     }
@@ -55,7 +56,7 @@ class _EveningReminderTileState extends State<EveningReminderTile> {
     return SwitchListTile(
       key: const Key('eveningReminder'),
       secondary: const Icon(Icons.notifications_active_outlined),
-      title: const Text('Evening reminder'),
+      title: Text(tr('Evening reminder')),
       subtitle: const Text(
         "At 8 PM: tomorrow's deliveries, so you can change or skip "
         'before the 9 PM cut-off.',

@@ -6,6 +6,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../app/sudhamrtam_app.dart';
 import 'message_inbox.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 const _paleGreen = Color(0xFFF5F8F0);
@@ -76,7 +77,9 @@ class _MessagesBellState extends State<MessagesBell>
         final count = inbox.unreadCount;
         return IconButton(
           key: const Key('messages-bell'),
-          tooltip: count == 0 ? 'Messages' : 'Messages, $count unread',
+          tooltip: count == 0
+              ? tr('Messages')
+              : tr('Messages, {count} unread', {'count': count}),
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MessagesScreen(inbox: inbox),
@@ -140,15 +143,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final inbox = widget.inbox;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Messages')),
+      appBar: PageAppBar(title: Text(tr('Messages'))),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: inbox,
           builder: (context, _) {
             if (!inbox.isSignedIn) {
-              return const _Notice(
-                'Please sign in on the Account tab to see messages from '
-                'Sudhamrtam.',
+              return _Notice(
+                tr(
+                  'Please sign in on the Account tab to see messages from Sudhamrtam.',
+                ),
               );
             }
             final all = inbox.messages;
@@ -184,8 +188,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         Center(
                           child: Text(
                             all.isEmpty
-                                ? 'No messages yet.'
-                                : 'No messages in this period.',
+                                ? tr('No messages yet.')
+                                : tr('No messages in this period.'),
                           ),
                         ),
                       ],
@@ -286,7 +290,7 @@ class _Notice extends StatelessWidget {
         children: [
           Text(text, textAlign: TextAlign.center),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Try again')),
+            TextButton(onPressed: onRetry, child: Text(tr('Try again'))),
         ],
       ),
     ),

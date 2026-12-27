@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/cart_item.dart';
 import '../../models/cart_manager.dart';
 import '../shop/product_image.dart';
+import '../../core/lang.dart';
 
 const _dark = Color(0xFF2F4A14);
 const _green = Color(0xFF82B440);
@@ -40,8 +41,8 @@ class SiteCartRail extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                 child: Column(
                   children: [
-                    const Text(
-                      'Subtotal',
+                    Text(
+                      tr('Subtotal'),
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
@@ -55,8 +56,9 @@ class SiteCartRail extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${cart.totalQuantity} '
-                      '${cart.totalQuantity == 1 ? 'item' : 'items'}',
+                      cart.totalQuantity == 1
+                          ? tr('1 item')
+                          : tr('{n} items', {'n': cart.totalQuantity}),
                       style: const TextStyle(
                         fontSize: 12,
                         color: Colors.black54,
@@ -72,8 +74,8 @@ class SiteCartRail extends StatelessWidget {
                           backgroundColor: _green,
                           shape: const StadiumBorder(),
                         ),
-                        child: const Text(
-                          'Go to Cart',
+                        child: Text(
+                          tr('Go to Cart'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -139,7 +141,7 @@ class SiteCartRail extends StatelessWidget {
               children: [
                 IconButton(
                   key: Key('site-cart-less-${item.productId}'),
-                  tooltip: one ? 'Remove' : 'Remove one',
+                  tooltip: one ? tr('Remove') : tr('Remove one'),
                   visualDensity: VisualDensity.compact,
                   iconSize: 18,
                   onPressed: locked
@@ -158,7 +160,7 @@ class SiteCartRail extends StatelessWidget {
                 ),
                 IconButton(
                   key: Key('site-cart-more-${item.productId}'),
-                  tooltip: 'Add one',
+                  tooltip: tr('Add one'),
                   visualDensity: VisualDensity.compact,
                   iconSize: 18,
                   onPressed:

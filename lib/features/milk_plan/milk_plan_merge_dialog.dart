@@ -4,6 +4,7 @@ import '../../app/sudhamrtam_app.dart';
 import '../../models/milk_plan_merge.dart';
 import '../../models/milk_quantity.dart';
 import '../../models/milk_subscription.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -15,9 +16,9 @@ String quantityTextFor(String productId, int quantity) =>
     sudhamrtamSubscriptionProducts.quantityText(productId, quantity);
 
 String shiftText(MilkDeliveryShift shift) => switch (shift) {
-  MilkDeliveryShift.earlyMorning => 'Early morning',
-  MilkDeliveryShift.morning => 'Morning',
-  MilkDeliveryShift.evening => 'Evening',
+  MilkDeliveryShift.earlyMorning => tr('Early morning'),
+  MilkDeliveryShift.morning => tr('Morning'),
+  MilkDeliveryShift.evening => tr('Evening'),
 };
 
 IconData shiftIcon(MilkDeliveryShift shift) => switch (shift) {
@@ -28,24 +29,28 @@ IconData shiftIcon(MilkDeliveryShift shift) => switch (shift) {
 
 /// When changes to a shift's delivery close.
 String shiftDeadlineText(MilkDeliveryShift shift) => switch (shift) {
-  MilkDeliveryShift.earlyMorning => 'Changes close at 9 PM the evening before.',
-  MilkDeliveryShift.morning => 'Changes close at 6 AM that morning.',
-  MilkDeliveryShift.evening => 'Changes close at 6 PM that evening.',
+  MilkDeliveryShift.earlyMorning => tr(
+    'Changes close at 9 PM the evening before.',
+  ),
+  MilkDeliveryShift.morning => tr('Changes close at 6 AM that morning.'),
+  MilkDeliveryShift.evening => tr('Changes close at 6 PM that evening.'),
 };
 
 /// "every day", "on alternate days", "on Mon, Thu", ...
 String deliveryDaysText(MilkShiftSchedule schedule) {
   switch (schedule.frequency) {
     case MilkDeliveryFrequency.daily:
-      return 'every day';
+      return tr('every day');
     case MilkDeliveryFrequency.alternateDays:
-      return 'on alternate days';
+      return tr('on alternate days');
     case MilkDeliveryFrequency.selectedDays:
       const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       final days = schedule.selectedWeekdays.toList()..sort();
-      return 'on ${days.map((d) => names[d - 1]).join(', ')}';
+      return tr('on {days}', {
+        'days': days.map((d) => names[d - 1]).join(', '),
+      });
     case MilkDeliveryFrequency.randomDays:
-      return 'on selected dates';
+      return tr('on selected dates');
   }
 }
 
@@ -69,24 +74,59 @@ String _line(ShiftMergeOutcome outcome, String productId) {
 
   switch (outcome.kind) {
     case ShiftMergeKind.newPlan:
-      return '$shift: ${litresText(outcome.addedMl)} $days, as a separate subscription';
+      return tr('{shift}: {qty} {days}, as a separate subscription', {
+        'shift': shift,
+        'qty': litresText(outcome.addedMl),
+        'days': days,
+      });
     case ShiftMergeKind.addQuantity:
       return '$shift: ${litresText(outcome.existingMl)} → '
           '${litresText(outcome.resultMl)} $days';
     case ShiftMergeKind.differentSchedule:
-      return '$shift: one delivery is $days, the other $otherDays. '
-          'One shift has one schedule, so they cannot be added together.';
+      return tr(
+        '{shift}: one delivery is {days}, the other {other}. '
+        'One shift has one schedule, so they cannot be added together.',
+        {'shift': shift, 'days': days, 'other': otherDays},
+      );
     case ShiftMergeKind.overLimit:
-      return '$shift: ${litresText(outcome.existingMl)} + '
-          '${litresText(outcome.addedMl)} is more than the '
-          '${litresText(pack ? sudhamrtamSubscriptionProducts.offerFor(productId)!.quantities.last : maximumShiftQuantityMl)} limit per delivery.';
+      return tr(
+        '{shift}: {have} + {add} is more than the {limit} limit per delivery.',
+        {
+          'shift': shift,
+          'have': litresText(outcome.existingMl),
+          'add': litresText(outcome.addedMl),
+          'limit': litresText(
+            pack
+                ? sudhamrtamSubscriptionProducts
+                      .offerFor(productId)!
+                      .quantities
+                      .last
+                : maximumShiftQuantityMl,
+          ),
+        },
+      );
     case ShiftMergeKind.unpackable:
-      return '$shift: ${litresText(outcome.existingMl)} + '
-          '${litresText(outcome.addedMl)} makes '
-          '${litresText(outcome.existingMl + outcome.addedMl)}, which '
-          '${pack ? 'is not a quantity we offer' : 'we cannot pack (we deliver 1 L, 500 ml and 750 ml packets)'}.';
+      final args = {
+        'shift': shift,
+        'have': litresText(outcome.existingMl),
+        'add': litresText(outcome.addedMl),
+        'total': litresText(outcome.existingMl + outcome.addedMl),
+      };
+      return pack
+          ? tr(
+              '{shift}: {have} + {add} makes {total}, which is not a quantity we offer.',
+              args,
+            )
+          : tr(
+              '{shift}: {have} + {add} makes {total}, which we cannot pack '
+              '(we deliver 1 L, 500 ml and 750 ml packets).',
+              args,
+            );
     case ShiftMergeKind.differentStatus:
-      return '$shift: one subscription is paused and the other is active.';
+      return tr(
+        '{shift}: one subscription is paused and the other is active.',
+        {'shift': shift},
+      );
   }
 }
 
@@ -111,7 +151,7 @@ Future<AddToPlanChoice> showAddToPlanDialog(
     context: context,
     builder: (context) => AlertDialog(
       key: const Key('addToPlanDialog'),
-      title: Text('You already get $name'),
+      title: Text(tr('You already get {name}', {'name': name})),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -119,9 +159,12 @@ Future<AddToPlanChoice> showAddToPlanDialog(
           children: [
             Text(
               changes.isPossible
-                  ? 'Each shift has one $name subscription, so this is added to '
-                        'your existing delivery:'
-                  : 'This cannot be added to your existing delivery:',
+                  ? tr(
+                      'Each shift has one {name} subscription, so this is added to '
+                      'your existing delivery:',
+                      {'name': name},
+                    )
+                  : tr('This cannot be added to your existing delivery:'),
             ),
             const SizedBox(height: 12),
             for (final line in mergeLines(changes))
@@ -135,11 +178,11 @@ Future<AddToPlanChoice> showAddToPlanDialog(
             const SizedBox(height: 4),
             Text(
               changes.isPossible
-                  ? 'The new quantity starts with your next delivery.'
-                        '${pausedShifts.isEmpty ? '' : ' Your ${pausedShifts.join(' and ')} '
-                                  'subscription is paused and stays paused until you resume it.'}'
-                  : 'You can edit that subscription to change its quantity or '
-                        'delivery days.',
+                  ? '${tr('The new quantity starts with your next delivery.')}'
+                        '${pausedShifts.isEmpty ? '' : ' ${tr('Your {shifts} subscription is paused and stays paused until you resume it.', {'shifts': pausedShifts.join(tr(' and '))})}'}'
+                  : tr(
+                      'You can edit that subscription to change its quantity or delivery days.',
+                    ),
               style: const TextStyle(color: Colors.black54),
             ),
           ],
@@ -148,7 +191,7 @@ Future<AddToPlanChoice> showAddToPlanDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(AddToPlanChoice.cancel),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           key: const Key('addToPlanConfirm'),
@@ -158,8 +201,8 @@ Future<AddToPlanChoice> showAddToPlanDialog(
           ),
           child: Text(
             changes.isPossible
-                ? 'Add to my subscription'
-                : 'Edit my subscription',
+                ? tr('Add to my subscription')
+                : tr('Edit my subscription'),
           ),
         ),
       ],

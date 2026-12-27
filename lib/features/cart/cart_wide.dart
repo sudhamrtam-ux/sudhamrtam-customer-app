@@ -10,6 +10,7 @@ import '../checkout/checkout_screen.dart';
 import '../shop/product_image.dart';
 import 'cart_cutoff_notice.dart';
 import 'cart_notices.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _dark = Color(0xFF2F4A14);
@@ -31,9 +32,11 @@ class WideCart extends StatelessWidget {
     final unpriced = items.any((item) => item.product.price <= 0);
     final count = sudhamrtamCart.totalQuantity;
     final subtotal = unpriced
-        ? 'Price pending'
+        ? tr('Price pending')
         : _rupees(sudhamrtamCart.subtotal);
-    final itemsLabel = '$count ${count == 1 ? 'item' : 'items'}';
+    final itemsLabel = count == 1
+        ? tr('1 item')
+        : tr('{n} items', {'n': count});
     final padding = sitePagePadding(context, top: 24, bottom: 24);
 
     return Padding(
@@ -52,7 +55,7 @@ class WideCart extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Shopping Cart',
+                        tr('Shopping Cart'),
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
@@ -64,10 +67,10 @@ class WideCart extends StatelessWidget {
                       const SizedBox(height: 12),
                       const CartLockedNotice(),
                       const CartCutoffNotice(),
-                      const Align(
+                      Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          'Price',
+                          tr('Price'),
                           style: TextStyle(color: Colors.black54),
                         ),
                       ),
@@ -78,7 +81,9 @@ class WideCart extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Text.rich(
                           TextSpan(
-                            text: 'Subtotal ($itemsLabel): ',
+                            text: tr('Subtotal ({items}): ', {
+                              'items': itemsLabel,
+                            }),
                             children: [
                               TextSpan(
                                 text: subtotal,
@@ -112,7 +117,7 @@ class WideCart extends StatelessWidget {
                   children: [
                     Text.rich(
                       TextSpan(
-                        text: 'Subtotal ($itemsLabel): ',
+                        text: tr('Subtotal ({items}): ', {'items': itemsLabel}),
                         children: [
                           TextSpan(
                             text: subtotal,
@@ -128,10 +133,8 @@ class WideCart extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       // With vegetables the notice says when it comes.
-                      'Choose the delivery date, address and payment at '
-                      'checkout.'
-                      '${currentCartCutoff() == null ? ' Orders placed by '
-                                '9 PM are delivered the next morning.' : ''}',
+                      '${tr('Choose the delivery date, address and payment at checkout.')}'
+                      '${currentCartCutoff() == null ? ' ${tr('Orders placed by 9 PM are delivered the next morning.')}' : ''}',
                       style: const TextStyle(
                         color: Colors.black54,
                         height: 1.4,
@@ -139,9 +142,10 @@ class WideCart extends StatelessWidget {
                     ),
                     if (unpriced) ...[
                       const SizedBox(height: 8),
-                      const Text(
-                        'Some prices are not set yet; the total appears at '
-                        'checkout.',
+                      Text(
+                        tr(
+                          'Some prices are not set yet; the total appears at checkout.',
+                        ),
                         style: TextStyle(color: Colors.black54),
                       ),
                     ],
@@ -163,14 +167,14 @@ class WideCart extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      child: const Text('Proceed to Checkout'),
+                      child: Text(tr('Proceed to Checkout')),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
                       key: const Key('wide-cart-continue'),
                       onPressed: () => tabRequests.value = 1,
                       style: TextButton.styleFrom(foregroundColor: _dark),
-                      child: const Text('Continue shopping'),
+                      child: Text(tr('Continue shopping')),
                     ),
                   ],
                 ),
@@ -250,8 +254,8 @@ class _ItemRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 if (combo) ...[
-                  const Text(
-                    'Combo offer',
+                  Text(
+                    tr('Combo offer'),
                     style: TextStyle(
                       color: Color(0xFFD14A6E),
                       fontWeight: FontWeight.w700,
@@ -260,13 +264,14 @@ class _ItemRow extends StatelessWidget {
                   Text(
                     product.isAvailable
                         ? product.description
-                        : 'This combo offer has ended or changed. Please '
-                              'remove it.',
+                        : tr(
+                            'This combo offer has ended or changed. Please remove it.',
+                          ),
                     style: const TextStyle(color: Colors.black54),
                   ),
                 ] else
                   Text(
-                    'Pack size: ${product.unit}',
+                    tr('Pack size: {unit}', {'unit': product.unit}),
                     style: const TextStyle(color: Colors.black54),
                   ),
                 CartStockNote(item: item),
@@ -284,8 +289,8 @@ class _ItemRow extends StatelessWidget {
                         children: [
                           IconButton(
                             tooltip: item.quantity > 1
-                                ? 'Decrease quantity'
-                                : 'Remove product',
+                                ? tr('Decrease quantity')
+                                : tr('Remove product'),
                             visualDensity: VisualDensity.compact,
                             onPressed: locked
                                 ? null
@@ -310,7 +315,7 @@ class _ItemRow extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Increase quantity',
+                            tooltip: tr('Increase quantity'),
                             visualDensity: VisualDensity.compact,
                             onPressed: canIncrease
                                 ? () => sudhamrtamCart.increaseQuantity(id)
@@ -330,7 +335,7 @@ class _ItemRow extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: const Color(0xFF3F6B17),
                       ),
-                      child: const Text('Delete'),
+                      child: Text(tr('Delete')),
                     ),
                   ],
                 ),
@@ -342,7 +347,9 @@ class _ItemRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                product.price > 0 ? _rupees(item.totalPrice) : 'Price pending',
+                product.price > 0
+                    ? _rupees(item.totalPrice)
+                    : tr('Price pending'),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -350,7 +357,7 @@ class _ItemRow extends StatelessWidget {
               ),
               if (product.price > 0 && item.quantity > 1)
                 Text(
-                  '${_rupees(product.price)} each',
+                  tr('{price} each', {'price': _rupees(product.price)}),
                   style: const TextStyle(color: Colors.black54),
                 ),
             ],

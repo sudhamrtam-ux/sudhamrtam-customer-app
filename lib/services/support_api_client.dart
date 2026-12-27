@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../core/lang.dart';
+
 /// Sending or loading queries failed. [code] is the server's stable
 /// code when it refused (TOO_MANY, INVALID_MESSAGE...), null for
 /// connection problems.
@@ -278,8 +280,8 @@ class SupportApiClient {
   ]) async {
     final session = token();
     if (session == null) {
-      throw const SupportException(
-        'Please sign in to send a query.',
+      throw SupportException(
+        tr('Please sign in to send a query.'),
         unauthorized: true,
       );
     }
@@ -297,9 +299,10 @@ class SupportApiClient {
         await _http.send(request).timeout(timeout),
       );
     } on Exception {
-      throw const SupportException(
-        'Could not reach Sudhamrtam. Check your connection and try again, '
-        'or call us.',
+      throw SupportException(
+        tr(
+          'Could not reach Sudhamrtam. Check your connection and try again, or call us.',
+        ),
       );
     }
 
@@ -314,14 +317,14 @@ class SupportApiClient {
     final status = response.statusCode;
     if (status == 200 && json != null) return json;
     if (status == 401) {
-      throw const SupportException(
-        'Please sign in again to send a query.',
+      throw SupportException(
+        tr('Please sign in again to send a query.'),
         unauthorized: true,
       );
     }
     throw SupportException(
       json?['message'] as String? ??
-          'Something went wrong. Please try again, or call us.',
+          tr('Something went wrong. Please try again, or call us.'),
       code: json?['error'] as String?,
       queryId: json?['query_id'] as String?,
     );

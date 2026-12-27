@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../database/milk_database_service.dart';
+import '../../core/lang.dart';
 
 /// The first-login tour (owner request and decisions 2026-11-28): after
 /// signing in, once per phone (existing customers once after updating
@@ -335,7 +336,7 @@ class _TourCard extends StatelessWidget {
                   TextButton(
                     key: const Key('tour-skip'),
                     onPressed: onSkip,
-                    child: const Text('Skip'),
+                    child: Text(tr('Skip')),
                   ),
                 const Spacer(),
                 FilledButton(
@@ -344,10 +345,10 @@ class _TourCard extends StatelessWidget {
                   onPressed: onNext,
                   child: Text(
                     last
-                        ? doneLabel
+                        ? tr(doneLabel)
                         : welcome
-                        ? 'Show me'
-                        : 'Next',
+                        ? tr('Show me')
+                        : tr('Next'),
                   ),
                 ),
               ],
@@ -365,50 +366,48 @@ List<TourStep> customerTourSteps({
   required Rect? Function(int tab) slot,
   required Rect? Function() bell,
 }) => [
-  const TourStep(
-    title: 'Welcome to Sudhamrtam',
-    body:
-        'Fresh milk and more, delivered to your door. Here is a quick '
-        'look around: it takes less than a minute.',
+  TourStep(
+    title: tr('Welcome to Sudhamrtam'),
+    body: tr(
+      'Fresh milk and more, delivered to your door. Here is a quick look around: it takes less than a minute.',
+    ),
     icon: Icons.waving_hand_outlined,
   ),
   TourStep(
-    title: 'Shop',
-    body:
-        'Milk, curd, paneer, ghee, honey and wood-pressed oils. Order by '
-        '9 PM and it comes the next morning. Free delivery, with no minimum '
-        'order in our societies (₹200 elsewhere).',
+    title: tr('Shop'),
+    body: tr(
+      'Milk, curd, paneer, ghee, honey and wood-pressed oils. Order by 9 PM and it comes the next morning. Free delivery, with no minimum order in our societies (₹200 elsewhere).',
+    ),
     icon: Icons.storefront_outlined,
     target: () => slot(1),
   ),
   TourStep(
-    title: 'Subscriptions',
-    body:
-        'Daily milk: set it up once and it comes every day. Pause it when '
-        'you travel. We check each new subscription and tell you when it '
-        'is approved.',
+    title: tr('Subscriptions'),
+    body: tr(
+      'Daily milk: set it up once and it comes every day. Pause it when you travel. We check each new subscription and tell you when it is approved.',
+    ),
     icon: Icons.calendar_month_outlined,
     target: () => slot(2),
   ),
   TourStep(
-    title: 'Cart',
-    body:
-        'Your items before you order. Check them, choose your address and '
-        'how to pay, and place the order.',
+    title: tr('Cart'),
+    body: tr(
+      'Your items before you order. Check them, choose your address and how to pay, and place the order.',
+    ),
     icon: Icons.shopping_cart_outlined,
     target: () => slot(3),
   ),
   TourStep(
-    title: 'Messages',
-    body: 'News, offers and delivery updates from Sudhamrtam come here.',
+    title: tr('Messages'),
+    body: tr('News, offers and delivery updates from Sudhamrtam come here.'),
     icon: Icons.notifications_outlined,
     target: bell,
   ),
   TourStep(
-    title: 'Account',
-    body:
-        'Your addresses, orders, milk bills and Help & Support. You can '
-        'see this tour again from here.',
+    title: tr('Account'),
+    body: tr(
+      'Your addresses, orders, milk bills and Help & Support. You can see this tour again from here.',
+    ),
     icon: Icons.person_outline,
     target: () => slot(4),
   ),

@@ -27,6 +27,7 @@ import 'return_request_screen.dart';
 import 'returns_list.dart';
 import 'track_order_sheet.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 /// The product an order line was, as it is in the shop today; null when
 /// it is gone. Products from the catalog, combo lines from today's combos.
@@ -75,8 +76,8 @@ StatusLabel orderHeadline(CustomerOrder order, OrderStatus status) {
   if (!waiting || day == null) return label;
   return StatusLabel(
     order.fulfillmentMethod == FulfillmentMethod.pickup
-        ? 'Pickup on $day'
-        : 'Arriving $day',
+        ? tr('Pickup on {day}', {'day': day})
+        : tr('Arriving {day}', {'day': day}),
     const Color(0xFF2E7D6B),
     label.icon,
   );
@@ -230,7 +231,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     final info = SupportOrderInfo(
       orderId: order.id,
       title: orderTitle(order.id, server?.orderRef),
-      status: orderHeadline(order, effectiveStatus(order, server)).text,
+      status: tr(orderHeadline(order, effectiveStatus(order, server)).text),
       lines: [
         for (final i in order.items)
           '${i.quantity} × ${i.productName} (${i.unit})',
@@ -284,8 +285,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         setState(() {
           _serverPending = false;
           _paymentsProblem = error is OrderApiException
-              ? error.message
-              : 'Could not read the latest order statuses.';
+              ? tr(error.message)
+              : tr('Could not read the latest order statuses.');
         });
       }
     }
@@ -335,10 +336,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
   String _formatFulfillment(FulfillmentMethod method) {
     switch (method) {
       case FulfillmentMethod.delivery:
-        return 'Home delivery';
+        return tr('Home delivery');
 
       case FulfillmentMethod.pickup:
-        return 'Store pickup';
+        return tr('Store pickup');
     }
   }
 
@@ -370,13 +371,19 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     final product = widget.productLookup(item.productId);
     final String message;
     if (product == null || !product.isAvailable) {
-      message = '${item.productName} is not available right now.';
+      message = tr('{productName} is not available right now.', {
+        'productName': item.productName,
+      });
     } else if (sudhamrtamCart.addProduct(product)) {
-      message = '${product.name} (${product.unit}) added to your cart.';
+      message = tr('{name} ({unit}) added to your cart.', {
+        'name': product.name,
+        'unit': product.unit,
+      });
     } else {
-      message =
-          'Could not add ${product.name}: the cart is busy or already '
-          'has the most allowed.';
+      message = tr(
+        'Could not add {name}: the cart is busy or already has the most allowed.',
+        {'name': product.name},
+      );
     }
     messenger
       ..hideCurrentSnackBar()
@@ -411,7 +418,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
   Widget _buildEmptyState() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: const [
+      children: [
         SizedBox(height: 120),
 
         Icon(Icons.receipt_long_outlined, size: 72, color: _brandGreen),
@@ -420,7 +427,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
 
         Center(
           child: Text(
-            'No Orders Yet',
+            tr('No Orders Yet'),
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
         ),
@@ -430,8 +437,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 32),
           child: Text(
-            'Your order history will appear here '
-            'once orders become available.',
+            tr(
+              'Your order history will appear here once orders become available.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54),
           ),
@@ -465,7 +473,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Showing the statuses saved on this phone. $problem',
+                    tr('Showing the statuses saved on this phone. {problem}', {
+                      'problem': problem,
+                    }),
                   ),
                 ),
               ],
@@ -477,12 +487,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           onChanged: (v) => setState(() => _query = v),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Search your orders',
+            hintText: tr('Search your orders'),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Clear search',
+                    tooltip: tr('Clear search'),
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() {
                       _search.clear();
@@ -500,13 +510,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           children: [
             ChoiceChip(
               key: const Key('orders-all'),
-              label: const Text('All orders'),
+              label: Text(tr('All orders')),
               selected: !_openOnly,
               onSelected: (_) => setState(() => _openOnly = false),
             ),
             ChoiceChip(
               key: const Key('orders-open'),
-              label: const Text('Not yet delivered'),
+              label: Text(tr('Not yet delivered')),
               selected: _openOnly,
               onSelected: (_) => setState(() => _openOnly = true),
             ),
@@ -522,10 +532,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           TextSpan(
             children: [
               TextSpan(
-                text: '$shown ${shown == 1 ? 'order' : 'orders'}',
+                text: shown == 1
+                    ? tr('1 order')
+                    : tr('{n} orders', {'n': shown}),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              TextSpan(text: shown == total ? ' placed' : ' of $total shown'),
+              TextSpan(
+                text: shown == total
+                    ? tr(' placed')
+                    : tr(' of {total} shown', {'total': total}),
+              ),
             ],
           ),
         ),
@@ -586,10 +602,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
   /// Who receives it: the delivery contact, or the store for pickup.
   String _deliverTo(CustomerOrder order) {
     if (order.fulfillmentMethod == FulfillmentMethod.pickup) {
-      return 'Store pickup';
+      return tr('Store pickup');
     }
     final name = order.recipientName?.trim();
-    return name == null || name.isEmpty ? 'Home delivery' : name;
+    return name == null || name.isEmpty ? tr('Home delivery') : name;
   }
 
   /// DELIVER TO with the whole address on hover (computer) or tap
@@ -598,7 +614,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     final pickup = order.fulfillmentMethod == FulfillmentMethod.pickup;
     final address = order.deliveryAddress?.trim();
     if (pickup || address == null || address.isEmpty) {
-      return _headerField(pickup ? 'PICKUP' : 'DELIVER TO', _deliverTo(order));
+      return _headerField(
+        pickup ? tr('PICKUP') : tr('DELIVER TO'),
+        _deliverTo(order),
+      );
     }
     final phone = order.recipientPhone?.trim();
     return Tooltip(
@@ -634,16 +653,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           ),
           TextSpan(text: address),
           if (phone != null && phone.isNotEmpty)
-            TextSpan(text: '\nPhone: $phone'),
+            TextSpan(text: tr('\nPhone: {phone}', {'phone': phone})),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'DELIVER TO',
-            style: TextStyle(
+          Text(
+            tr('DELIVER TO'),
+            style: const TextStyle(
               fontSize: 11,
               letterSpacing: 0.5,
               color: Colors.black54,
@@ -676,10 +695,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
       context,
       order.copyWith(status: effectiveStatus(order, _payments[order.id])),
     ),
-    child: const Padding(
+    child: Padding(
       padding: EdgeInsets.symmetric(vertical: 4),
       child: Text(
-        'Invoice',
+        tr('Invoice'),
         style: TextStyle(color: _linkColor, fontWeight: FontWeight.w600),
       ),
     ),
@@ -710,10 +729,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
   Widget _detailsLink(CustomerOrder order) => InkWell(
     key: Key('details_${order.id}'),
     onTap: () => _openOrderDetails(order),
-    child: const Padding(
+    child: Padding(
       padding: EdgeInsets.symmetric(vertical: 4),
       child: Text(
-        'View order details',
+        tr('View order details'),
         style: TextStyle(color: _linkColor, fontWeight: FontWeight.w600),
       ),
     ),
@@ -724,9 +743,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     OrderPaymentStatus? server, {
     required bool wide,
   }) {
-    final placed = _headerField('ORDER PLACED', longDate(order.createdAt));
+    final placed = _headerField(tr('ORDER PLACED'), longDate(order.createdAt));
     final total = _headerField(
-      'TOTAL',
+      tr('TOTAL'),
       '₹${order.total.toStringAsFixed(2)}',
       align: wide ? CrossAxisAlignment.start : CrossAxisAlignment.end,
     );
@@ -822,7 +841,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                   key: Key('buy-again-${item.productId}'),
                   onPressed: () => _buyAgain(item),
                   icon: const Icon(Icons.replay, size: 18),
-                  label: const Text('Buy it again'),
+                  label: Text(tr('Buy it again')),
                   // The site's soft green (owner request 2026-11-26).
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFEFF6E4),
@@ -861,21 +880,23 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this order?'),
+        title: Text(tr('Cancel this order?')),
         content: Text(
-          '${ref ?? 'This order'} will not be delivered. Nothing has been '
-          'paid, so there is nothing to refund.',
+          tr(
+            '{order} will not be delivered. Nothing has been paid, so there is nothing to refund.',
+            {'order': ref ?? tr('This order')},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep order'),
+            child: Text(tr('Keep order')),
           ),
           FilledButton(
             key: const Key('cancel-order-yes'),
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel order'),
+            child: Text(tr('Cancel order')),
           ),
         ],
       ),
@@ -885,12 +906,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     try {
       await api.cancelOrder(order.id);
       messenger.showSnackBar(
-        SnackBar(content: Text('${ref ?? 'The order'} is cancelled.')),
+        SnackBar(
+          content: Text(
+            tr('{order} is cancelled.', {'order': ref ?? tr('The order')}),
+          ),
+        ),
       );
     } on PaymentRejectedException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
     } on OrderApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
     }
     await _loadPayments();
   }
@@ -940,7 +965,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
             shape: const StadiumBorder(),
           ),
           icon: const Icon(Icons.credit_card, size: 18),
-          label: const Text('Pay online now'),
+          label: Text(tr('Pay online now')),
         ),
       // Track order (2026-12-26): orders the server knows.
       if ((widget.returns?.isSignedIn ?? false) &&
@@ -961,7 +986,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
             shape: const StadiumBorder(),
             elevation: 0,
           ),
-          child: const Text('Track order'),
+          child: Text(tr('Track order')),
         ),
       // Return or replace (2026-12-26): while the server allows it
       // (24 hours after delivery, not Fresh Dairy).
@@ -971,7 +996,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           key: Key('return-${order.id}'),
           onPressed: () => _askReturn(order),
           style: style,
-          child: const Text('Return or replace items'),
+          child: Text(tr('Return or replace items')),
         ),
       if (_isDelivered(order) &&
           OrderDestination.sendsToServer &&
@@ -980,13 +1005,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           key: Key('rate-${order.id}'),
           onPressed: () => showRateOrder(context, orderId: order.id),
           style: style,
-          child: const Text('Rate this order'),
+          child: Text(tr('Rate this order')),
         ),
       OutlinedButton(
         key: Key('details-button-${order.id}'),
         onPressed: () => _openOrderDetails(order),
         style: style,
-        child: const Text('View order details'),
+        child: Text(tr('View order details')),
       ),
       OutlinedButton(
         key: Key('help-${order.id}'),
@@ -994,8 +1019,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         style: style,
         child: Text(
           _help.containsKey(order.id)
-              ? 'Open help conversation'
-              : 'Get help with this order',
+              ? tr('Open help conversation')
+              : tr('Get help with this order'),
         ),
       ),
       if (_payments[order.id]?.canCancel ?? false)
@@ -1005,7 +1030,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           style: style.copyWith(
             foregroundColor: WidgetStatePropertyAll(Colors.red.shade700),
           ),
-          child: const Text('Cancel order'),
+          child: Text(tr('Cancel order')),
         ),
     ];
   }
@@ -1016,12 +1041,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     final q = _help[order.id];
     if (q == null) return null;
     final (String state, Color color) = q.unread
-        ? ('New reply', const Color(0xFFE65100))
+        ? (tr('New reply'), const Color(0xFFE65100))
         : q.isResolved
-        ? ('Resolved', const Color(0xFF4E8A1E))
+        ? (tr('Resolved'), const Color(0xFF4E8A1E))
         : q.lastFromSudhamrtam
-        ? ('Replied', const Color(0xFF4E8A1E))
-        : ('Waiting for Sudhamrtam', Colors.black54);
+        ? (tr('Replied'), const Color(0xFF4E8A1E))
+        : (tr('Waiting for Sudhamrtam'), Colors.black54);
     return InkWell(
       key: Key('help-line-${order.id}'),
       onTap: () => _openHelp(order),
@@ -1041,7 +1066,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: 'Help request ${q.ref ?? ''}',
+                      text: tr('Help request {ref}', {'ref': q.ref ?? ''}),
                       style: const TextStyle(color: Colors.black87),
                     ),
                     const TextSpan(text: '  ·  '),
@@ -1090,7 +1115,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  headline.text,
+                  tr(headline.text),
                   key: Key('delivery_${order.id}'),
                   style: TextStyle(
                     fontSize: 15,
@@ -1129,7 +1154,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              '+ $more more ${more == 1 ? 'item' : 'items'}',
+              more == 1
+                  ? tr('+ 1 more item')
+                  : tr('+ {n} more items', {'n': more}),
               style: const TextStyle(color: Colors.black54),
             ),
           ),
@@ -1207,18 +1234,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Unable to Load Orders',
+            Text(
+              tr('Unable to Load Orders'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Text('Please try again.', textAlign: TextAlign.center),
+            Text(tr('Please try again.'), textAlign: TextAlign.center),
 
             const SizedBox(height: 16),
 
-            FilledButton(onPressed: _refreshOrders, child: const Text('Retry')),
+            FilledButton(onPressed: _refreshOrders, child: Text(tr('Retry'))),
           ],
         ),
       ),
@@ -1233,10 +1260,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
   Widget build(BuildContext context) {
     return SiteScaffold(
       appBar: PageAppBar(
-        title: Text(_hasReturnsTab ? 'Returns & Orders' : 'My Orders'),
+        title: Text(_hasReturnsTab ? tr('Returns & Orders') : tr('My Orders')),
         actions: [
           IconButton(
-            tooltip: 'Refresh orders',
+            tooltip: tr('Refresh orders'),
             icon: const Icon(Icons.refresh),
             onPressed: _refreshOrders,
           ),
@@ -1252,9 +1279,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                     controller: _tabs,
                     labelColor: const Color(0xFF3E6B12),
                     indicatorColor: _brandGreen,
-                    tabs: const [
-                      Tab(key: Key('tab-orders'), text: 'Orders'),
-                      Tab(key: Key('tab-returns'), text: 'Returns'),
+                    tabs: [
+                      Tab(key: Key('tab-orders'), text: tr('Orders')),
+                      Tab(key: Key('tab-returns'), text: tr('Returns')),
                     ],
                   ),
                 ),
@@ -1320,11 +1347,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                 return _limitWidth(_buildTop(orders.length, shown.length));
               }
               if (shown.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.only(top: 40),
                   child: Center(
                     child: Text(
-                      'No orders match. Try another period or search.',
+                      tr('No orders match. Try another period or search.'),
                       style: TextStyle(color: Colors.black54),
                     ),
                   ),

@@ -19,6 +19,7 @@ import 'order_status_labels.dart';
 import 'return_request_screen.dart';
 import 'returns_list.dart' show ReplacementForNote;
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 /// One order (owner request 2026-11-26: everything on one screen). A
 /// computer shows the products on the left and delivery and payment on
@@ -76,18 +77,18 @@ class OrderDetailsScreen extends StatelessWidget {
   String _formatFulfillment(FulfillmentMethod method) {
     switch (method) {
       case FulfillmentMethod.delivery:
-        return 'Home Delivery';
+        return tr('Home Delivery');
       case FulfillmentMethod.pickup:
-        return 'Store Pickup';
+        return tr('Store Pickup');
     }
   }
 
   String _formatPayment(OrderPaymentMethod method) {
     switch (method) {
       case OrderPaymentMethod.online:
-        return 'Online Payment';
+        return tr('Online Payment');
       case OrderPaymentMethod.cashOnDelivery:
-        return 'Cash on Delivery / Pickup';
+        return tr('Cash on Delivery / Pickup');
     }
   }
 
@@ -198,8 +199,8 @@ class OrderDetailsScreen extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     if (isComboProductId(item.productId))
-                      const Text(
-                        'Combo offer',
+                      Text(
+                        tr('Combo offer'),
                         style: TextStyle(
                           color: Color(0xFFD14A6E),
                           fontWeight: FontWeight.w700,
@@ -213,11 +214,16 @@ class OrderDetailsScreen extends StatelessWidget {
                   spacing: 10,
                   children: [
                     Text(
-                      'Quantity: ${item.quantity} × ${item.unit}',
+                      tr('Quantity: {quantity} × {unit}', {
+                        'quantity': item.quantity,
+                        'unit': item.unit,
+                      }),
                       style: grey,
                     ),
                     Text(
-                      'Unit Price: ₹${item.unitPrice.toStringAsFixed(2)}',
+                      tr('Unit Price: ₹{unitPrice}', {
+                        'unitPrice': item.unitPrice.toStringAsFixed(2),
+                      }),
                       style: grey,
                     ),
                   ],
@@ -263,8 +269,11 @@ class OrderDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    'Placed ${_formatDate(order.createdAt)}',
-                    if (day != null) 'Delivery ${_dayText(day)}',
+                    tr('Placed {createdAt}', {
+                      'createdAt': _formatDate(order.createdAt),
+                    }),
+                    if (day != null)
+                      tr('Delivery {day}', {'day': _dayText(day)}),
                   ].join(' · '),
                   style: const TextStyle(color: Colors.black54, fontSize: 13),
                 ),
@@ -310,22 +319,22 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 
   Widget _products() => _card(
-    'ORDERED PRODUCTS',
+    tr('ORDERED PRODUCTS'),
     Icons.shopping_basket_outlined,
     key: const Key('order-details-products'),
     [
       ...order.items.map(_buildOrderItem),
       const Divider(height: 12),
-      _detailRow('Total Quantity', '${order.totalQuantity}'),
+      _detailRow(tr('Total Quantity'), '${order.totalQuantity}'),
       _detailRow(
-        'Product Subtotal',
+        tr('Product Subtotal'),
         '₹${order.subtotal.toStringAsFixed(2)}',
         strong: !order.hasCoupon,
       ),
       // A discount coupon (2026-12-03) and what is paid.
       if (order.hasCoupon) ...[
         _detailRow(
-          'Coupon ${order.couponCode}',
+          tr('Coupon {couponCode}', {'couponCode': order.couponCode}),
           '−₹${order.couponDiscount.toStringAsFixed(2)}',
         ),
         if ((order.couponTitle ?? '').isNotEmpty)
@@ -337,7 +346,11 @@ class OrderDetailsScreen extends StatelessWidget {
               style: const TextStyle(color: Colors.black54, fontSize: 12),
             ),
           ),
-        _detailRow('Total', '₹${order.total.toStringAsFixed(2)}', strong: true),
+        _detailRow(
+          tr('Total'),
+          '₹${order.total.toStringAsFixed(2)}',
+          strong: true,
+        ),
       ],
     ],
   );
@@ -345,27 +358,30 @@ class OrderDetailsScreen extends StatelessWidget {
   Widget _delivery() {
     final notes = order.notes?.trim();
     return _card(
-      'DELIVERY & BILLING',
+      tr('DELIVERY & BILLING'),
       Icons.local_shipping_outlined,
       key: const Key('order-details-delivery'),
       [
-        _detailRow('Method', _formatFulfillment(order.fulfillmentMethod)),
+        _detailRow(tr('Method'), _formatFulfillment(order.fulfillmentMethod)),
         if (order.fulfillmentMethod == FulfillmentMethod.delivery) ...[
           _detailRow(
-            'Recipient',
+            tr('Recipient'),
             [
-              order.recipientName ?? 'Not recorded',
+              order.recipientName ?? tr('Not recorded'),
               if (order.recipientPhone != null) order.recipientPhone!,
             ].join(' · '),
           ),
-          _detailRow('Address', order.deliveryAddress ?? 'Not available'),
+          _detailRow(
+            tr('Address'),
+            order.deliveryAddress ?? tr('Not available'),
+          ),
         ],
         if (notes != null && notes.isNotEmpty)
-          _detailRow('Instructions', notes),
+          _detailRow(tr('Instructions'), notes),
         // Billed to (owner request 2026-11-26).
         if (order.fulfillmentMethod == FulfillmentMethod.delivery)
           _detailRow(
-            'Billed to',
+            tr('Billed to'),
             order.billedElsewhere
                 ? [
                     [
@@ -374,21 +390,21 @@ class OrderDetailsScreen extends StatelessWidget {
                     ].where((p) => p.isNotEmpty).join(' · '),
                     order.billingAddress!,
                   ].join('\n')
-                : 'Same as delivery address',
+                : tr('Same as delivery address'),
           ),
       ],
     );
   }
 
   Widget _payment() => _card(
-    'PAYMENT INFORMATION',
+    tr('PAYMENT INFORMATION'),
     Icons.account_balance_wallet_outlined,
     key: const Key('order-details-payment'),
     [
       // With a server: the method, status and Pay online from there
       // (a Cash on Delivery order can be paid online later).
       if (OrderDestination.server == null)
-        _detailRow('Method', _formatPayment(order.paymentMethod))
+        _detailRow(tr('Method'), _formatPayment(order.paymentMethod))
       else
         OrderPaymentStatusView(order: order),
     ],
@@ -403,7 +419,7 @@ class OrderDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Order Details')),
+      appBar: PageAppBar(title: Text(tr('Order Details'))),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 760;
@@ -434,7 +450,7 @@ class OrderDetailsScreen extends StatelessWidget {
                               Icons.assignment_return_outlined,
                               size: 18,
                             ),
-                            label: const Text('Return or replace items'),
+                            label: Text(tr('Return or replace items')),
                           ),
                         ),
                       ),
@@ -475,9 +491,10 @@ class OrderDetailsScreen extends StatelessWidget {
                       _payment(),
                     ],
                     const SizedBox(height: 8),
-                    const Text(
-                      'Product subtotal excludes any delivery charges, '
-                      'discounts or taxes.',
+                    Text(
+                      tr(
+                        'Product subtotal excludes any delivery charges, discounts or taxes.',
+                      ),
                       style: TextStyle(color: Colors.black45, fontSize: 12),
                     ),
                   ],
@@ -530,7 +547,7 @@ Future<void> downloadOrderReceipt(
     );
   } catch (_) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Could not make the receipt. Try again.')),
+      SnackBar(content: Text(tr('Could not make the receipt. Try again.'))),
     );
   }
 }
@@ -574,6 +591,6 @@ class _ReceiptButtonState extends State<_ReceiptButton> {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : const Icon(Icons.receipt_long_outlined, size: 18),
-    label: const Text('Receipt'),
+    label: Text(tr('Receipt')),
   );
 }

@@ -5,6 +5,7 @@ import '../../app/sudhamrtam_app.dart' show sudhamrtamFeedback;
 import '../../database/order_ref_service.dart';
 import '../../services/feedback_api_client.dart';
 import '../checkout/order_destination.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF4F7A1F);
 const _brand = Color(0xFF82B440);
@@ -48,7 +49,7 @@ class _OrderQrButtonState extends State<OrderQrButton> {
     context: context,
     builder: (context) => AlertDialog(
       key: const Key('order-qr-dialog'),
-      title: Text('Order $ref'),
+      title: Text(tr('Order {ref}', {'ref': ref})),
       content: SizedBox(
         width: 260,
         child: Column(
@@ -61,9 +62,10 @@ class _OrderQrButtonState extends State<OrderQrButton> {
               backgroundColor: Colors.white,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Show this to Sudhamrtam staff when you ask about this order. '
-              'It only has the order number.',
+            Text(
+              tr(
+                'Show this to Sudhamrtam staff when you ask about this order. It only has the order number.',
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -72,7 +74,7 @@ class _OrderQrButtonState extends State<OrderQrButton> {
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
       ],
     ),
@@ -178,7 +180,7 @@ class _RateOrderCardState extends State<RateOrderCard> {
       } else if (e.code == 'NOT_DELIVERED' || e.code == 'ORDER_NOT_FOUND') {
         setState(() => _hidden = true);
       } else {
-        setState(() => _error = e.message);
+        setState(() => _error = tr(e.message));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -227,9 +229,9 @@ class _RateOrderCardState extends State<RateOrderCard> {
           ? Row(
               key: const Key('rate-order-done'),
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Thank you for rating this order.',
+                    tr('Thank you for rating this order.'),
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -239,8 +241,8 @@ class _RateOrderCardState extends State<RateOrderCard> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'How was this order?',
+                Text(
+                  tr('How was this order?'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -256,8 +258,8 @@ class _RateOrderCardState extends State<RateOrderCard> {
                     controller: _note,
                     maxLines: 2,
                     maxLength: 500,
-                    decoration: const InputDecoration(
-                      hintText: 'Tell us more (optional)',
+                    decoration: InputDecoration(
+                      hintText: tr('Tell us more (optional)'),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -274,7 +276,7 @@ class _RateOrderCardState extends State<RateOrderCard> {
                     key: const Key('rate-send'),
                     onPressed: _busy ? null : _send,
                     style: FilledButton.styleFrom(backgroundColor: _brand),
-                    child: Text(_busy ? 'Sending…' : 'Send rating'),
+                    child: Text(_busy ? tr('Sending…') : tr('Send rating')),
                   ),
                 ],
               ],

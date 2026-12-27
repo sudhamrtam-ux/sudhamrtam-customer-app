@@ -5,6 +5,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/account_api_client.dart';
 import '../../services/account_sync_service.dart';
 import '../../core/name_case.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -91,7 +92,7 @@ class _AccountNotLoadedState extends State<AccountNotLoadedScreen> {
       child: SiteScaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Your account'),
+          title: Text(tr('Your account')),
         ),
         body: SafeArea(
           child: ListView(
@@ -100,15 +101,17 @@ class _AccountNotLoadedState extends State<AccountNotLoadedScreen> {
               const Icon(Icons.wifi_off_outlined, size: 56, color: _green),
               const SizedBox(height: 16),
               Text(
-                'Could not load your account',
+                tr('Could not load your account'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
               Text(
                 _failedAgain
-                    ? 'Still no connection. Check your internet and try again.'
-                    : 'Check your internet connection and try again.',
+                    ? tr(
+                        'Still no connection. Check your internet and try again.',
+                      )
+                    : tr('Check your internet connection and try again.'),
                 key: const Key('accountNotLoadedText'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.black54),
@@ -131,14 +134,14 @@ class _AccountNotLoadedState extends State<AccountNotLoadedScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Try again'),
+                    : Text(tr('Try again')),
               ),
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
                   key: const Key('accountSignOut'),
                   onPressed: _trying ? null : _signOut,
-                  child: const Text('Sign out'),
+                  child: Text(tr('Sign out')),
                 ),
               ),
             ],
@@ -178,18 +181,18 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Please enter your name.';
-    if (name.length < 2) return 'Name must contain at least 2 characters.';
-    if (name.length > 100) return 'Name cannot exceed 100 characters.';
+    if (name.isEmpty) return tr('Please enter your name.');
+    if (name.length < 2) return tr('Name must contain at least 2 characters.');
+    if (name.length > 100) return tr('Name cannot exceed 100 characters.');
     return null;
   }
 
   static String? validateEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return null;
-    if (email.length > 254) return 'Email address is too long.';
+    if (email.length > 254) return tr('Email address is too long.');
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      return 'Enter a valid email address.';
+      return tr('Enter a valid email address.');
     }
     return null;
   }
@@ -214,12 +217,15 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
         Navigator.of(context).pop(false);
         return;
       }
-      setState(() => _error = 'Not saved: ${error.message}');
+      setState(
+        () => _error = tr('Not saved: {why}', {'why': tr(error.message)}),
+      );
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not save. Check your internet connection and try again.',
+          () => _error = tr(
+            'Could not save. Check your internet connection and try again.',
+          ),
         );
       }
     } finally {
@@ -231,20 +237,21 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Your name is needed to use your Sudhamrtam account. '
-          'You can sign in again any time.',
+        title: Text(tr('Sign out?')),
+        content: Text(
+          tr(
+            'Your name is needed to use your Sudhamrtam account. You can sign in again any time.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Stay'),
+            child: Text(tr('Stay')),
           ),
           TextButton(
             key: const Key('confirmSignOut'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out'),
+            child: Text(tr('Sign out')),
           ),
         ],
       ),
@@ -262,7 +269,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
       child: SiteScaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Your details'),
+          title: Text(tr('Your details')),
         ),
         body: SafeArea(
           child: Form(
@@ -273,16 +280,18 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                 const Icon(Icons.waving_hand_outlined, size: 56, color: _green),
                 const SizedBox(height: 16),
                 Text(
-                  'Welcome to Sudhamrtam',
+                  tr('Welcome to Sudhamrtam'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   phone == null
-                      ? 'Tell us your name to continue.'
-                      : 'Signed in as +91 $phone. '
-                            'Tell us your name to continue.',
+                      ? tr('Tell us your name to continue.')
+                      : tr(
+                          'Signed in as +91 {phone}. Tell us your name to continue.',
+                          {'phone': phone},
+                        ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.black54),
                 ),
@@ -297,9 +306,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   inputFormatters: const [NameCaseFormatter()],
                   textInputAction: TextInputAction.next,
                   maxLength: 100,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name *',
-                    hintText: 'Enter your full name',
+                  decoration: InputDecoration(
+                    labelText: tr('Full Name *'),
+                    hintText: tr('Enter your full name'),
                     prefixIcon: Icon(Icons.person_outline),
                     border: OutlineInputBorder(),
                   ),
@@ -312,9 +321,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   enabled: !_saving,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Email Address (Optional)',
-                    hintText: 'For bills and receipts',
+                  decoration: InputDecoration(
+                    labelText: tr('Email Address (Optional)'),
+                    hintText: tr('For bills and receipts'),
                     prefixIcon: Icon(Icons.email_outlined),
                     border: OutlineInputBorder(),
                   ),
@@ -347,14 +356,14 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('Save and continue'),
+                      : Text(tr('Save and continue')),
                 ),
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(
                     key: const Key('detailsSignOut'),
                     onPressed: _saving ? null : _signOut,
-                    child: const Text('Sign out'),
+                    child: Text(tr('Sign out')),
                   ),
                 ),
               ],

@@ -26,6 +26,7 @@ import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
 import '../shop/product_image.dart';
 import '../cart/cart_cutoff_notice.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -250,20 +251,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() {
         // The coupon on the order no longer fits this cart.
         if (_coupon?.code == code) _coupon = null;
-        if (!quietly) _couponMessage = error.message;
+        if (!quietly) _couponMessage = tr(error.message);
       });
     } on OrderApiException catch (error) {
       if (!mounted) return;
       setState(() {
         if (_coupon?.code == code) _coupon = null;
-        if (!quietly) _couponMessage = error.message;
+        if (!quietly) _couponMessage = tr(error.message);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         if (_coupon?.code == code) _coupon = null;
         if (!quietly) {
-          _couponMessage = 'Could not check the coupon. Please try again.';
+          _couponMessage = tr('Could not check the coupon. Please try again.');
         }
       });
     } finally {
@@ -303,9 +304,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             canRemove: !_isSubmitting,
           )
         else if (combos)
-          const Text(
-            'Coupons cannot be used with combo offers: a combo already '
-            'has its saving.',
+          Text(
+            tr(
+              'Coupons cannot be used with combo offers: a combo already has its saving.',
+            ),
             key: Key('coupon-combo-note'),
             style: TextStyle(color: Colors.black54, fontSize: 13),
           )
@@ -326,8 +328,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       setState(() => _couponMessage = null);
                     }
                   },
-                  decoration: const InputDecoration(
-                    hintText: 'Have a coupon code?',
+                  decoration: InputDecoration(
+                    hintText: tr('Have a coupon code?'),
                     prefixIcon: Icon(Icons.confirmation_number_outlined),
                     counterText: '',
                     isDense: true,
@@ -349,7 +351,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Apply'),
+                      : Text(tr('Apply')),
                 ),
               ),
             ],
@@ -388,8 +390,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$code applied · you save '
-                '₹${(discountPaise / 100).toStringAsFixed(2)}',
+                tr('{code} applied · you save ₹{amount}', {
+                  'code': code,
+                  'amount': (discountPaise / 100).toStringAsFixed(2),
+                }),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               if (title.isNotEmpty)
@@ -404,7 +408,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           TextButton(
             key: const Key('coupon-remove'),
             onPressed: _removeCoupon,
-            child: const Text('Remove'),
+            child: Text(tr('Remove')),
           ),
       ],
     ),
@@ -496,37 +500,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return [
       if (!_signedIn)
         (
-          message: 'Sign in with your mobile number to place your order.',
-          action: 'Sign in',
+          message: tr('Sign in with your mobile number to place your order.'),
+          action: tr('Sign in'),
           onAction: _signIn,
         ),
       if (address != null && address.areaId == null)
         (
-          message:
-              'Choose the delivery area for this address so we know '
-              'which route delivers to you.',
-          action: 'Edit address',
+          message: tr(
+            'Choose the delivery area for this address so we know which route delivers to you.',
+          ),
+          action: tr('Edit address'),
           onAction: () => _editAddress(address),
         ),
       // Every address needs its spot on the map (owner decision
       // 2026-11-16), so the delivery partner can navigate there.
       if (address != null && !address.hasMapLocation)
         (
-          message:
-              'Mark this address on the map so our delivery partner '
-              'can reach you.',
-          action: 'Add location',
+          message: tr(
+            'Mark this address on the map so our delivery partner can reach you.',
+          ),
+          action: tr('Add location'),
           onAction: () => _editAddress(address),
         ),
       // None to a flat in one of our societies (owner decision
       // 2026-12-11), as the server checks.
       if (rules != null && subtotal < rules.minimumOrderPaiseFor(address) / 100)
         (
-          message:
-              'The minimum order for delivery is '
-              '₹${(rules.minimumOrderPaiseFor(address) / 100).toStringAsFixed(0)}. '
-              'Add ₹${(rules.minimumOrderPaiseFor(address) / 100 - subtotal).toStringAsFixed(2)} '
-              'more to place your order.',
+          message: tr(
+            'The minimum order for delivery is ₹{min}. '
+            'Add ₹{more} more to place your order.',
+            {
+              'min': (rules.minimumOrderPaiseFor(address) / 100)
+                  .toStringAsFixed(0),
+              'more': (rules.minimumOrderPaiseFor(address) / 100 - subtotal)
+                  .toStringAsFixed(2),
+            },
+          ),
           action: null,
           onAction: null,
         ),
@@ -581,9 +590,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (!mounted) return;
         setState(() {
           _rejection = null;
-          _submissionError =
-              'Sudhamrtam already has this order. Tap Retry Order to '
-              'finish it.';
+          _submissionError = tr(
+            'Sudhamrtam already has this order. Tap Retry Order to finish it.',
+          );
         });
         return;
       }
@@ -594,9 +603,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!cancelled) {
         if (!mounted) return;
         setState(() {
-          _submissionError =
-              'The order could not be cancelled because its state '
-              'changed. Please tap Retry Order.';
+          _submissionError = tr(
+            'The order could not be cancelled because its state changed. Please tap Retry Order.',
+          );
           _rejection = null;
         });
         return;
@@ -632,17 +641,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _submissionError = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Order cancelled. Please review your cart.'),
+        SnackBar(
+          content: Text(tr('Order cancelled. Please review your cart.')),
           behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _submissionError =
-            'The order could not be cancelled: '
-            '${error is OrderApiException ? error.message : error}';
+        _submissionError = tr('The order could not be cancelled: {why}', {
+          'why': error is OrderApiException ? tr(error.message) : '$error',
+        });
       });
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -696,7 +705,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   String _deliveryDateText(OrderRules rules) =>
-      '${_dateLabel(_shownDate(rules))} (morning)';
+      tr('{date} (morning)', {'date': _dateLabel(_shownDate(rules))});
 
   /// Delivery date choice: the earliest, or any later day the server
   /// allows (a calendar), on the morning run with the milk.
@@ -708,9 +717,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Delivery Date'),
-        const Text(
-          'Delivered in the morning, with the milk.',
+        _sectionTitle(tr('Delivery Date')),
+        Text(
+          tr('Delivered in the morning, with the milk.'),
           style: TextStyle(color: Colors.black54),
         ),
         const SizedBox(height: 8),
@@ -743,7 +752,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                         Text(
-                          isEarliest ? 'Earliest delivery' : 'Your chosen date',
+                          isEarliest
+                              ? tr('Earliest delivery')
+                              : tr('Your chosen date'),
                           style: const TextStyle(
                             color: Colors.black54,
                             fontSize: 12.5,
@@ -753,8 +764,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                   ),
                   if (dates.length > 1)
-                    const Text(
-                      'Change',
+                    Text(
+                      tr('Change'),
                       style: TextStyle(
                         color: _brandGreen,
                         fontWeight: FontWeight.w600,
@@ -775,8 +786,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       initialDate: shown,
       firstDate: dates.first,
       lastDate: dates.last,
-      helpText: 'Delivery date (morning)',
-      confirmText: 'Choose',
+      helpText: tr('Delivery date (morning)'),
+      confirmText: tr('Choose'),
     );
     if (picked == null || !mounted) return;
     setState(
@@ -859,8 +870,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     if (saved == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Delivery address saved successfully!'),
+        SnackBar(
+          content: Text(tr('Delivery address saved successfully!')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -946,13 +957,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       setState(() {
         _rejection = error;
-        _submissionError = error.message;
+        _submissionError = tr(error.message);
       });
     } on OrderApiException catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _submissionError = error.message;
+        _submissionError = tr(error.message);
       });
     } catch (error) {
       if (!mounted) return;
@@ -970,10 +981,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _faultSimulationCard() {
-    const labels = {
-      CheckoutFault.none: 'No failure',
-      CheckoutFault.afterPreparation: 'Fail after preparing order',
-      CheckoutFault.afterOrderSaved: 'Fail after saving order',
+    final labels = {
+      CheckoutFault.none: tr('No failure'),
+      CheckoutFault.afterPreparation: tr('Fail after preparing order'),
+      CheckoutFault.afterOrderSaved: tr('Fail after saving order'),
     };
 
     return Container(
@@ -986,13 +997,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.bug_report_outlined, color: Color(0xFF5B4B9A)),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Debug: Simulate Failure',
+                  tr('Debug: Simulate Failure'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF5B4B9A),
@@ -1002,9 +1013,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Debug builds only. Fires once on the next order. '
-            'Then force-close and reopen the app to test recovery.',
+          Text(
+            tr(
+              'Debug builds only. Fires once on the next order. Then force-close and reopen the app to test recovery.',
+            ),
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
           const SizedBox(height: 8),
@@ -1040,13 +1052,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.error_outline, color: Color(0xFFB3261E)),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Order could not be completed',
+                  tr('Order could not be completed'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFB3261E),
@@ -1059,9 +1071,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Text(error, style: const TextStyle(fontSize: 13)),
           if (_rejection != null) ...[
             const SizedBox(height: 8),
-            const Text(
-              'This order cannot be placed as it is. Cancel it to '
-              'review your cart; your products stay in the cart.',
+            Text(
+              tr(
+                'This order cannot be placed as it is. Cancel it to review your cart; your products stay in the cart.',
+              ),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -1071,15 +1084,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               icon: const Icon(Icons.undo),
               label: Text(
                 _rejection!.isComboChange
-                    ? 'Remove Combo and Review Cart'
-                    : 'Cancel Order and Review Cart',
+                    ? tr('Remove Combo and Review Cart')
+                    : tr('Cancel Order and Review Cart'),
               ),
             ),
           ] else if (isProtected) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Your cart is locked to protect this order. '
-              'Tap Retry to finish it. The same order will be used.',
+            Text(
+              tr(
+                'Your cart is locked to protect this order. Tap Retry to finish it. The same order will be used.',
+              ),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ],
@@ -1144,8 +1158,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Unable to load saved addresses.',
+              Text(
+                tr('Unable to load saved addresses.'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
@@ -1154,7 +1168,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               OutlinedButton.icon(
                 onPressed: _loadSavedAddresses,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(tr('Retry')),
               ),
             ],
           ),
@@ -1174,20 +1188,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 color: _brandGreen,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'No saved delivery addresses',
+              Text(
+                tr('No saved delivery addresses'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Add a delivery address to continue with home delivery.',
+              Text(
+                tr('Add a delivery address to continue with home delivery.'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _addNewAddress,
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('Add New Address'),
+                label: Text(tr('Add New Address')),
                 style: FilledButton.styleFrom(
                   backgroundColor: _brandGreen,
                   foregroundColor: Colors.white,
@@ -1238,7 +1252,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  address.label,
+                                  tr(address.label),
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -1247,8 +1261,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                               if (address.isDefault) ...[
                                 const SizedBox(width: 8),
-                                const Chip(
-                                  label: Text('Default'),
+                                Chip(
+                                  label: Text(tr('Default')),
                                   backgroundColor: Color(0xFFEAF4DB),
                                   visualDensity: VisualDensity.compact,
                                 ),
@@ -1279,7 +1293,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         OutlinedButton.icon(
           onPressed: _addNewAddress,
           icon: const Icon(Icons.add_location_alt_outlined),
-          label: const Text('Add New Address'),
+          label: Text(tr('Add New Address')),
           style: OutlinedButton.styleFrom(
             foregroundColor: _brandGreen,
             side: const BorderSide(color: _brandGreen),
@@ -1313,7 +1327,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             value: _billingSame,
             activeColor: _brandGreen,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Billing address same as delivery address'),
+            title: Text(tr('Billing address same as delivery address')),
             onChanged: (on) => setState(() {
               _billingSame = on ?? true;
               if (!_billingSame &&
@@ -1333,16 +1347,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: others.isEmpty
-                  ? const Text(
-                      'Add another address to bill this order to it.',
+                  ? Text(
+                      tr('Add another address to bill this order to it.'),
                       style: TextStyle(color: Colors.black54),
                     )
                   : DropdownButtonFormField<String>(
                       key: const Key('billing-address'),
                       initialValue: _billingAddressId,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Bill to',
+                      decoration: InputDecoration(
+                        labelText: tr('Bill to'),
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -1351,7 +1365,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           DropdownMenuItem(
                             value: a.id,
                             child: Text(
-                              '${a.label}: ${a.recipientName}, '
+                              '${tr(a.label)}: ${a.recipientName}, '
                               '${a.formattedAddress}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1370,7 +1384,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Delivery Instructions (Optional)'),
+        _sectionTitle(tr('Delivery Instructions (Optional)')),
         TextField(
           controller: _deliveryInstructionsController,
           minLines: 2,
@@ -1380,9 +1394,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           textCapitalization: TextCapitalization.sentences,
           keyboardType: TextInputType.multiline,
           decoration: InputDecoration(
-            hintText:
-                'E.g. Leave the milk at the main gate '
-                'or call when you arrive.',
+            hintText: tr(
+              'E.g. Leave the milk at the main gate or call when you arrive.',
+            ),
             prefixIcon: const Icon(
               Icons.edit_note_outlined,
               color: _brandGreen,
@@ -1395,9 +1409,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'These instructions apply only to this checkout preview. '
-          'They are not saved to your delivery address.',
+        Text(
+          tr(
+            'These instructions apply only to this checkout preview. They are not saved to your delivery address.',
+          ),
           style: TextStyle(color: Colors.black54, fontSize: 12),
         ),
       ],
@@ -1448,36 +1463,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final instructions = _deliveryInstructionsController.text.trim();
 
-    final fulfillmentText = isDelivery ? 'Home Delivery' : 'Store Pickup';
+    final fulfillmentText = isDelivery
+        ? tr('Home Delivery')
+        : tr('Store Pickup');
 
     final paymentText = _paymentMethod == OrderPaymentMethod.online
         ? (_serverMode
-              ? 'Pay Online (UPI / Card / Net Banking)'
-              : 'Online Payment')
+              ? tr('Pay Online (UPI / Card / Net Banking)')
+              : tr('Online Payment'))
         : _serverMode
-        ? 'Cash on Delivery'
-        : 'Cash on Delivery / Pickup';
+        ? tr('Cash on Delivery')
+        : tr('Cash on Delivery / Pickup');
 
     final rules = _rules;
 
     final addressText = _addressesLoading
-        ? 'Loading saved addresses...'
+        ? tr('Loading saved addresses...')
         : _addressError != null
-        ? 'Unable to load delivery address'
+        ? tr('Unable to load delivery address')
         : selectedAddress == null
-        ? 'No delivery address selected'
+        ? tr('No delivery address selected')
         : '${selectedAddress.recipientName}\n'
               '${selectedAddress.phoneNumber}\n'
               '${selectedAddress.formattedAddress}';
 
     final subtotalText = hasUnpricedProducts
-        ? 'Pending pricing'
+        ? tr('Pending pricing')
         : '₹${sudhamrtamCart.subtotal.toStringAsFixed(2)}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Final Checkout Review'),
+        _sectionTitle(tr('Final Checkout Review')),
 
         Card(
           shape: RoundedRectangleBorder(
@@ -1489,13 +1506,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.fact_check_outlined, color: _brandGreen),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Review Your Checkout Details',
+                        tr('Review Your Checkout Details'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -1509,7 +1526,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const Divider(),
 
                 _reviewRow(
-                  label: 'Fulfillment',
+                  label: tr('Fulfillment'),
                   value: fulfillmentText,
                   icon: isDelivery
                       ? Icons.local_shipping_outlined
@@ -1520,7 +1537,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const Divider(),
 
                   _reviewRow(
-                    label: 'Deliver To',
+                    label: tr('Deliver To'),
                     value: addressText,
                     icon: Icons.location_on_outlined,
                   ),
@@ -1529,7 +1546,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                   if (_serverMode && rules != null) ...[
                     _reviewRow(
-                      label: 'Delivery',
+                      label: tr('Delivery'),
                       value: _deliveryDateText(rules),
                       icon: Icons.event_outlined,
                     ),
@@ -1537,9 +1554,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
 
                   _reviewRow(
-                    label: 'Instructions',
+                    label: tr('Instructions'),
                     value: instructions.isEmpty
-                        ? 'No special instructions'
+                        ? tr('No special instructions')
                         : instructions,
                     icon: Icons.notes_outlined,
                   ),
@@ -1548,7 +1565,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const Divider(),
 
                 _reviewRow(
-                  label: 'Payment',
+                  label: tr('Payment'),
                   value: paymentText,
                   icon: Icons.payments_outlined,
                 ),
@@ -1556,13 +1573,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const Divider(),
 
                 _reviewRow(
-                  label: 'Products',
+                  label: tr('Products'),
                   value: '${sudhamrtamCart.uniqueItemCount}',
                   icon: Icons.shopping_bag_outlined,
                 ),
 
                 _reviewRow(
-                  label: 'Total Units',
+                  label: tr('Total Units'),
                   value: '${sudhamrtamCart.totalQuantity}',
                   icon: Icons.inventory_2_outlined,
                 ),
@@ -1570,19 +1587,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const Divider(),
 
                 _reviewRow(
-                  label: 'Subtotal',
+                  label: tr('Subtotal'),
                   value: subtotalText,
                   icon: Icons.currency_rupee,
                 ),
 
                 if (_shownCouponCode != null && !hasUnpricedProducts) ...[
                   _reviewRow(
-                    label: 'Coupon $_shownCouponCode',
+                    label: tr('Coupon {code}', {'code': _shownCouponCode}),
                     value: '−₹${_couponRupees.toStringAsFixed(2)}',
                     icon: Icons.local_offer_outlined,
                   ),
                   _reviewRow(
-                    label: 'Total to pay',
+                    label: tr('Total to pay'),
                     value:
                         '₹${(sudhamrtamCart.subtotal - _couponRupees).toStringAsFixed(2)}',
                     icon: Icons.payments_outlined,
@@ -1597,12 +1614,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
         Text(
           _serverMode
-              ? 'Pay in cash when your order is delivered.'
+              ? tr('Pay in cash when your order is delivered.')
               : widget.enableTestOrders
-              ? 'Test mode: orders are saved on this phone only. '
-                    'No payment is taken.'
-              : 'This summary is for review only. '
-                    'No order or payment will be created.',
+              ? tr(
+                  'Test mode: orders are saved on this phone only. No payment is taken.',
+                )
+              : tr(
+                  'This summary is for review only. No order or payment will be created.',
+                ),
           style: const TextStyle(color: Colors.black54, fontSize: 12),
         ),
       ],
@@ -1620,13 +1639,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.warning_amber_outlined, color: Color(0xFFB26A00)),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Checkout Requirements',
+                  tr('Checkout Requirements'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF8A5200),
@@ -1677,12 +1696,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.info_outline, color: _brandGreen),
               SizedBox(width: 8),
               Text(
-                'Checkout Status',
+                tr('Checkout Status'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ],
@@ -1690,27 +1709,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(height: 8),
           Text(
             !isValid
-                ? 'Please review the checkout requirements '
-                      'above. Order placement is currently '
-                      'unavailable.'
+                ? tr(
+                    'Please review the checkout requirements above. Order placement is currently unavailable.',
+                  )
                 : _serverMode && _paysOnline
-                ? 'Ready to place your order. You pay online on the '
-                      'next screen.'
+                ? tr(
+                    'Ready to place your order. You pay online on the next screen.',
+                  )
                 : _serverMode
-                ? 'Ready to place your order. It is sent to '
-                      'Sudhamrtam and paid in cash on delivery.'
+                ? tr(
+                    'Ready to place your order. It is sent to Sudhamrtam and paid in cash on delivery.',
+                  )
                 : !widget.enableTestOrders
-                ? 'Initial checkout checks passed. '
-                      'Order placement remains disabled '
-                      'until the remaining business and '
-                      'payment requirements are verified.'
+                ? tr(
+                    'Initial checkout checks passed. Order placement remains disabled until the remaining business and payment requirements are verified.',
+                  )
                 : _paymentMethod != OrderPaymentMethod.cashOnDelivery
-                ? 'Online payment is not available yet. '
-                      'Choose Cash on Delivery / Pickup '
-                      'to place a test order.'
-                : 'Checks passed. You can place a test order. '
-                      'It is saved on this phone only and is '
-                      'not sent to Sudhamrtam.',
+                ? tr(
+                    'Online payment is not available yet. Choose Cash on Delivery / Pickup to place a test order.',
+                  )
+                : tr(
+                    'Checks passed. You can place a test order. It is saved on this phone only and is not sent to Sudhamrtam.',
+                  ),
           ),
         ],
       ),
@@ -1720,21 +1740,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// The line under Place Order.
   String get _footnote => _serverMode
       ? (_paysOnline
-            ? 'Your order is sent to Sudhamrtam. You pay online on the '
-                  'next screen.'
-            : 'Your order is sent to Sudhamrtam. Cash on Delivery.')
+            ? tr(
+                'Your order is sent to Sudhamrtam. You pay online on the next screen.',
+              )
+            : tr('Your order is sent to Sudhamrtam. Cash on Delivery.'))
       : widget.enableTestOrders
-      ? 'Test order — saved on this phone only. '
-            'Not sent to Sudhamrtam. No payment is taken.'
-      : 'No order or payment will be created from this preview screen.';
+      ? tr(
+          'Test order — saved on this phone only. Not sent to Sudhamrtam. No payment is taken.',
+        )
+      : tr('No order or payment will be created from this preview screen.');
 
   String get _paymentText => _paymentMethod == OrderPaymentMethod.online
       ? (_serverMode
-            ? 'Pay Online (UPI / Card / Net Banking)'
-            : 'Online Payment')
+            ? tr('Pay Online (UPI / Card / Net Banking)')
+            : tr('Online Payment'))
       : _serverMode
-      ? 'Cash on Delivery'
-      : 'Cash on Delivery / Pickup';
+      ? tr('Cash on Delivery')
+      : tr('Cash on Delivery / Pickup');
 
   /// A numbered step on the left of the website checkout.
   Widget _wideStep(int number, String title, Widget child, {Key? key}) {
@@ -1838,7 +1860,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final isDelivery = _fulfillmentMethod == FulfillmentMethod.delivery;
     final rules = _rules;
     final count = sudhamrtamCart.totalQuantity;
-    final itemsLabel = '$count ${count == 1 ? 'item' : 'items'}';
+    final itemsLabel = count == 1
+        ? tr('1 item')
+        : tr('{n} items', {'n': count});
     final fee = (rules?.deliveryFeePaise ?? 0) / 100;
     final subtotal = sudhamrtamCart.subtotal;
 
@@ -1878,7 +1902,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               crossAxisAlignment: WrapCrossAlignment.end,
               children: [
                 Text(
-                  'Review your order',
+                  tr('Review your order'),
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -1898,13 +1922,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   key: const Key('checkoutEditCart'),
                   onPressed: () => openTab(context, cartTab),
                   icon: const Icon(Icons.shopping_cart_outlined, size: 18),
-                  label: const Text('Edit cart'),
+                  label: Text(tr('Edit cart')),
                 ),
                 TextButton.icon(
                   key: const Key('checkoutContinueShopping'),
                   onPressed: () => openTab(context, shopTab),
                   icon: const Icon(Icons.storefront_outlined, size: 18),
-                  label: const Text('Continue shopping'),
+                  label: Text(tr('Continue shopping')),
                 ),
               ],
             ),
@@ -1915,7 +1939,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         // 1. Where.
         _wideStep(
           1,
-          _serverMode ? 'Delivery address' : 'Delivery or pickup',
+          _serverMode ? tr('Delivery address') : tr('Delivery or pickup'),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1924,8 +1948,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     option(
                       key: const Key('checkout-option-delivery'),
-                      title: 'Home Delivery',
-                      subtitle: 'Deliver to your selected address',
+                      title: tr('Home Delivery'),
+                      subtitle: tr('Deliver to your selected address'),
                       icon: Icons.local_shipping_outlined,
                       selected: isDelivery,
                       onTap: () {
@@ -1938,8 +1962,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(width: 12),
                     option(
                       key: const Key('checkout-option-pickup'),
-                      title: 'Store Pickup',
-                      subtitle: 'Collect your order from Sudhamrtam',
+                      title: tr('Store Pickup'),
+                      subtitle: tr('Collect your order from Sudhamrtam'),
                       icon: Icons.storefront_outlined,
                       selected: !isDelivery,
                       onTap: () => setState(
@@ -1960,7 +1984,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (isDelivery)
           _wideStep(
             2,
-            'Delivery date and instructions',
+            tr('Delivery date and instructions'),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1977,15 +2001,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         // 3. How to pay.
         _wideStep(
           isDelivery ? 3 : 2,
-          'Payment',
+          tr('Payment'),
           Row(
             children: [
               option(
                 key: const Key('checkout-option-cod'),
                 title: _serverMode
-                    ? 'Cash on Delivery'
-                    : 'Cash on Delivery / Pickup',
-                subtitle: 'Pay when you receive your order',
+                    ? tr('Cash on Delivery')
+                    : tr('Cash on Delivery / Pickup'),
+                subtitle: tr('Pay when you receive your order'),
                 icon: Icons.payments_outlined,
                 selected: _paymentMethod == OrderPaymentMethod.cashOnDelivery,
                 onTap: () => setState(
@@ -1996,10 +2020,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(width: 12),
                 option(
                   key: const Key('checkout-option-online'),
-                  title: _serverMode ? 'Pay Online' : 'Online Payment',
+                  title: _serverMode ? tr('Pay Online') : tr('Online Payment'),
                   subtitle: _serverMode
-                      ? 'UPI, cards and net banking (Cashfree)'
-                      : 'UPI, cards and other online options',
+                      ? tr('UPI, cards and net banking (Cashfree)')
+                      : tr('UPI, cards and other online options'),
                   icon: Icons.credit_card_outlined,
                   selected: _paymentMethod == OrderPaymentMethod.online,
                   onTap: () => setState(
@@ -2015,7 +2039,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         // 4. What.
         _wideStep(
           isDelivery ? 4 : 3,
-          'Your items',
+          tr('Your items'),
           Column(
             children: [
               for (final item in items)
@@ -2054,7 +2078,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Text(
                         item.product.price.isFinite && item.product.price > 0
                             ? rupees(item.totalPrice)
-                            : 'Pending',
+                            : tr('Pending'),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -2068,11 +2092,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
 
     final addressText = !isDelivery
-        ? 'Store pickup'
+        ? tr('Store pickup')
         : _addressesLoading
-        ? 'Loading saved addresses...'
+        ? tr('Loading saved addresses...')
         : selectedAddress == null
-        ? 'No delivery address selected'
+        ? tr('No delivery address selected')
         : '${selectedAddress.recipientName}, '
               '${selectedAddress.formattedAddress}';
 
@@ -2088,27 +2112,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Order summary',
+          Text(
+            tr('Order summary'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
           _summaryLine(
-            'Items ($itemsLabel)',
-            hasUnpricedProducts ? 'Pending' : rupees(subtotal),
+            tr('Items ({items})', {'items': itemsLabel}),
+            hasUnpricedProducts ? tr('Pending') : rupees(subtotal),
           ),
           if (_shownCouponCode != null && !hasUnpricedProducts)
             _summaryLine(
-              'Coupon $_shownCouponCode',
+              tr('Coupon {code}', {'code': _shownCouponCode}),
               '−${rupees(_couponRupees)}',
             ),
           if (_serverMode && rules != null)
-            _summaryLine('Delivery', fee == 0 ? 'Free' : rupees(fee)),
+            _summaryLine(tr('Delivery'), fee == 0 ? tr('Free') : rupees(fee)),
           const Divider(height: 18),
           _summaryLine(
-            'Order total',
+            tr('Order total'),
             hasUnpricedProducts
-                ? 'Pending'
+                ? tr('Pending')
                 : rupees(subtotal - _couponRupees + fee),
             bold: true,
           ),
@@ -2120,7 +2144,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (isDelivery && _serverMode && rules != null)
             _summaryChoice(
               Icons.event_outlined,
-              'Delivery: ${_deliveryDateText(rules)}',
+              tr('Delivery: {date}', {'date': _deliveryDateText(rules)}),
             ),
           _summaryChoice(
             isDelivery ? Icons.location_on_outlined : Icons.storefront_outlined,
@@ -2208,7 +2232,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Checkout')),
+      appBar: PageAppBar(title: Text(tr('Checkout'))),
       body: AnimatedBuilder(
         animation: sudhamrtamCart,
         builder: (context, child) {
@@ -2221,7 +2245,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           }
 
           if (items.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
@@ -2234,7 +2258,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     SizedBox(height: 16),
                     Text(
-                      'Your cart is empty',
+                      tr('Your cart is empty'),
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -2242,7 +2266,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'Please add products before checkout.',
+                      tr('Please add products before checkout.'),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -2297,20 +2321,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           _paysOnline)));
 
           final placeOrderLabel = !_ordersEnabled
-              ? 'Ordering unavailable in this version'
+              ? tr('Ordering unavailable in this version')
               : _serverMode
               ? (_isSubmitting
-                    ? 'Placing Order...'
+                    ? tr('Placing Order...')
                     : isRetry
-                    ? 'Retry Order'
+                    ? tr('Retry Order')
                     : _paysOnline
-                    ? 'Place Order & Pay'
-                    : 'Place Order')
+                    ? tr('Place Order & Pay')
+                    : tr('Place Order'))
               : _isSubmitting
-              ? 'Placing Test Order...'
+              ? tr('Placing Test Order...')
               : isRetry
-              ? 'Retry Test Order'
-              : 'Place Test Order';
+              ? tr('Retry Test Order')
+              : tr('Place Test Order');
 
           // A website (owner, 2026-11-24): two columns, the order
           // box with Place Order always in view.
@@ -2333,13 +2357,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                'Review Your Order',
+                tr('Review Your Order'),
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Please review your products and preferences.',
+              Text(
+                tr('Please review your products and preferences.'),
                 style: TextStyle(color: Colors.black54),
               ),
               const SizedBox(height: 12),
@@ -2353,19 +2377,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     key: const Key('checkoutEditCart'),
                     onPressed: () => openTab(context, cartTab),
                     icon: const Icon(Icons.shopping_cart_outlined),
-                    label: const Text('Edit cart'),
+                    label: Text(tr('Edit cart')),
                   ),
                   OutlinedButton.icon(
                     key: const Key('checkoutContinueShopping'),
                     onPressed: () => openTab(context, shopTab),
                     icon: const Icon(Icons.storefront_outlined),
-                    label: const Text('Continue shopping'),
+                    label: Text(tr('Continue shopping')),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
 
-              _sectionTitle('Order Summary'),
+              _sectionTitle(tr('Order Summary')),
 
               Card(
                 child: Padding(
@@ -2409,7 +2433,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 item.product.price.isFinite &&
                                         item.product.price > 0
                                     ? '₹${item.totalPrice.toStringAsFixed(2)}'
-                                    : 'Pending',
+                                    : tr('Pending'),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -2422,8 +2446,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Total Products',
+                          Text(
+                            tr('Total Products'),
                             style: TextStyle(color: Colors.black54),
                           ),
                           Text('${sudhamrtamCart.uniqueItemCount}'),
@@ -2433,8 +2457,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Total Units',
+                          Text(
+                            tr('Total Units'),
                             style: TextStyle(color: Colors.black54),
                           ),
                           Text('${sudhamrtamCart.totalQuantity}'),
@@ -2444,13 +2468,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Product Subtotal',
+                          Text(
+                            tr('Product Subtotal'),
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           Text(
                             hasUnpricedProducts
-                                ? 'Pending pricing'
+                                ? tr('Pending pricing')
                                 : '₹${sudhamrtamCart.subtotal.toStringAsFixed(2)}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
@@ -2465,11 +2489,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
 
               const SizedBox(height: 24),
-              _sectionTitle(_serverMode ? 'Delivery' : 'Delivery or Pickup'),
+              _sectionTitle(
+                _serverMode ? tr('Delivery') : tr('Delivery or Pickup'),
+              ),
 
               _optionCard(
-                title: 'Home Delivery',
-                subtitle: 'Deliver to your selected address',
+                title: tr('Home Delivery'),
+                subtitle: tr('Deliver to your selected address'),
                 icon: Icons.local_shipping_outlined,
                 selected: _fulfillmentMethod == FulfillmentMethod.delivery,
                 onTap: () {
@@ -2483,8 +2509,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               // Delivery only at launch (owner decision).
               if (!_serverMode)
                 _optionCard(
-                  title: 'Store Pickup',
-                  subtitle: 'Collect your order from Sudhamrtam',
+                  title: tr('Store Pickup'),
+                  subtitle: tr('Collect your order from Sudhamrtam'),
                   icon: Icons.storefront_outlined,
                   selected: _fulfillmentMethod == FulfillmentMethod.pickup,
                   onTap: () {
@@ -2496,7 +2522,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               if (_fulfillmentMethod == FulfillmentMethod.delivery) ...[
                 const SizedBox(height: 20),
-                _sectionTitle('Select Delivery Address'),
+                _sectionTitle(tr('Select Delivery Address')),
                 _buildAddressSelection(),
 
                 if (_serverMode &&
@@ -2511,13 +2537,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
 
               const SizedBox(height: 24),
-              _sectionTitle('Payment Method'),
+              _sectionTitle(tr('Payment Method')),
 
               _optionCard(
                 title: _serverMode
-                    ? 'Cash on Delivery'
-                    : 'Cash on Delivery / Pickup',
-                subtitle: 'Pay when you receive your order',
+                    ? tr('Cash on Delivery')
+                    : tr('Cash on Delivery / Pickup'),
+                subtitle: tr('Pay when you receive your order'),
                 icon: Icons.payments_outlined,
                 selected: _paymentMethod == OrderPaymentMethod.cashOnDelivery,
                 onTap: () {
@@ -2531,10 +2557,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               // (Cashfree); local test orders keep the old option.
               if (!_serverMode || _onlineOffered)
                 _optionCard(
-                  title: _serverMode ? 'Pay Online' : 'Online Payment',
+                  title: _serverMode ? tr('Pay Online') : tr('Online Payment'),
                   subtitle: _serverMode
-                      ? 'UPI, cards and net banking (Cashfree)'
-                      : 'UPI, cards and other online options',
+                      ? tr('UPI, cards and net banking (Cashfree)')
+                      : tr('UPI, cards and other online options'),
                   icon: Icons.credit_card_outlined,
                   selected: _paymentMethod == OrderPaymentMethod.online,
                   onTap: () {
@@ -2548,7 +2574,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               // Discount coupon (owner request 2026-12-03).
               if (_couponsOffered || _shownCouponCode != null) ...[
-                _sectionTitle('Coupon'),
+                _sectionTitle(tr('Coupon')),
                 _buildCouponBox(isRetry: isRetry),
                 const SizedBox(height: 24),
               ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../lang.dart';
+
 /// How far back a list goes (owner request 2026-11-26): orders,
 /// messages, help queries and milk bills.
 enum Period {
@@ -55,7 +57,7 @@ class PeriodFilter extends StatelessWidget {
     final on = value != Period.all;
     return PopupMenuButton<Period>(
       key: const Key('period-filter'),
-      tooltip: 'Show a period',
+      tooltip: tr('Show a period'),
       initialValue: value,
       onSelected: onChanged,
       itemBuilder: (context) => [
@@ -63,7 +65,7 @@ class PeriodFilter extends StatelessWidget {
           PopupMenuItem(
             key: Key('period-${p.name}'),
             value: p,
-            child: Text(p.label),
+            child: Text(tr(p.label)),
           ),
       ],
       child: Container(
@@ -79,7 +81,7 @@ class PeriodFilter extends StatelessWidget {
             const Icon(Icons.date_range, size: 18, color: _green),
             const SizedBox(width: 6),
             Text(
-              value.label,
+              tr(value.label),
               key: const Key('period-label'),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),

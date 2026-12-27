@@ -9,6 +9,7 @@ import 'product_details_screen.dart';
 import 'product_image.dart';
 import 'shuddham_heading.dart';
 import 'shuddham_types.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -78,13 +79,15 @@ class ShopScreen extends StatelessWidget {
                   sliver: SliverList.list(
                     children: [
                       Text(
-                        'Our Products',
+                        tr('Our Products'),
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Discover pure dairy, wood-pressed oils and natural honey.',
+                      Text(
+                        tr(
+                          'Discover pure dairy, wood-pressed oils and natural honey.',
+                        ),
                       ),
                       if (repository.canUseServer)
                         _CatalogStatus(repository: repository),
@@ -103,7 +106,7 @@ class ShopScreen extends StatelessWidget {
                                   padding: const EdgeInsets.only(right: 8),
                                   child: ChoiceChip(
                                     key: Key('shopCategory_${option ?? 'all'}'),
-                                    label: Text(option ?? 'All'),
+                                    label: Text(option ?? tr('All')),
                                     selected: option == selected,
                                     selectedColor: _green.withValues(
                                       alpha: 0.25,
@@ -118,10 +121,10 @@ class ShopScreen extends StatelessWidget {
                       ],
                       const SizedBox(height: 20),
                       if (products.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(24),
                           child: Text(
-                            'No products are available yet.',
+                            tr('No products are available yet.'),
                             textAlign: TextAlign.center,
                           ),
                         )
@@ -141,9 +144,9 @@ class ShopScreen extends StatelessWidget {
                         ],
                       ],
                       const SizedBox(height: 20),
-                      const Center(
+                      Center(
                         child: Text(
-                          'Pure • Natural • Traditional',
+                          tr('Pure • Natural • Traditional'),
                           style: TextStyle(
                             color: _green,
                             fontWeight: FontWeight.w600,
@@ -207,11 +210,11 @@ class _CatalogStatus extends StatelessWidget {
     final String? text;
 
     if (repository.isRefreshing) {
-      text = 'Updating prices…';
+      text = tr('Updating prices…');
     } else if (repository.lastRefreshError != null) {
       text = repository.source == CatalogSource.cached
-          ? 'Could not reach the server. Showing saved prices.'
-          : 'Could not reach the server. Showing standard prices.';
+          ? tr('Could not reach the server. Showing saved prices.')
+          : tr('Could not reach the server. Showing standard prices.');
     } else {
       text = null;
     }
@@ -313,15 +316,17 @@ class _ProductCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 !available
-                    ? 'Out of stock'
+                    ? tr('Out of stock')
                     : sizesOnSale > 1
-                    ? 'From ₹${product.price.toStringAsFixed(0)}'
+                    ? tr('From ₹{price}', {
+                        'price': product.price.toStringAsFixed(0),
+                      })
                     : '₹${product.price.toStringAsFixed(0)} / ${product.unit}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: color),
               ),
               if (available && (product.stockLeft ?? 0) > 0)
                 Text(
-                  'Only ${product.stockLeft} left',
+                  tr('Only {n} left', {'n': product.stockLeft}),
                   key: Key('stock-left-${product.id}'),
                   style: const TextStyle(
                     fontSize: 12,
@@ -343,7 +348,7 @@ class _ProductCard extends StatelessWidget {
                   ),
               if (sizesOnSale > 1)
                 Text(
-                  '$sizesOnSale sizes',
+                  tr('{n} sizes', {'n': sizesOnSale}),
                   key: Key('sizes-${product.id}'),
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),

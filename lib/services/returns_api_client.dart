@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../core/lang.dart';
+
 /// Asking for a return failed. [code] is the server's stable code when
 /// it refused (TOO_LATE, NOT_RETURNABLE...), null for connection
 /// problems.
@@ -316,12 +318,12 @@ class ReturnsApiClient {
   ) {
     final status = response.statusCode;
     if (status == 401) {
-      return const ReturnsException('Please sign in again.', code: 'SIGN_IN');
+      return ReturnsException(tr('Please sign in again.'), code: 'SIGN_IN');
     }
     final code = json?['error'] as String?;
     if (code != null) {
       return ReturnsException(
-        json?['message'] as String? ?? 'Sudhamrtam could not take this.',
+        json?['message'] as String? ?? tr('Sudhamrtam could not take this.'),
         code: code,
       );
     }
@@ -337,7 +339,7 @@ class ReturnsApiClient {
   ]) async {
     final session = token();
     if (session == null) {
-      throw const ReturnsException('Please sign in first.', code: 'SIGN_IN');
+      throw ReturnsException(tr('Please sign in first.'), code: 'SIGN_IN');
     }
     final request = http.Request(method, _baseUri.resolve(path))
       ..headers['authorization'] = 'Bearer $session';
@@ -350,8 +352,8 @@ class ReturnsApiClient {
         await _http.send(request).timeout(timeout),
       ).timeout(timeout);
     } on Exception {
-      throw const ReturnsException(
-        'Could not reach Sudhamrtam. Check your connection and try again.',
+      throw ReturnsException(
+        tr('Could not reach Sudhamrtam. Check your connection and try again.'),
       );
     }
   }

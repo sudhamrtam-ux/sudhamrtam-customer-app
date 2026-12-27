@@ -5,6 +5,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../services/feedback_api_client.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 const _months = [
@@ -75,7 +76,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       final mine = await api.fetchMine();
       if (mounted) setState(() => _mine = mine);
     } on FeedbackException catch (error) {
-      if (mounted) setState(() => _loadError = error.message);
+      if (mounted) setState(() => _loadError = tr(error.message));
     }
   }
 
@@ -100,11 +101,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         _message.clear();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thank you! Your feedback was sent.')),
+        SnackBar(content: Text(tr('Thank you! Your feedback was sent.'))),
       );
       await _load();
     } on FeedbackException catch (error) {
-      if (mounted) setState(() => _sendError = error.message);
+      if (mounted) setState(() => _sendError = tr(error.message));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -114,14 +115,15 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget build(BuildContext context) {
     final api = _api;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Send Feedback')),
+      appBar: PageAppBar(title: Text(tr('Send Feedback'))),
       body: SafeArea(
         child: api == null
-            ? const _Notice('Feedback needs a connection to Sudhamrtam.')
+            ? _Notice(tr('Feedback needs a connection to Sudhamrtam.'))
             : !api.isSignedIn
-            ? const _Notice(
-                'Please sign in on the Account tab to send feedback, so we '
-                'can get back to you.',
+            ? _Notice(
+                tr(
+                  'Please sign in on the Account tab to send feedback, so we can get back to you.',
+                ),
               )
             : RefreshIndicator(
                 color: _brandGreen,
@@ -147,20 +149,22 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'How are we doing?',
+          tr('How are we doing?'),
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 4),
-        const Text('Your feedback goes straight to the Sudhamrtam team.'),
+        Text(tr('Your feedback goes straight to the Sudhamrtam team.')),
         const SizedBox(height: 16),
         Row(
           children: [
             for (var star = 1; star <= 5; star++)
               IconButton(
                 key: Key('feedback-star-$star'),
-                tooltip: star == 1 ? '1 star' : '$star stars',
+                tooltip: star == 1
+                    ? tr('1 star')
+                    : tr('{star} stars', {'star': star}),
                 iconSize: 36,
                 onPressed: _sending
                     ? null
@@ -177,7 +181,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        Text('What is it about?', style: theme.textTheme.titleSmall),
+        Text(tr('What is it about?'), style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -186,7 +190,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             for (final MapEntry(key: id, value: label)
                 in feedbackTopics.entries)
               ChoiceChip(
-                label: Text(label),
+                label: Text(tr(label)),
                 selected: _topic == id,
                 selectedColor: _brandGreen.withValues(alpha: 0.25),
                 onSelected: _sending
@@ -204,8 +208,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           minLines: 3,
           maxLines: 6,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Tell us more (optional)',
+          decoration: InputDecoration(
+            labelText: tr('Tell us more (optional)'),
             border: OutlineInputBorder(),
           ),
         ),
@@ -227,14 +231,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Send Feedback'),
+                : Text(tr('Send Feedback')),
           ),
         ),
         if (!ready && !_sending)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Choose the stars and a topic to send.',
+              tr('Choose the stars and a topic to send.'),
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -248,13 +252,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your earlier feedback', style: theme.textTheme.titleMedium),
+        Text(tr('Your earlier feedback'), style: theme.textTheme.titleMedium),
         const Divider(),
         if (mine == null && _loadError != null)
           Row(
             children: [
               Expanded(child: Text(_loadError!)),
-              TextButton(onPressed: _load, child: const Text('Try again')),
+              TextButton(onPressed: _load, child: Text(tr('Try again'))),
             ],
           )
         else if (mine == null)
@@ -263,7 +267,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             child: Center(child: CircularProgressIndicator(color: _brandGreen)),
           )
         else if (mine.isEmpty)
-          const Text('Nothing sent yet.')
+          Text(tr('Nothing sent yet.'))
         else
           for (final f in mine) _SentTile(feedback: f),
       ],
@@ -289,9 +293,9 @@ class _SentTile extends StatelessWidget {
         children: [
           Text(
             '${'★' * f.rating}${'☆' * (5 - f.rating)}  ·  '
-            '${feedbackTopics[f.topic] ?? 'Other'}  ·  ${feedbackDate(f.createdAt)}',
+            '${tr(feedbackTopics[f.topic] ?? 'Other')}  ·  ${feedbackDate(f.createdAt)}',
             semanticsLabel:
-                '${f.rating} of 5 stars, ${feedbackTopics[f.topic] ?? 'Other'}, '
+                '${tr('{n} of 5 stars', {'n': f.rating})}, ${tr(feedbackTopics[f.topic] ?? 'Other')}, '
                 '${feedbackDate(f.createdAt)}',
             style: theme.textTheme.bodyMedium?.copyWith(color: Colors.black87),
           ),
@@ -301,7 +305,7 @@ class _SentTile extends StatelessWidget {
           ],
           const SizedBox(height: 4),
           Text(
-            handled ? 'Seen by Sudhamrtam' : 'Received',
+            handled ? tr('Seen by Sudhamrtam') : tr('Received'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: handled ? _brandGreen : Colors.black54,
               fontWeight: FontWeight.w600,
@@ -315,7 +319,9 @@ class _SentTile extends StatelessWidget {
                 color: _brandGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text('Sudhamrtam: ${f.handledNote}'),
+              child: Text(
+                tr('Sudhamrtam: {handledNote}', {'handledNote': f.handledNote}),
+              ),
             ),
         ],
       ),

@@ -12,6 +12,8 @@ import '../../services/phone_auth_service.dart';
 import 'address_numbers_screen.dart';
 import 'profile_details_screen.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
+import '../../core/language_switch.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -84,7 +86,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
         : normaliseIndianMobile(_phoneController.text);
 
     if (phone == null) {
-      setState(() => _error = 'Enter a valid 10-digit Indian mobile number.');
+      setState(
+        () => _error = tr('Enter a valid 10-digit Indian mobile number.'),
+      );
       return;
     }
 
@@ -112,7 +116,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           });
       }
     } on PhoneAuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -125,7 +129,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     if (codeSent == null) return;
 
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = 'Enter the 6-digit code.');
+      setState(() => _error = tr('Enter the 6-digit code.'));
       return;
     }
 
@@ -138,7 +142,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
       await widget.auth.confirmCode(codeSent.verificationId, code);
       unawaited(_finish());
     } on PhoneAuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -157,23 +161,29 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     final busy = _busy || _finishing;
 
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Sign in')),
+      appBar: PageAppBar(title: Text(tr('Sign in'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const Center(child: LanguageSwitch()),
+            const SizedBox(height: 16),
             const Icon(Icons.phone_iphone, size: 64, color: _green),
             const SizedBox(height: 16),
             Text(
-              enteringCode ? 'Enter the code' : 'Sign in with your phone',
+              enteringCode
+                  ? tr('Enter the code')
+                  : tr('Sign in with your phone'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
               enteringCode
-                  ? 'We sent a 6-digit code to $_phoneE164.'
-                  : 'We will send you a one-time code.',
+                  ? tr('We sent a 6-digit code to {phone}.', {
+                      'phone': _phoneE164,
+                    })
+                  : tr('We will send you a one-time code.'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.black54),
             ),
@@ -188,8 +198,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   FilteringTextInputFormatter.allow(RegExp(r'[\d\s+\-]')),
                   LengthLimitingTextInputFormatter(16),
                 ],
-                decoration: const InputDecoration(
-                  labelText: 'Mobile number',
+                decoration: InputDecoration(
+                  labelText: tr('Mobile number'),
                   prefixText: '+91 ',
                   border: OutlineInputBorder(),
                 ),
@@ -206,8 +216,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(6),
                 ],
-                decoration: const InputDecoration(
-                  labelText: '6-digit code',
+                decoration: InputDecoration(
+                  labelText: tr('6-digit code'),
                   border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _confirmCode(),
@@ -235,7 +245,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : Text(enteringCode ? 'Verify and sign in' : 'Send code'),
+                  : Text(
+                      enteringCode ? tr('Verify and sign in') : tr('Send code'),
+                    ),
             ),
             if (enteringCode) ...[
               const SizedBox(height: 8),
@@ -244,11 +256,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 children: [
                   TextButton(
                     onPressed: busy ? null : _changeNumber,
-                    child: const Text('Change number'),
+                    child: Text(tr('Change number')),
                   ),
                   TextButton(
                     onPressed: busy ? null : () => _requestCode(resend: true),
-                    child: const Text('Resend code'),
+                    child: Text(tr('Resend code')),
                   ),
                 ],
               ),

@@ -9,6 +9,7 @@ import 'quantity_bill.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
 import '../../models/order_cutoff.dart';
+import '../../core/lang.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final String productId;
@@ -49,8 +50,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       sudhamrtamCatalog.productById(widget.productId)?.stockLeft != null;
 
   String get _limitText => _stockLimited
-      ? 'Only $_maxQuantity left.'
-      : 'At most $_maxQuantity of one product can be in the cart.';
+      ? tr('Only {n} left.', {'n': _maxQuantity})
+      : tr('At most {n} of one product can be in the cart.', {
+          'n': _maxQuantity,
+        });
 
   // Add the selected product and show an accurate message.
   void _addToCart() {
@@ -63,7 +66,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('${widget.productName} is out of stock right now.'),
+            content: Text(
+              tr('{name} is out of stock right now.', {
+                'name': widget.productName,
+              }),
+            ),
           ),
         );
       return;
@@ -76,12 +83,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ..showSnackBar(
           SnackBar(
             persist: false,
-            content: const Text(
-              'Your last order was not completed. Open the cart to finish '
-              'or cancel it first.',
+            content: Text(
+              tr(
+                'Your last order was not completed. Open the cart to finish or cancel it first.',
+              ),
             ),
             action: SnackBarAction(
-              label: 'VIEW CART',
+              label: tr('VIEW CART'),
               onPressed: () => openTab(context, cartTab),
             ),
           ),
@@ -122,19 +130,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     if (addedQuantity == 0) {
       message = _stockLimited
-          ? 'Only $max left of ${widget.productName}, and they are '
-                'already in your cart.'
-          : 'Maximum quantity of $max reached for '
-                '${widget.productName}.';
+          ? tr('Only {n} left of {name}, and they are already in your cart.', {
+              'n': max,
+              'name': widget.productName,
+            })
+          : tr('Maximum quantity of {n} reached for {name}.', {
+              'n': max,
+              'name': widget.productName,
+            });
     } else if (addedQuantity < _quantity) {
       message =
-          '$addedQuantity unit(s) of '
-          '${widget.productName} added. '
-          '${_stockLimited ? 'Only $max left.' : 'Maximum quantity of $max reached.'}';
+          '${tr('{n} unit(s) of {name} added.', {'n': addedQuantity, 'name': widget.productName})} '
+          '${_stockLimited ? tr('Only {n} left.', {'n': max}) : tr('Maximum quantity of {n} reached.', {'n': max})}';
     } else {
-      message =
-          '${widget.productName} added to cart '
-          '(Quantity: $addedQuantity)';
+      message = tr('{name} added to cart (Quantity: {n})', {
+        'name': widget.productName,
+        'n': addedQuantity,
+      });
     }
 
     if (!mounted) return;
@@ -150,7 +162,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           duration: const Duration(seconds: 4),
           action: addedQuantity > 0
               ? SnackBarAction(
-                  label: 'VIEW CART',
+                  label: tr('VIEW CART'),
                   onPressed: () => openTab(context, cartTab),
                 )
               : null,
@@ -249,7 +261,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         )
       else
         Text(
-          'Pack size: ${widget.unit}',
+          tr('Pack size: {unit}', {'unit': widget.unit}),
           style: const TextStyle(fontSize: 15, color: Colors.black54),
         ),
 
@@ -258,8 +270,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       // Product price
       Text(
         widget.price > 0
-            ? 'Price: ₹${widget.price.toStringAsFixed(2)}'
-            : 'Price to be updated',
+            ? tr('Price: ₹{price}', {'price': widget.price.toStringAsFixed(2)})
+            : tr('Price to be updated'),
         style: const TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.bold,
@@ -269,11 +281,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       // Stock left (owner request 2026-12-02).
       if (sudhamrtamCatalog.productById(widget.productId) case final p?)
         if (!p.isAvailable)
-          const Padding(
+          Padding(
             key: Key('details-out-of-stock'),
             padding: EdgeInsets.only(top: 6),
             child: Text(
-              'Out of stock',
+              tr('Out of stock'),
               style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700),
             ),
           )
@@ -281,7 +293,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Only ${p.stockLeft} left',
+              tr('Only {n} left', {'n': p.stockLeft}),
               key: const Key('details-stock-left'),
               style: const TextStyle(
                 color: Color(0xFFB26A00),
@@ -312,7 +324,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
       // Quantity selector heading
       Text(
-        'Select Quantity',
+        tr('Select Quantity'),
         style: Theme.of(context).textTheme.titleLarge
             ?.copyWith(fontWeight: FontWeight.bold),
       ),
@@ -352,8 +364,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 icon: const Icon(Icons.shopping_cart_outlined),
                 label: Text(
                   price > 0
-                      ? 'Add to Cart · ${billRupees(price * _quantity)}'
-                      : 'Add to Cart',
+                      ? '${tr('Add to Cart')} · ${billRupees(price * _quantity)}'
+                      : tr('Add to Cart'),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: brandGreen,
@@ -389,7 +401,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           color: const Color(0xFFF5F8F0),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.verified_outlined, color: brandGreen),
             SizedBox(width: 12),
@@ -398,7 +410,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pure • Natural • Traditional',
+                    tr('Pure • Natural • Traditional'),
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 2),
@@ -416,7 +428,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     ];
 
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Product Details')),
+      appBar: PageAppBar(title: Text(tr('Product Details'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: wide

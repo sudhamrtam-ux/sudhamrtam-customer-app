@@ -6,6 +6,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/login_numbers_client.dart';
 import '../../services/phone_auth_service.dart';
 import 'customer_name.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _red = Color(0xFFB3261E);
@@ -41,7 +42,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
       final numbers = await widget.client.list();
       if (mounted) setState(() => _numbers = numbers);
     } on LoginNumbersException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     }
   }
 
@@ -54,8 +55,8 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
     if (numbers == null || !mounted) return;
     setState(() => _numbers = numbers);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Added. They can now sign in with that number.'),
+      SnackBar(
+        content: Text(tr('Added. They can now sign in with that number.')),
       ),
     );
   }
@@ -65,21 +66,23 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Remove $who?'),
+        title: Text(tr('Remove {who}?', {'who': who})),
         content: Text(
-          '${phoneText(number.phone)} will be signed out and can no longer '
-          'open this account. Orders and subscriptions stay as they are.',
+          tr(
+            '{phone} will be signed out and can no longer open this account. Orders and subscriptions stay as they are.',
+            {'phone': phoneText(number.phone)},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep'),
+            child: Text(tr('Keep')),
           ),
           TextButton(
             key: const Key('loginNumberRemoveYes'),
             style: TextButton.styleFrom(foregroundColor: _red),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(tr('Remove')),
           ),
         ],
       ),
@@ -93,7 +96,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
       final numbers = await widget.client.remove(number.phone);
       if (mounted) setState(() => _numbers = numbers);
     } on LoginNumbersException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _removing = null);
     }
@@ -113,7 +116,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
       child: ListTile(
         leading: const Icon(Icons.phone_iphone, color: _green),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(here ? '$note · This phone' : note),
+        subtitle: Text(here ? '$note · ${tr('This phone')}' : note),
         trailing: trailing,
       ),
     );
@@ -123,15 +126,15 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
   Widget build(BuildContext context) {
     final numbers = _numbers;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Login numbers')),
+      appBar: PageAppBar(title: Text(tr('Login numbers'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Let someone at home use this account with their own mobile '
-              'number. They can order, change subscriptions, and see and '
-              'pay bills.',
+            Text(
+              tr(
+                'Let someone at home use this account with their own mobile number. They can order, change subscriptions, and see and pay bills.',
+              ),
               style: TextStyle(color: Colors.black54, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -151,7 +154,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton(
                   onPressed: _load,
-                  child: const Text('Try again'),
+                  child: Text(tr('Try again')),
                 ),
               )
             else ...[
@@ -159,7 +162,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                 numbers,
                 numbers.mainPhone,
                 title: phoneText(numbers.mainPhone),
-                note: 'Main number, used on bills',
+                note: tr('Main number, used on bills'),
               ),
               for (final other in numbers.others)
                 _tile(
@@ -167,7 +170,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                   other.phone,
                   title: other.label ?? phoneText(other.phone),
                   note: other.label == null
-                      ? 'Can sign in'
+                      ? tr('Can sign in')
                       : phoneText(other.phone),
                   trailing: !numbers.canManage
                       ? null
@@ -178,7 +181,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                         )
                       : IconButton(
                           key: Key('loginNumberRemove-${other.phone}'),
-                          tooltip: 'Remove',
+                          tooltip: tr('Remove'),
                           color: _red,
                           onPressed: _removing != null
                               ? null
@@ -188,15 +191,17 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                 ),
               const SizedBox(height: 4),
               if (!numbers.canManage)
-                const Text(
-                  'Only the main number can add or remove numbers.',
+                Text(
+                  tr('Only the main number can add or remove numbers.'),
                   key: Key('loginNumbersMainOnly'),
                   style: TextStyle(color: Colors.black54),
                 )
               else if (numbers.isFull)
                 Text(
-                  'You have added ${numbers.maxOthers} numbers, the most '
-                  'allowed. Remove one to add another.',
+                  tr(
+                    'You have added {n} numbers, the most allowed. Remove one to add another.',
+                    {'n': numbers.maxOthers},
+                  ),
                   key: const Key('loginNumbersFull'),
                   style: const TextStyle(color: Colors.black54),
                 )
@@ -210,7 +215,7 @@ class _LoginNumbersScreenState extends State<LoginNumbersScreen> {
                     minimumSize: const Size.fromHeight(50),
                   ),
                   icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Add a number'),
+                  label: Text(tr('Add a number')),
                 ),
             ],
           ],
@@ -258,7 +263,7 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
     try {
       await action();
     } on LoginNumbersException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -267,7 +272,9 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
   Future<void> _sendCode({bool resend = false}) async {
     final phone = resend ? _sentTo : normaliseIndianMobile(_phone.text);
     if (phone == null) {
-      setState(() => _error = 'Enter a valid 10-digit Indian mobile number.');
+      setState(
+        () => _error = tr('Enter a valid 10-digit Indian mobile number.'),
+      );
       return;
     }
     await _run(() async {
@@ -284,7 +291,7 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
   Future<void> _confirm() async {
     final code = _code.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = 'Enter the 6-digit code.');
+      setState(() => _error = tr('Enter the 6-digit code.'));
       return;
     }
     await _run(() async {
@@ -302,7 +309,7 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
   Widget build(BuildContext context) {
     final enteringCode = _challengeId != null;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Add a number')),
+      appBar: PageAppBar(title: Text(tr('Add a number'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -317,8 +324,8 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
                   FilteringTextInputFormatter.allow(RegExp(r'[\d\s+\-]')),
                   LengthLimitingTextInputFormatter(16),
                 ],
-                decoration: const InputDecoration(
-                  labelText: 'Their mobile number',
+                decoration: InputDecoration(
+                  labelText: tr('Their mobile number'),
                   prefixText: '+91 ',
                   border: OutlineInputBorder(),
                 ),
@@ -330,24 +337,25 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
                 enabled: !_busy,
                 textCapitalization: TextCapitalization.words,
                 inputFormatters: [LengthLimitingTextInputFormatter(30)],
-                decoration: const InputDecoration(
-                  labelText: 'Whose number is it? (optional)',
-                  hintText: 'Wife, Father, Ravi…',
+                decoration: InputDecoration(
+                  labelText: tr('Whose number is it? (optional)'),
+                  hintText: tr('Wife, Father, Ravi…'),
                   border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _sendCode(),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'We will send a code to this number, so keep that phone '
-                'near you. If the number already has an account that was '
-                'never used to order, that account is closed, with any '
-                'name and address saved in it.',
+              Text(
+                tr(
+                  'We will send a code to this number, so keep that phone near you. If the number already has an account that was never used to order, that account is closed, with any name and address saved in it.',
+                ),
                 style: TextStyle(color: Colors.black54, height: 1.4),
               ),
             ] else ...[
               Text(
-                'Ask for the 6-digit code we sent to ${phoneText(_sentTo)}.',
+                tr('Ask for the 6-digit code we sent to {phone}.', {
+                  'phone': phoneText(_sentTo),
+                }),
                 style: const TextStyle(fontSize: 16, height: 1.4),
               ),
               const SizedBox(height: 16),
@@ -361,8 +369,8 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(6),
                 ],
-                decoration: const InputDecoration(
-                  labelText: '6-digit code',
+                decoration: InputDecoration(
+                  labelText: tr('6-digit code'),
                   border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _confirm(),
@@ -393,7 +401,9 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : Text(enteringCode ? 'Add this number' : 'Send code'),
+                  : Text(
+                      enteringCode ? tr('Add this number') : tr('Send code'),
+                    ),
             ),
             if (enteringCode)
               Wrap(
@@ -406,11 +416,11 @@ class _AddLoginNumberScreenState extends State<AddLoginNumberScreen> {
                             _challengeId = null;
                             _error = null;
                           }),
-                    child: const Text('Change number'),
+                    child: Text(tr('Change number')),
                   ),
                   TextButton(
                     onPressed: _busy ? null : () => _sendCode(resend: true),
-                    child: const Text('Resend code'),
+                    child: Text(tr('Resend code')),
                   ),
                 ],
               ),

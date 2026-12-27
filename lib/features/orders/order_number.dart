@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../database/order_ref_service.dart';
 import '../checkout/order_destination.dart';
 
 /// "Order SUD0000001" when the server gave the order a short number,
 /// else the long order ID (test orders, or not known yet).
-String orderTitle(String orderId, String? orderRef) =>
-    orderRef == null ? 'Order #$orderId' : 'Order $orderRef';
+String orderTitle(String orderId, String? orderRef) => orderRef == null
+    ? tr('Order #{id}', {'id': orderId})
+    : tr('Order {ref}', {'ref': orderRef});
 
 /// The order's title, reading its short number from the phone.
 class OrderNumberText extends StatefulWidget {

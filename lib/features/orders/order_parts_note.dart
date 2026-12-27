@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/order_api_client.dart';
 import 'order_status_labels.dart';
+import '../../core/lang.dart';
 
 /// Orders delivered in parts (owner request 2026-12-09): Sudhamrtam
 /// held some items back to a later day (out of stock, from the
@@ -41,12 +42,12 @@ StatusLabel? partsHeadline(OrderPaymentStatus? server) {
   final someDelivered = server.parts.any((p) => p.status == 'delivered');
   return someDelivered
       ? StatusLabel(
-          'Partly delivered · rest $next',
+          tr('Partly delivered · rest {next}', {'next': next}),
           const Color(0xFF2E7D6B),
           Icons.local_shipping_outlined,
         )
       : StatusLabel(
-          'Arriving $next',
+          tr('Arriving {next}', {'next': next}),
           const Color(0xFF2E7D6B),
           Icons.schedule_outlined,
         );
@@ -63,14 +64,14 @@ class OrderPartsNote extends StatelessWidget {
   static String lineText(OrderItemPart p) {
     final what = '${p.name} (${p.unit}) × ${p.quantity}';
     final state = switch (p.status) {
-      'delivered' => 'delivered',
-      'not_delivered' => 'not delivered',
+      'delivered' => tr('delivered'),
+      'not_delivered' => tr('not delivered'),
       'cancelled' =>
-        'cancelled'
-            '${p.heldReason == null ? '' : ' (${heldReasonText(p.heldReason!)})'}',
+        tr('cancelled') +
+            (p.heldReason == null ? '' : ' (${heldReasonText(p.heldReason!)})'),
       _ =>
-        'arriving ${partDayText(p.deliveryDate)}'
-            '${p.heldReason == null ? '' : ' (${heldReasonText(p.heldReason!)})'}',
+        tr('arriving {day}', {'day': partDayText(p.deliveryDate)}) +
+            (p.heldReason == null ? '' : ' (${heldReasonText(p.heldReason!)})'),
     };
     return '$what: $state';
   }
@@ -92,8 +93,8 @@ class OrderPartsNote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Delivered in parts',
+          Text(
+            tr('Delivered in parts'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
@@ -114,18 +115,20 @@ class OrderPartsNote extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '₹${(s.refundDuePaise / 100).toStringAsFixed(2)} will be '
-                'refunded to you for the cancelled items.',
+                tr(
+                  '₹{amount} will be refunded to you for the cancelled items.',
+                  {'amount': (s.refundDuePaise / 100).toStringAsFixed(2)},
+                ),
                 key: const Key('order-refund-due'),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
           if (s.paymentMethod == 'cash_on_delivery' &&
               s.parts.any((p) => p.status == 'pending'))
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
-                'Cash on Delivery: you pay for each part when it comes.',
+                tr('Cash on Delivery: you pay for each part when it comes.'),
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
             ),

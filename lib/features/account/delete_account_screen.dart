@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/company.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../services/account_deletion_client.dart';
+import '../../core/lang.dart';
 
 /// Account → Delete my account (owner decisions 2026-11-15; required
 /// by Apple and Google). Refused while money is owed or a delivery is
@@ -54,7 +55,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       final check = await widget.client.check();
       if (mounted) setState(() => _check = check);
     } on AccountDeletionException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     }
   }
 
@@ -70,7 +71,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       Navigator.of(context).pop(true);
     } on AccountDeletionException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      setState(() => _error = tr(e.message));
       if (e.notSettled) await _load();
     } finally {
       if (mounted) setState(() => _deleting = false);
@@ -81,7 +82,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   Widget build(BuildContext context) {
     final check = _check;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Delete my account')),
+      appBar: PageAppBar(title: Text(tr('Delete my account'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -96,7 +97,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 text: _error!,
                 action: TextButton(
                   onPressed: _load,
-                  child: const Text('Try again'),
+                  child: Text(tr('Try again')),
                 ),
               )
             else if (!check.canDelete)
@@ -115,7 +116,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       const Icon(Icons.info_outline, size: 40, color: Color(0xFF9A5B00)),
       const SizedBox(height: 12),
       Text(
-        check.message ?? 'Your account cannot be deleted right now.',
+        check.message ?? tr('Your account cannot be deleted right now.'),
         key: const Key('deleteBlocked'),
         style: const TextStyle(fontSize: 16),
       ),
@@ -127,7 +128,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           mode: LaunchMode.externalApplication,
         ),
         icon: const Icon(Icons.call),
-        label: const Text('Call $sudhamrtamSupportPhone'),
+        label: Text(tr('Call {phone}', {'phone': sudhamrtamSupportPhone})),
       ),
     ],
   );
@@ -137,28 +138,30 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'This deletes your Sudhamrtam account at once. It cannot be undone.',
+        Text(
+          tr(
+            'This deletes your Sudhamrtam account at once. It cannot be undone.',
+          ),
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 16),
-        const _Point(
+        _Point(
           icon: Icons.delete_outline,
-          text:
-              'Erased: your name, email, photo, addresses, subscriptions, '
-              'queries and feedback. You are signed out everywhere.',
+          text: tr(
+            'Erased: your name, email, photo, addresses, subscriptions, queries and feedback. You are signed out everywhere.',
+          ),
         ),
-        const _Point(
+        _Point(
           icon: Icons.receipt_long_outlined,
-          text:
-              'Kept, as the law requires for tax records: your bills, '
-              'orders and payments.',
+          text: tr(
+            'Kept, as the law requires for tax records: your bills, orders and payments.',
+          ),
         ),
-        const _Point(
+        _Point(
           icon: Icons.phone_iphone,
-          text:
-              'You can sign up again later with the same number, as a new '
-              'customer.',
+          text: tr(
+            'You can sign up again later with the same number, as a new customer.',
+          ),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -167,8 +170,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           enabled: !_deleting,
           textCapitalization: TextCapitalization.characters,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Type DELETE to confirm',
+          decoration: InputDecoration(
+            labelText: tr('Type DELETE to confirm'),
             border: OutlineInputBorder(),
           ),
         ),
@@ -197,7 +200,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     ),
                   )
                 : const Icon(Icons.delete_forever),
-            label: Text(_deleting ? 'Deleting…' : 'Delete my account'),
+            label: Text(_deleting ? tr('Deleting…') : tr('Delete my account')),
           ),
         ),
       ],

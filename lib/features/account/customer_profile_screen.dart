@@ -8,6 +8,7 @@ import '../../database/customer_profile_database_service.dart';
 import '../../services/account_api_client.dart';
 import '../../services/account_sync_service.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   CustomerProfileScreen({super.key, AccountSyncService? account})
@@ -90,7 +91,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
 
       setState(() {
         _isLoading = false;
-        _loadError = 'Unable to load your profile. Please retry.';
+        _loadError = tr('Unable to load your profile. Please retry.');
       });
     }
   }
@@ -99,15 +100,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     final name = value?.trim() ?? '';
 
     if (name.isEmpty) {
-      return 'Please enter your full name.';
+      return tr('Please enter your full name.');
     }
 
     if (name.length < 2) {
-      return 'Name must contain at least 2 characters.';
+      return tr('Name must contain at least 2 characters.');
     }
 
     if (name.length > 100) {
-      return 'Name cannot exceed 100 characters.';
+      return tr('Name cannot exceed 100 characters.');
     }
 
     return null;
@@ -121,7 +122,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     }
 
     if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
-      return 'Enter a valid 10-digit Indian mobile number.';
+      return tr('Enter a valid 10-digit Indian mobile number.');
     }
 
     return null;
@@ -135,11 +136,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     }
 
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      return 'Enter a valid email address.';
+      return tr('Enter a valid email address.');
     }
 
     if (email.length > 254) {
-      return 'Email address is too long.';
+      return tr('Email address is too long.');
     }
 
     return null;
@@ -180,8 +181,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       _savedEmail = email;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile saved successfully.'),
+        SnackBar(
+          content: Text(tr('Profile saved successfully.')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -190,7 +191,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Profile not saved: ${error.message}'),
+          content: Text(
+            tr('Profile not saved: {why}', {'why': tr(error.message)}),
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -198,8 +201,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to save profile. Please try again.'),
+        SnackBar(
+          content: Text(tr('Unable to save profile. Please try again.')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -225,19 +228,20 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text(
-            'You have unsaved profile changes. '
-            'Do you want to leave without saving?',
+          title: Text(tr('Discard changes?')),
+          content: Text(
+            tr(
+              'You have unsaved profile changes. Do you want to leave without saving?',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Keep Editing'),
+              child: Text(tr('Keep Editing')),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Discard'),
+              child: Text(tr('Discard')),
             ),
           ],
         );
@@ -259,7 +263,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         }
       },
       child: SiteScaffold(
-        appBar: PageAppBar(title: const Text('My Profile')),
+        appBar: PageAppBar(title: Text(tr('My Profile'))),
         body: _buildBody(),
       ),
     );
@@ -285,7 +289,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
               const SizedBox(height: 16),
               Text(_loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _loadProfile, child: const Text('Retry')),
+              FilledButton(onPressed: _loadProfile, child: Text(tr('Retry'))),
             ],
           ),
         ),
@@ -310,7 +314,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           const SizedBox(height: 12),
 
           Text(
-            'My Profile',
+            tr('My Profile'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
@@ -318,16 +322,16 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
 
           const SizedBox(height: 8),
 
-          const Text(
-            'Manage your Sudhamrtam customer information',
+          Text(
+            tr('Manage your Sudhamrtam customer information'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54),
           ),
 
           const SizedBox(height: 32),
 
-          const Text(
-            'PERSONAL INFORMATION',
+          Text(
+            tr('PERSONAL INFORMATION'),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: Colors.black54,
@@ -345,9 +349,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             inputFormatters: const [NameCaseFormatter()],
             textInputAction: TextInputAction.next,
             maxLength: 100,
-            decoration: const InputDecoration(
-              labelText: 'Full Name *',
-              hintText: 'Enter your full name',
+            decoration: InputDecoration(
+              labelText: tr('Full Name *'),
+              hintText: tr('Enter your full name'),
               prefixIcon: Icon(Icons.person_outline),
               border: OutlineInputBorder(),
             ),
@@ -367,14 +371,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             maxLength: 10,
             decoration: InputDecoration(
               labelText: _verifiedPhone != null
-                  ? 'Mobile Number'
-                  : 'Mobile Number (Optional)',
-              hintText: '10-digit mobile number',
+                  ? tr('Mobile Number')
+                  : tr('Mobile Number (Optional)'),
+              hintText: tr('10-digit mobile number'),
               prefixIcon: const Icon(Icons.phone_outlined),
               border: const OutlineInputBorder(),
               helperText: _verifiedPhone != null
-                  ? 'Verified when you signed in'
-                  : 'Not OTP-verified',
+                  ? tr('Verified when you signed in')
+                  : tr('Not OTP-verified'),
             ),
             validator: _validatePhone,
             onChanged: (_) => setState(() {}),
@@ -387,9 +391,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             enabled: !_isSaving,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Email Address (Optional)',
-              hintText: 'Enter your email address',
+            decoration: InputDecoration(
+              labelText: tr('Email Address (Optional)'),
+              hintText: tr('Enter your email address'),
               prefixIcon: Icon(Icons.email_outlined),
               border: OutlineInputBorder(),
             ),
@@ -413,9 +417,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 Expanded(
                   child: Text(
                     widget.account.isSignedIn
-                        ? 'Your profile is saved to your Sudhamrtam account.'
-                        : 'Your profile is saved on this phone only. '
-                              'Sign in to keep it in your account.',
+                        ? tr(
+                            'Your profile is saved to your Sudhamrtam account.',
+                          )
+                        : tr(
+                            'Your profile is saved on this phone only. Sign in to keep it in your account.',
+                          ),
                     style: const TextStyle(fontSize: 13),
                   ),
                 ),
@@ -434,7 +441,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined),
-            label: Text(_isSaving ? 'Saving...' : 'Save Profile'),
+            label: Text(_isSaving ? tr('Saving...') : tr('Save Profile')),
             style: FilledButton.styleFrom(
               backgroundColor: _brandGreen,
               minimumSize: const Size.fromHeight(52),

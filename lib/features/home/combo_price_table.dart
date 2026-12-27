@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../shop/quantity_bill.dart' show billRupees;
+import '../../core/lang.dart';
 
 /// One product line of a combo's price table.
 class ComboPriceLine {
@@ -126,10 +127,10 @@ class ComboPriceTable extends StatelessWidget {
                     border: Border(bottom: BorderSide(color: rule)),
                   ),
                   children: [
-                    cell('PRODUCT', head: true),
-                    cell('QTY', right: true, head: true),
-                    cell('PRICE', right: true, head: true),
-                    cell('AMOUNT', right: true, head: true),
+                    cell(tr('PRODUCT'), head: true),
+                    cell(tr('QTY'), right: true, head: true),
+                    cell(tr('PRICE'), right: true, head: true),
+                    cell(tr('AMOUNT'), right: true, head: true),
                   ],
                 ),
                 for (final l in lines)
@@ -147,9 +148,9 @@ class ComboPriceTable extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Divider(height: 1, thickness: 1, color: rule),
             ),
-            sum('Total', _rupees(fullPaise)),
+            sum(tr('Total'), _rupees(fullPaise)),
             sum(
-              'Offer discount ($discountLabel)',
+              tr('Offer discount ({discount})', {'discount': discountLabel}),
               '− ${_rupees(savingsPaise)}',
               colour: accent,
               key: const Key('combo-price-discount'),
@@ -168,7 +169,7 @@ class ComboPriceTable extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'You pay',
+                      tr('You pay'),
                       style: TextStyle(
                         color: onDark ? ink : const Color(0xFF2F5D12),
                         fontSize: 14,
@@ -223,8 +224,8 @@ Future<void> showComboPriceDetails(
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'How the offer price is worked out',
+            Text(
+              tr('How the offer price is worked out'),
               style: TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 12),

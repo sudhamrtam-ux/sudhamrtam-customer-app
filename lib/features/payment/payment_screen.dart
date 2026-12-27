@@ -11,6 +11,7 @@ import '../checkout/order_destination.dart';
 import '../orders/order_details_screen.dart';
 import 'payment_launcher.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -77,7 +78,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     super.initState();
     if (widget.api == null) {
       _phase = _Phase.notPaid;
-      _message = 'Online payment needs a connection to Sudhamrtam.';
+      _message = tr('Online payment needs a connection to Sudhamrtam.');
     } else if (widget.autoStart) {
       _pay();
     } else {
@@ -129,11 +130,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
       }
       await _confirm(
         api,
-        launchMessage: result is PaymentLaunchFailed ? result.message : null,
+        launchMessage: result is PaymentLaunchFailed
+            ? tr(result.message)
+            : null,
         expectPaid: result is PaymentLaunchFinished,
       );
     } on OrderApiException catch (error) {
-      _show(_Phase.notPaid, error.message);
+      _show(_Phase.notPaid, tr(error.message));
     } finally {
       _busy = false;
     }
@@ -157,9 +160,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
     await _applyStatus(
       status,
       notPaidMessage: expectPaid
-          ? 'We have not received the payment confirmation yet. '
-                'If money was deducted, tap Check Payment in a minute.'
-          : launchMessage ?? 'The payment was not completed.',
+          ? tr(
+              'We have not received the payment confirmation yet. If money was deducted, tap Check Payment in a minute.',
+            )
+          : launchMessage ?? tr('The payment was not completed.'),
     );
   }
 
@@ -168,9 +172,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
     if (api == null || _busy) return;
     _busy = true;
     try {
-      await _confirm(api, launchMessage: 'This order has not been paid yet.');
+      await _confirm(
+        api,
+        launchMessage: tr('This order has not been paid yet.'),
+      );
     } on OrderApiException catch (error) {
-      _show(_Phase.notPaid, error.message);
+      _show(_Phase.notPaid, tr(error.message));
     } on PaymentRejectedException catch (error) {
       await _applyRejection(error);
     } finally {
@@ -191,12 +198,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (error.isAlreadyPaid) {
         await _applyStatus(await api.fetchPaymentStatus(_orderId));
       } else if (error.code == 'PAYMENT_IN_PROGRESS') {
-        _show(_Phase.notPaid, error.message);
+        _show(_Phase.notPaid, tr(error.message));
       } else {
         await _applyRejection(error);
       }
     } on OrderApiException catch (error) {
-      _show(_Phase.notPaid, error.message);
+      _show(_Phase.notPaid, tr(error.message));
     } finally {
       _busy = false;
     }
@@ -229,12 +236,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       );
       _show(
         _Phase.closed,
-        'This order was cancelled because it was not paid in time.',
+        tr('This order was cancelled because it was not paid in time.'),
       );
     } else {
       _show(
         _Phase.notPaid,
-        notPaidMessage ?? 'This order has not been paid yet.',
+        notPaidMessage ?? tr('This order has not been paid yet.'),
       );
     }
   }
@@ -249,11 +256,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         _show(_Phase.cashOnDelivery);
       case 'ORDER_CANCELLED':
       case 'PAYMENT_WINDOW_CLOSED':
-        _show(_Phase.closed, error.message);
+        _show(_Phase.closed, tr(error.message));
       case 'PAY_LATER_CLOSED':
-        _show(_Phase.cashOnDelivery, error.message);
+        _show(_Phase.cashOnDelivery, tr(error.message));
       default:
-        _show(_Phase.notPaid, error.message);
+        _show(_Phase.notPaid, tr(error.message));
     }
   }
 
@@ -276,8 +283,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         local.year == now.year &&
         local.month == now.month &&
         local.day == now.day;
-    return '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}'
-        '${today ? ' today' : ' on ${local.day}/${local.month}'}';
+    final clock = '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+    return today
+        ? tr('{time} today', {'time': clock})
+        : tr('{time} on {date}', {
+            'time': clock,
+            'date': '${local.day}/${local.month}',
+          });
   }
 
   @override
@@ -286,7 +298,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final total = '₹${widget.order.total.toStringAsFixed(2)}';
 
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Payment')),
+      appBar: PageAppBar(title: Text(tr('Payment'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -300,14 +312,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   color: const Color(0xFFFFF8E1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'Test mode: no real money is charged.',
+                child: Text(
+                  tr('Test mode: no real money is charged.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             Text(
-              'Order total',
+              tr('Order total'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -328,16 +340,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
   List<Widget> _body() {
     switch (_phase) {
       case _Phase.starting:
-        return _waiting('Opening the payment page…');
+        return _waiting(tr('Opening the payment page…'));
       case _Phase.checking:
-        return _waiting('Checking your payment…');
+        return _waiting(tr('Checking your payment…'));
       case _Phase.paying:
         return [
-          ..._waiting('Complete the payment on the Cashfree page.'),
+          ..._waiting(tr('Complete the payment on the Cashfree page.')),
           const SizedBox(height: 16),
           TextButton(
             onPressed: _check,
-            child: const Text('I have paid: check payment'),
+            child: Text(tr('I have paid: check payment')),
           ),
         ];
       case _Phase.paid:
@@ -345,9 +357,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           key: 'paymentPaid',
           icon: Icons.check_circle,
           color: _green,
-          title: 'Payment successful',
-          detail: 'Thank you! Your order is confirmed and paid.',
-          actions: [_primary('View Order', _viewOrder)],
+          title: tr('Payment successful'),
+          detail: tr('Thank you! Your order is confirmed and paid.'),
+          actions: [_primary(tr('View Order'), _viewOrder)],
         );
       case _Phase.cashOnDelivery:
         if (widget.payLater) {
@@ -356,15 +368,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
             key: 'paymentCod',
             icon: Icons.payments_outlined,
             color: Colors.orange,
-            title: closed ? 'Pay on delivery' : 'Not paid online',
+            title: closed ? tr('Pay on delivery') : tr('Not paid online'),
             detail:
                 _message ??
-                'Nothing was charged. Your order stays Cash on Delivery: '
-                    'pay the delivery partner in cash or UPI, or try paying '
-                    'online again until 9 PM the day before delivery.',
+                tr(
+                  'Nothing was charged. Your order stays Cash on Delivery: pay the delivery partner in cash or UPI, or try paying online again until 9 PM the day before delivery.',
+                ),
             actions: [
               if (!closed && onlinePaymentWorksHere) ...[
-                _primary('Try Again', _pay),
+                _primary(tr('Try Again'), _pay),
                 const SizedBox(height: 12),
               ],
               OutlinedButton(
@@ -374,7 +386,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   side: const BorderSide(color: _green),
                   minimumSize: const Size.fromHeight(48),
                 ),
-                child: const Text('View Order'),
+                child: Text(tr('View Order')),
               ),
             ],
           );
@@ -383,18 +395,20 @@ class _PaymentScreenState extends State<PaymentScreen> {
           key: 'paymentCod',
           icon: Icons.payments_outlined,
           color: _green,
-          title: 'Cash on Delivery',
-          detail: 'Your order is confirmed. Please pay in cash on delivery.',
-          actions: [_primary('View Order', _viewOrder)],
+          title: tr('Cash on Delivery'),
+          detail: tr(
+            'Your order is confirmed. Please pay in cash on delivery.',
+          ),
+          actions: [_primary(tr('View Order'), _viewOrder)],
         );
       case _Phase.closed:
         return _result(
           key: 'paymentClosed',
           icon: Icons.cancel_outlined,
           color: Colors.red,
-          title: 'Order not paid',
-          detail: _message ?? 'This order can no longer be paid.',
-          actions: [_primary('View Order', _viewOrder)],
+          title: tr('Order not paid'),
+          detail: _message ?? tr('This order can no longer be paid.'),
+          actions: [_primary(tr('View Order'), _viewOrder)],
         );
       case _Phase.notPaid:
         final payBy = _payBy;
@@ -402,15 +416,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
           key: 'paymentNotPaid',
           icon: Icons.error_outline,
           color: Colors.orange,
-          title: 'Payment not completed',
+          title: tr('Payment not completed'),
           detail: [
-            _message ?? 'The payment was not completed.',
+            _message ?? tr('The payment was not completed.'),
             if (payBy != null)
-              'Pay by ${_time(payBy)}, or the order is cancelled.',
+              tr('Pay by {time}, or the order is cancelled.', {
+                'time': _time(payBy),
+              }),
           ].join('\n\n'),
           actions: [
             if (onlinePaymentWorksHere) ...[
-              _primary('Try Again', _pay),
+              _primary(tr('Try Again'), _pay),
               const SizedBox(height: 12),
             ],
             OutlinedButton(
@@ -421,11 +437,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 side: const BorderSide(color: _green),
                 minimumSize: const Size.fromHeight(48),
               ),
-              child: const Text('Pay by Cash on Delivery instead'),
+              child: Text(tr('Pay by Cash on Delivery instead')),
             ),
             const SizedBox(height: 4),
-            TextButton(onPressed: _check, child: const Text('Check Payment')),
-            TextButton(onPressed: _viewOrder, child: const Text('View Order')),
+            TextButton(onPressed: _check, child: Text(tr('Check Payment'))),
+            TextButton(onPressed: _viewOrder, child: Text(tr('View Order'))),
           ],
         );
     }

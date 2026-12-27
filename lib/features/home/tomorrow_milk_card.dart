@@ -4,6 +4,7 @@ import '../../app/sudhamrtam_app.dart';
 import '../../models/milk_quantity.dart';
 import '../../services/milk_tomorrow_client.dart';
 import '../milk_plan/vacation_days_screen.dart' show askAllSubscriptions;
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _deepGreen = Color(0xFF3F6B17);
@@ -45,11 +46,11 @@ String closesText(DateTime closesAt, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(at.year, at.month, at.day);
   final when = switch (day.difference(today).inDays) {
-    0 => 'today',
-    1 => 'tomorrow',
+    0 => tr('today'),
+    1 => tr('tomorrow'),
     _ => _dayLabel(day.toIso8601String().substring(0, 10)),
   };
-  return 'until $time $when';
+  return tr('until {time} {when}', {'time': time, 'when': when});
 }
 
 /// Home: tomorrow's milk at a glance, with "Skip tomorrow" and a
@@ -112,7 +113,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
     } on MilkTomorrowException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+          .showSnackBar(SnackBar(content: Text(tr(e.message))));
       await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,8 +153,8 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
             children: [
               const Icon(Icons.local_drink_outlined, color: _deepGreen),
               const SizedBox(width: 8),
-              const Text(
-                "Tomorrow's milk",
+              Text(
+                tr("Tomorrow's milk"),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
@@ -220,7 +221,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Tomorrow · ${_dayLabel(milk.date)}',
+                  '${tr('Tomorrow')} · ${_dayLabel(milk.date)}',
                   style: const TextStyle(
                     color: _deepGreen,
                     fontSize: 13,
@@ -235,10 +236,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
                   foregroundColor: _deepGreen,
                   visualDensity: VisualDensity.compact,
                 ),
-                child: const Text(
-                  'Skip / more',
-                  style: TextStyle(fontSize: 13),
-                ),
+                child: Text(tr('Skip / more'), style: TextStyle(fontSize: 13)),
               ),
             ],
           ),
@@ -269,13 +267,13 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
           SizedBox(
             width: 92,
             child: Text(
-              _shiftNames[s.shift] ?? s.shift,
+              tr(_shiftNames[s.shift] ?? s.shift),
               style: const TextStyle(color: Colors.black54, fontSize: 13),
             ),
           ),
           Expanded(
             child: Text(
-              s.skipped ? '${s.productName} · skipped' : s.productName,
+              s.skipped ? '${s.productName} · ${tr('skipped')}' : s.productName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -289,7 +287,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
             _SoftStep(
               key: Key('tomorrowLess-${s.planId}-${s.shift}'),
               icon: Icons.remove,
-              tooltip: 'Less tomorrow',
+              tooltip: tr('Less tomorrow'),
               onTap: canChange && steps.less != null
                   ? () => set(steps.less!)
                   : null,
@@ -310,7 +308,7 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
             _SoftStep(
               key: Key('tomorrowMoreLine-${s.planId}-${s.shift}'),
               icon: Icons.add,
-              tooltip: 'More tomorrow',
+              tooltip: tr('More tomorrow'),
               onTap: canChange && steps.more != null
                   ? () => set(steps.more!)
                   : null,
@@ -362,12 +360,17 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
       final names = {...others.values}.join(', ');
       final answer = await askAllSubscriptions(
         context,
-        title: skip ? 'Nobody at home tomorrow?' : 'All milk tomorrow?',
+        title: skip ? tr('Nobody at home tomorrow?') : tr('All milk tomorrow?'),
         message: skip
-            ? 'You also get $names tomorrow. Skip all your milk tomorrow?'
-            : '$names is skipped tomorrow too. Bring all your milk '
-                  'tomorrow?',
-        allLabel: skip ? 'Skip all' : 'Bring all',
+            ? tr(
+                'You also get {names} tomorrow. Skip all your milk tomorrow?',
+                {'names': names},
+              )
+            : tr(
+                '{names} is skipped tomorrow too. Bring all your milk tomorrow?',
+                {'names': names},
+              ),
+        allLabel: skip ? tr('Skip all') : tr('Bring all'),
       );
       if (answer == null || !mounted) return;
       all = answer;
@@ -417,15 +420,15 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
                   skipped ? Icons.undo : Icons.event_busy_outlined,
                   size: 18,
                 ),
-                label: Text(skipped ? 'Undo skip' : 'Skip tomorrow'),
+                label: Text(skipped ? tr('Undo skip') : tr('Skip tomorrow')),
               ),
             ],
           ),
           if (skipped)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 6),
               child: Text(
-                'No milk tomorrow on this subscription.',
+                tr('No milk tomorrow on this subscription.'),
                 style: TextStyle(color: Colors.black54),
               ),
             )
@@ -468,22 +471,24 @@ class _TomorrowMilkCardState extends State<TomorrowMilkCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_shiftNames[s.shift] ?? s.shift),
+                Text(tr(_shiftNames[s.shift] ?? s.shift)),
                 Text(
                   !s.open
-                      ? 'Changes closed'
+                      ? tr('Changes closed')
                       : s.changed
-                      ? 'Usually ${amount(s.usualMl)} · '
+                      ? '${tr('Usually {amount}', {'amount': amount(s.usualMl)})} · '
                             '${closesText(s.closesAt, widget.now())}'
-                      : 'Change ${closesText(s.closesAt, widget.now())}',
+                      : tr('Change {until}', {
+                          'until': closesText(s.closesAt, widget.now()),
+                        }),
                   style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
                 if (s.changed && s.open)
                   GestureDetector(
                     key: Key('tomorrowUsual-${s.planId}-${s.shift}'),
                     onTap: canChange ? () => set(null) : null,
-                    child: const Text(
-                      'Back to usual',
+                    child: Text(
+                      tr('Back to usual'),
                       style: TextStyle(
                         color: _deepGreen,
                         fontSize: 12,

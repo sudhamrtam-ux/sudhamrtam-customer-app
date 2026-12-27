@@ -12,6 +12,7 @@ import '../../core/widgets/period_filter.dart';
 import '../../services/support_api_client.dart';
 import '../feedback/feedback_screen.dart' show feedbackDate;
 import 'support_conversation_screen.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -77,7 +78,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       final mine = await api.fetchMine();
       if (mounted) setState(() => _mine = mine);
     } on SupportException catch (error) {
-      if (mounted) setState(() => _loadError = error.message);
+      if (mounted) setState(() => _loadError = tr(error.message));
     }
   }
 
@@ -104,15 +105,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           content: Text(
             // The reply time (owner request 2026-12-26).
             sent.ref == null
-                ? "Your query was sent. We'll reply within 24–48 hours."
-                : "Your query ${sent.ref} was sent. We'll reply within "
-                      '24–48 hours; quote ${sent.ref} if you call us.',
+                ? tr("Your query was sent. We'll reply within 24–48 hours.")
+                : tr(
+                    "Your query {ref} was sent. We'll reply within "
+                    '24–48 hours; quote {ref} if you call us.',
+                    {'ref': sent.ref},
+                  ),
           ),
         ),
       );
       await _load();
     } on SupportException catch (error) {
-      if (mounted) setState(() => _sendError = error.message);
+      if (mounted) setState(() => _sendError = tr(error.message));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -134,15 +138,16 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     // No dialler or email app: copy it instead.
     await Clipboard.setData(ClipboardData(text: copyText));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Copied $copyText')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('Copied {copyText}', {'copyText': copyText}))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final api = _api;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Help & Support')),
+      appBar: PageAppBar(title: Text(tr('Help & Support'))),
       body: SafeArea(
         child: RefreshIndicator(
           color: _brandGreen,
@@ -153,14 +158,16 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               _contactCard(context),
               const SizedBox(height: 24),
               if (api == null)
-                const _Notice(
-                  'Raising a query needs a connection to Sudhamrtam. '
-                  'Please call or email us.',
+                _Notice(
+                  tr(
+                    'Raising a query needs a connection to Sudhamrtam. Please call or email us.',
+                  ),
                 )
               else if (!api.isSignedIn)
-                const _Notice(
-                  'Sign in on the Account tab to raise a query, so we know '
-                  'who to answer. You can always call or email us.',
+                _Notice(
+                  tr(
+                    'Sign in on the Account tab to raise a query, so we know who to answer. You can always call or email us.',
+                  ),
                 )
               else ...[
                 _form(context),
@@ -190,15 +197,16 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Contact Sudhamrtam',
+            tr('Contact Sudhamrtam'),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'We are happy to help with orders, subscriptions, bills and '
-            'deliveries.',
+          Text(
+            tr(
+              'We are happy to help with orders, subscriptions, bills and deliveries.',
+            ),
             style: TextStyle(color: Colors.black54),
           ),
           const SizedBox(height: 12),
@@ -206,7 +214,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.call_outlined, color: _brandGreen),
             title: const SelectableText(sudhamrtamSupportPhone),
-            subtitle: const Text('Phone'),
+            subtitle: Text(tr('Phone')),
             trailing: FilledButton.tonalIcon(
               key: const Key('supportCall'),
               onPressed: () => _open(
@@ -214,7 +222,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 sudhamrtamSupportPhone,
               ),
               icon: const Icon(Icons.call, size: 18),
-              label: const Text('Call'),
+              label: Text(tr('Call')),
             ),
           ),
           for (final email in sudhamrtamSupportEmails)
@@ -222,7 +230,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.email_outlined, color: _brandGreen),
               title: SelectableText(email),
-              subtitle: const Text('Email'),
+              subtitle: Text(tr('Email')),
               trailing: FilledButton.tonalIcon(
                 key: Key('supportEmail-$email'),
                 onPressed: () => _open(
@@ -234,7 +242,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   email,
                 ),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Write'),
+                label: Text(tr('Write')),
               ),
             ),
         ],
@@ -250,14 +258,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Raise a query',
+          tr('Raise a query'),
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'It reaches our team straight away; the answer shows below.',
+        Text(
+          tr('It reaches our team straight away; the answer shows below.'),
           style: TextStyle(color: Colors.black54),
         ),
         const SizedBox(height: 12),
@@ -268,7 +276,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             for (final entry in supportTopics.entries)
               ChoiceChip(
                 key: Key('supportTopic-${entry.key}'),
-                label: Text(entry.value),
+                label: Text(tr(entry.value)),
                 selected: _topic == entry.key,
                 selectedColor: const Color(0xFFE5F0D7),
                 onSelected: _sending
@@ -288,7 +296,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           onChanged: (_) => setState(() {}),
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
-            hintText: 'Tell us what happened, e.g. the date and the order.',
+            hintText: tr('Tell us what happened, e.g. the date and the order.'),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
@@ -319,14 +327,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     ),
                   )
                 : const Icon(Icons.send),
-            label: Text(_sending ? 'Sending…' : 'Send query'),
+            label: Text(_sending ? tr('Sending…') : tr('Send query')),
           ),
         ),
         if (!ready && !_sending)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
-              'Choose a topic and write your query to send.',
+              tr('Choose a topic and write your query to send.'),
               style: TextStyle(color: Colors.black54, fontSize: 12.5),
             ),
           ),
@@ -351,7 +359,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           children: [
             Expanded(
               child: Text(
-                'Your queries',
+                tr('Your queries'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -371,7 +379,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           const Center(child: CircularProgressIndicator())
         else if (mine.isEmpty)
           Text(
-            all!.isEmpty ? 'No queries yet.' : 'No queries in this period.',
+            all!.isEmpty
+                ? tr('No queries yet.')
+                : tr('No queries in this period.'),
             style: const TextStyle(color: Colors.black54),
           )
         else
@@ -391,7 +401,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${supportTopics[q.topic] ?? 'Query'}  ·  '
+                              '${tr(supportTopics[q.topic] ?? 'Query')}  ·  '
                               '${feedbackDate(q.createdAt)}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -400,10 +410,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           ),
                           _StatusPill(
                             text: q.unread
-                                ? 'New reply'
+                                ? tr('New reply')
                                 : q.isResolved
-                                ? 'Resolved'
-                                : 'Open',
+                                ? tr('Resolved')
+                                : tr('Open'),
                             done: q.isResolved && !q.unread,
                             alert: q.unread,
                           ),
@@ -413,7 +423,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            'About order ${q.orderRef}',
+                            tr('About order {orderRef}', {
+                              'orderRef': q.orderRef,
+                            }),
                             style: const TextStyle(
                               color: Colors.black54,
                               fontSize: 12.5,
@@ -424,7 +436,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: SelectableText(
-                            'Query no. ${q.ref}',
+                            tr('Query no. {ref}', {'ref': q.ref}),
                             key: Key('supportRef-${q.id}'),
                             style: const TextStyle(
                               color: Colors.black54,
@@ -445,14 +457,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'Sudhamrtam: ${q.reply}',
+                            tr('Sudhamrtam: {reply}', {'reply': q.reply}),
                             style: const TextStyle(color: Color(0xFF3F6B17)),
                           ),
                         ),
                       ],
                       const SizedBox(height: 6),
-                      const Text(
-                        'Open conversation ›',
+                      Text(
+                        tr('Open conversation ›'),
                         style: TextStyle(
                           color: Color(0xFF007185),
                           fontWeight: FontWeight.w600,

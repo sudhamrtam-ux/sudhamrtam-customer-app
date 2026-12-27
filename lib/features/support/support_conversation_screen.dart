@@ -7,6 +7,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../services/support_api_client.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 const _darkGreen = Color(0xFF3F6B17);
@@ -27,11 +28,11 @@ String messageTime(DateTime time) {
 
 /// The server's order status in words.
 String supportOrderStatus(String status) => switch (status) {
-  'delivered' => 'Delivered',
-  'picked_up' => 'Picked up',
-  'not_delivered' => 'Not delivered',
-  'cancelled' => 'Cancelled',
-  _ => 'Delivery pending',
+  'delivered' => tr('Delivered'),
+  'picked_up' => tr('Picked up'),
+  'not_delivered' => tr('Not delivered'),
+  'cancelled' => tr('Cancelled'),
+  _ => tr('Delivery pending'),
 };
 
 /// The order shown at the top of a conversation before the server has
@@ -140,7 +141,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
       final conversation = await api.fetchConversation(id);
       if (mounted) setState(() => _conversation = conversation);
     } on SupportException catch (error) {
-      if (mounted && !quiet) setState(() => _error = error.message);
+      if (mounted && !quiet) setState(() => _error = tr(error.message));
     } finally {
       if (mounted && !quiet) setState(() => _loading = false);
     }
@@ -186,7 +187,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
         _text.clear();
       });
     } on SupportException catch (error) {
-      if (mounted) setState(() => _sendError = error.message);
+      if (mounted) setState(() => _sendError = tr(error.message));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -199,11 +200,15 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
     final api = _api;
     return SiteScaffold(
       appBar: PageAppBar(
-        title: Text(query?.ref == null ? 'Get help' : 'Help · ${query!.ref}'),
+        title: Text(
+          query?.ref == null
+              ? tr('Get help')
+              : tr('Help · {ref}', {'ref': query!.ref}),
+        ),
         actions: [
           if (_queryId != null)
             IconButton(
-              tooltip: 'Check for replies',
+              tooltip: tr('Check for replies'),
               icon: const Icon(Icons.refresh),
               onPressed: _loading ? null : _load,
             ),
@@ -220,11 +225,12 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
                 if (query != null && query.isResolved) _resolvedNote(),
                 Expanded(child: _messages(conversation)),
                 if (api == null || !api.isSignedIn)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(
-                      'Sign in on the Account tab to write to us. You can '
-                      'always call us from Help & Support.',
+                      tr(
+                        'Sign in on the Account tab to write to us. You can always call us from Help & Support.',
+                      ),
                     ),
                   )
                 else
@@ -287,12 +293,12 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
             Text(line, style: const TextStyle(fontSize: 13)),
           if (lines.length > 4)
             Text(
-              '+ ${lines.length - 4} more',
+              tr('+ {lines} more', {'lines': lines.length - 4}),
               style: const TextStyle(fontSize: 13, color: Colors.black54),
             ),
           const SizedBox(height: 4),
           Text(
-            'Total $total',
+            tr('Total {total}', {'total': total}),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ],
@@ -308,14 +314,15 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
       color: const Color(0xFFE3F1D3),
       borderRadius: BorderRadius.circular(10),
     ),
-    child: const Row(
+    child: Row(
       children: [
         Icon(Icons.check_circle_outline, color: _darkGreen),
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Resolved by Sudhamrtam. Still need help? Write below and '
-            'it opens again.',
+            tr(
+              'Resolved by Sudhamrtam. Still need help? Write below and it opens again.',
+            ),
             style: TextStyle(color: _darkGreen),
           ),
         ),
@@ -333,7 +340,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
             children: [
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton(onPressed: _load, child: const Text('Try again')),
+              FilledButton(onPressed: _load, child: Text(tr('Try again'))),
             ],
           ),
         ),
@@ -391,8 +398,8 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!mine)
-                const Text(
-                  'Sudhamrtam',
+                Text(
+                  tr('Sudhamrtam'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
@@ -444,8 +451,8 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: _queryId == null
-                        ? 'Describe the problem'
-                        : 'Write a message',
+                        ? tr('Describe the problem')
+                        : tr('Write a message'),
                     counterText: '',
                     isDense: true,
                     border: OutlineInputBorder(
@@ -457,7 +464,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
               const SizedBox(width: 6),
               IconButton.filled(
                 key: const Key('support-send'),
-                tooltip: 'Send',
+                tooltip: tr('Send'),
                 style: IconButton.styleFrom(backgroundColor: _brandGreen),
                 onPressed: _sending || _text.text.trim().isEmpty ? null : _send,
                 icon: _sending

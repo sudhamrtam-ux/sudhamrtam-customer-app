@@ -5,6 +5,7 @@ import '../../database/customer_address_database_service.dart';
 import '../../models/customer_address.dart';
 import '../../services/account_sync_service.dart';
 import 'address_form_screen.dart';
+import '../../core/lang.dart';
 
 /// The address milk goes to: the default one, else the first.
 CustomerAddress? milkAddress(List<CustomerAddress> addresses) =>
@@ -38,18 +39,21 @@ Future<bool> checkMilkAddressLocation(
     context: context,
     builder: (context) => AlertDialog(
       key: const Key('milkAddressLocationDialog'),
-      title: const Text('Mark your home on the map'),
+      title: Text(tr('Mark your home on the map')),
       content: Text(
         address == null
-            ? 'Please add your delivery address and mark it on the map, '
-                  'so our delivery partner can reach you.'
-            : 'Your ${address.label} address is not marked on the map yet. '
-                  'Please mark it, so our delivery partner can reach you.',
+            ? tr(
+                'Please add your delivery address and mark it on the map, so our delivery partner can reach you.',
+              )
+            : tr(
+                'Your {label} address is not marked on the map yet. Please mark it, so our delivery partner can reach you.',
+                {'label': tr(address.label)},
+              ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Not now'),
+          child: Text(tr('Not now')),
         ),
         FilledButton(
           key: const Key('milkAddressLocationAdd'),
@@ -57,7 +61,7 @@ Future<bool> checkMilkAddressLocation(
             backgroundColor: const Color(0xFF82B440),
           ),
           onPressed: () => Navigator.pop(context, true),
-          child: Text(address == null ? 'Add address' : 'Add location'),
+          child: Text(address == null ? tr('Add address') : tr('Add location')),
         ),
       ],
     ),

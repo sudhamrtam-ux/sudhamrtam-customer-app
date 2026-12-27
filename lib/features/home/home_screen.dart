@@ -31,6 +31,7 @@ import 'village_scene.dart';
 import 'tomorrow_milk_card.dart';
 import '../tour/subscription_guide.dart' show StartSubscriptionCard;
 import '../../models/order_cutoff.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _darkGreen = Color(0xFF4F7A1F);
@@ -69,10 +70,10 @@ OfferTilesLoader? _defaultOfferTilesLoader() =>
 
 /// "Good morning", "Good afternoon" or "Good evening" at [time].
 String greetingFor(DateTime time) => time.hour >= 4 && time.hour < 12
-    ? 'Good morning'
+    ? tr('Good morning')
     : time.hour >= 12 && time.hour < 17
-    ? 'Good afternoon'
-    : 'Good evening';
+    ? tr('Good afternoon')
+    : tr('Good evening');
 
 /// "Good morning, Asha Rani 😊": the whole name as saved (owner,
 /// 2026-11-25: the first word alone cut names like "Nagar aju" short).
@@ -217,13 +218,13 @@ class _HomeScreenState extends State<HomeScreen> {
         persist: false,
         content: Text(
           added
-              ? '${product.name} added to cart'
-              : 'The cart cannot be changed right now.',
+              ? tr('{name} added to cart', {'name': product.name})
+              : tr('The cart cannot be changed right now.'),
         ),
         duration: const Duration(seconds: 2),
         action: added && widget.onOpenCart != null
             ? SnackBarAction(
-                label: 'VIEW CART',
+                label: tr('VIEW CART'),
                 textColor: _green,
                 onPressed: widget.onOpenCart!,
               )
@@ -400,8 +401,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (essentials.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   _SectionTitle(
-                    'Daily Essentials',
-                    actionLabel: 'See all',
+                    tr('Daily Essentials'),
+                    actionLabel: tr('See all'),
                     onAction: () => widget.onOpenShop?.call('Fresh Dairy'),
                   ),
                   const SizedBox(height: 12),
@@ -431,9 +432,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   plans: widget.milkPlans ?? sudhamrtamMilkSubscriptions,
                 ),
                 const SizedBox(height: 24),
-                const Center(
+                Center(
                   child: Text(
-                    'Purity • Tradition • Wellness',
+                    tr('Purity • Tradition • Wellness'),
                     style: TextStyle(
                       color: _green,
                       fontWeight: FontWeight.w600,
@@ -550,8 +551,8 @@ class _HeroCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Pure Goodness, Naturally',
+                      Text(
+                        tr('Pure Goodness, Naturally'),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 17,
@@ -561,7 +562,7 @@ class _HeroCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Fresh dairy, natural honey and wood-pressed oils.',
+                        tr('Fresh dairy, natural honey and wood-pressed oils.'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -587,8 +588,8 @@ class _HeroCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.storefront_outlined, size: 18),
-                  label: const Text(
-                    'Shop Now',
+                  label: Text(
+                    tr('Shop Now'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -670,30 +671,38 @@ class _DeliveryCard extends StatelessWidget {
     if (left > Duration.zero) {
       final hours = left.inHours;
       final minutes = left.inMinutes % 60;
-      title = 'Order by $cutoffText for delivery tomorrow morning';
+      title = tr('Order by {time} for delivery tomorrow morning', {
+        'time': cutoffText,
+      });
       detail = hours > 0
-          ? '$hours h $minutes min left to order'
-          : '$minutes min left to order';
+          ? tr('{hours} h {minutes} min left to order', {
+              'hours': hours,
+              'minutes': minutes,
+            })
+          : tr('{minutes} min left to order', {'minutes': minutes});
     } else {
       final date = rules.deliveryDateFor(now);
-      title =
-          'Order now for delivery on '
-          '${_days[date.weekday - 1]}, ${date.day} ${_months[date.month - 1]}';
-      detail = "Today's $cutoffText cut-off has passed.";
+      title = tr('Order now for delivery on {date}', {
+        'date':
+            '${_days[date.weekday - 1]}, ${date.day} ${_months[date.month - 1]}',
+      });
+      detail = tr("Today's {time} cut-off has passed.", {'time': cutoffText});
     }
 
     final minimum = rules.minimumOrderRupees.toStringAsFixed(0);
     final terms = rules.societiesOrderLess
         // No minimum in our societies (owner decision 2026-12-11).
-        ? '${rules.deliveryFeePaise == 0 ? 'Free delivery • ' : ''}'
-              'No minimum order in our societies, ₹$minimum elsewhere'
+        ? '${rules.deliveryFeePaise == 0 ? tr('Free delivery • ') : ''}'
+              '${tr('No minimum order in our societies, ₹{minimum} elsewhere', {'minimum': minimum})}'
         : rules.deliveryFeePaise == 0
-        ? 'Free delivery on orders of ₹$minimum or more'
-        : 'Minimum order ₹$minimum';
+        ? tr('Free delivery on orders of ₹{minimum} or more', {
+            'minimum': minimum,
+          })
+        : tr('Minimum order ₹{minimum}', {'minimum': minimum});
     // Only what the server offers now (checkout follows the same rules).
     final payments = rules.offersOnlinePayment
-        ? 'Cash on Delivery or pay online'
-        : 'Cash on Delivery';
+        ? tr('Cash on Delivery or pay online')
+        : tr('Cash on Delivery');
 
     return Container(
       key: const Key('homeDeliveryCard'),
@@ -733,7 +742,11 @@ class _DeliveryCard extends StatelessWidget {
                 if (productCutoffText(vegetable, now) case final text?) ...[
                   const SizedBox(height: 2),
                   Text(
-                    'Vegetables: ${text[0].toLowerCase()}${text.substring(1)}',
+                    tr('Vegetables: {text}', {
+                      'text': appLanguage.isTelugu
+                          ? text
+                          : '${text[0].toLowerCase()}${text.substring(1)}',
+                    }),
                     key: const Key('home-vegetable-cutoff'),
                     style: const TextStyle(
                       color: _darkGreen,
@@ -882,8 +895,8 @@ class _QuickAddCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                 ),
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text(
-                  'ADD',
+                label: Text(
+                  tr('ADD'),
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -898,7 +911,7 @@ class _QuickAddCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    tooltip: 'Remove one',
+                    tooltip: tr('Remove one'),
                     visualDensity: VisualDensity.compact,
                     color: Colors.white,
                     icon: const Icon(Icons.remove, size: 18),
@@ -912,7 +925,7 @@ class _QuickAddCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Add one',
+                    tooltip: tr('Add one'),
                     visualDensity: VisualDensity.compact,
                     color: Colors.white,
                     icon: const Icon(Icons.add, size: 18),
@@ -1041,7 +1054,9 @@ class _CategoryGrid extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        count == 1 ? '1 product' : '$count products',
+                        count == 1
+                            ? tr('1 product')
+                            : tr('{n} products', {'n': count}),
                         style: const TextStyle(
                           fontSize: 11,
                           color: _darkGreen,
@@ -1109,8 +1124,8 @@ class _MilkPlanCard extends StatelessWidget {
                         children: [
                           Text(
                             hasPlan
-                                ? 'Your Subscriptions'
-                                : 'Set up a Subscription',
+                                ? tr('Your Subscriptions')
+                                : tr('Set up a Subscription'),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               color: _ink,
@@ -1119,8 +1134,12 @@ class _MilkPlanCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             hasPlan
-                                ? 'Change quantity, pause or add vacation days.'
-                                : 'Choose your milk, quantity and delivery time.',
+                                ? tr(
+                                    'Change quantity, pause or add vacation days.',
+                                  )
+                                : tr(
+                                    'Choose your milk, quantity and delivery time.',
+                                  ),
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.black54,
@@ -1218,7 +1237,7 @@ class _GreetingState extends State<_Greeting> {
         ),
         const SizedBox(height: 2),
         Text(
-          'Welcome to Sudhamrtam',
+          tr('Welcome to Sudhamrtam'),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -1278,7 +1297,7 @@ class _CartWaitingCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$items ${items == 1 ? 'item' : 'items'} in your cart'
+                        '${items == 1 ? tr('1 item in your cart') : tr('{n} items in your cart', {'n': items})}'
                         ' · ₹${subtotal.toStringAsFixed(0)}',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
@@ -1286,8 +1305,8 @@ class _CartWaitingCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Finish your order before the cut-off.',
+                      Text(
+                        tr('Finish your order before the cut-off.'),
                         style: TextStyle(fontSize: 12, color: Colors.black54),
                       ),
                     ],

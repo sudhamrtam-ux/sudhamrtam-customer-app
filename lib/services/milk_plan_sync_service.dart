@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/lang.dart';
 import '../models/milk_subscription_manager.dart';
 import 'milk_plan_api_client.dart';
 import 'phone_auth_service.dart';
@@ -102,15 +103,25 @@ class MilkPlanSyncService extends ChangeNotifier {
       final leftOut = await manager.syncWithServer();
       message = leftOut == 0
           ? null
-          : 'Your account already had a subscription for the same milk and shift, '
-                'so $leftOut ${leftOut == 1 ? 'delivery' : 'deliveries'} '
-                'from this phone ${leftOut == 1 ? 'was' : 'were'} not added. '
-                'Edit your subscription if you need more milk.';
+          : leftOut == 1
+          ? tr(
+              'Your account already had a subscription for the same milk and shift, '
+              'so 1 delivery from this phone was not added. '
+              'Edit your subscription if you need more milk.',
+            )
+          : tr(
+              'Your account already had a subscription for the same milk and shift, '
+              'so {n} deliveries from this phone were not added. '
+              'Edit your subscription if you need more milk.',
+              {'n': leftOut},
+            );
     } on MilkPlanSyncException catch (error) {
       message = error.message;
       if (error.unauthorized) await auth?.signOut();
     } catch (error) {
-      message = 'Your subscriptions could not be updated: $error';
+      message = tr('Your subscriptions could not be updated: {why}', {
+        'why': '$error',
+      });
     }
     notifyListeners();
   }

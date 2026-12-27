@@ -7,12 +7,13 @@ import '../../services/intro_offer_client.dart';
 import '../account/address_location_gate.dart';
 import '../milk_bills/milk_bills_screen.dart' show billRupees;
 import 'milk_plan_merge_dialog.dart' show shiftText;
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _deepGreen = Color(0xFF4F7A1F);
 
 /// "4 days", "1 day".
-String introDays(int n) => '$n ${n == 1 ? 'day' : 'days'}';
+String introDays(int n) => n == 1 ? tr('1 day') : tr('{n} days', {'n': n});
 
 /// Opens the one-page form of the introductory offer; true when the
 /// customer started it.
@@ -108,7 +109,7 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
       initialDate: _start,
       firstDate: first,
       lastDate: last.isBefore(_start) ? _start : last,
-      helpText: 'First milk on',
+      helpText: tr('First milk on'),
     );
     if (picked != null && mounted) setState(() => _start = picked);
   }
@@ -136,9 +137,9 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Your offer is booked. We will confirm it soon and tell you.',
+            tr('Your offer is booked. We will confirm it soon and tell you.'),
           ),
         ),
       );
@@ -187,7 +188,7 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
     final free = introDays(_offer.freeDays);
     final all = introDays(_offer.days);
     return Scaffold(
-      appBar: const PageAppBar(title: Text('Introductory offer')),
+      appBar: PageAppBar(title: Text(tr('Introductory offer'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -204,11 +205,13 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Fresh milk at your door for $all. '
-                  'You pay for $pay only.',
+                  tr(
+                    'Fresh milk at your door for {all}. You pay for {pay} only.',
+                    {'all': all, 'pay': pay},
+                  ),
                 ),
                 if (_offer.milks.length > 1) ...[
-                  _heading('Your milk'),
+                  _heading(tr('Your milk')),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -224,7 +227,7 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                   ),
                 ] else
                   _heading(_milk.name),
-                _heading('How much a day'),
+                _heading(tr('How much a day')),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -238,7 +241,7 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                       ),
                   ],
                 ),
-                _heading('When it comes'),
+                _heading(tr('When it comes')),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -257,10 +260,10 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                   key: const Key('intro-start-date'),
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.event_outlined, color: _deepGreen),
-                  title: const Text('First milk on'),
+                  title: Text(tr('First milk on')),
                   subtitle: Text(day.formatFullDate(_start)),
-                  trailing: const Text(
-                    'Change',
+                  trailing: Text(
+                    tr('Change'),
                     style: TextStyle(
                       color: _deepGreen,
                       fontWeight: FontWeight.w600,
@@ -281,7 +284,10 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'You pay ${billRupees(_quantity.payPaise)} for $pay',
+                        tr('You pay {amount} for {pay}', {
+                          'amount': billRupees(_quantity.payPaise),
+                          'pay': pay,
+                        }),
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -289,7 +295,10 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$free free: you save ${billRupees(_quantity.savePaise)}',
+                        tr('{free} free: you save {amount}', {
+                          'free': free,
+                          'amount': billRupees(_quantity.savePaise),
+                        }),
                         style: const TextStyle(
                           color: _deepGreen,
                           fontWeight: FontWeight.w600,
@@ -297,19 +306,26 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                       ),
                       _point(
                         Icons.receipt_long_outlined,
-                        'Nothing to pay now. It comes on your monthly milk '
-                        'bill.',
+                        tr(
+                          'Nothing to pay now. It comes on your monthly milk bill.',
+                        ),
                       ),
                       _point(
                         Icons.event_available_outlined,
-                        'It stops by itself after $all. Liked it? Tap '
-                        '"Keep it going".',
+                        tr(
+                          'It stops by itself after {all}. Liked it? Tap '
+                          '"Keep it going".',
+                          {'all': all},
+                        ),
                       ),
                       _point(
                         Icons.info_outline,
-                        'You pay for the first $pay of milk we deliver; the '
-                        'next $free are free. A day we miss is not counted: '
-                        'tap "Keep it going" to get your free days later.',
+                        tr(
+                          'You pay for the first {pay} of milk we deliver; the '
+                          'next {free} are free. A day we miss is not counted: '
+                          'tap "Keep it going" to get your free days later.',
+                          {'pay': pay, 'free': free},
+                        ),
                       ),
                     ],
                   ),
@@ -318,7 +334,7 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
-                      _error!,
+                      tr(_error!),
                       key: const Key('intro-error'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
@@ -338,11 +354,11 @@ class _IntroOfferScreenState extends State<IntroOfferScreen> {
                           dimension: 22,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text('Get $all of milk'),
+                      : Text(tr('Get {all} of milk', {'all': all})),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'For new milk customers, once per home.',
+                Text(
+                  tr('For new milk customers, once per home.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),

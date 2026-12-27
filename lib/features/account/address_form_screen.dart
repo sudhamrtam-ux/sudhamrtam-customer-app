@@ -11,6 +11,7 @@ import '../../services/catalog_api_client.dart';
 import '../../core/widgets/page_app_bar.dart';
 import 'map_location_field.dart';
 import 'web_maps.dart';
+import '../../core/lang.dart';
 
 /// Loads the delivery areas for the area choice; null when this
 /// build has no server.
@@ -134,7 +135,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
     _addressLabel = ['Home', 'Office', 'Other'].contains(address.label)
         ? address.label
-        : 'Other';
+        : tr('Other');
 
     _recipientController.text = address.recipientName;
     _phoneController.text = address.phoneNumber;
@@ -241,7 +242,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       if (!mounted) return;
       setState(() {
         _areasLoading = false;
-        _areasError = 'Could not load delivery areas.';
+        _areasError = tr('Could not load delivery areas.');
       });
     }
   }
@@ -250,7 +251,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   static String _joinNames(List<DeliveryArea> areas) {
     final names = [for (final area in areas) area.name];
     if (names.length == 1) return names.single;
-    return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+    return '${names.sublist(0, names.length - 1).join(', ')} ${tr('and')} ${names.last}';
   }
 
   Widget _buildAreaField() {
@@ -271,7 +272,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         child: Row(
           children: [
             Expanded(child: Text(_areasError ?? '')),
-            TextButton(onPressed: _loadAreas, child: const Text('Retry')),
+            TextButton(onPressed: _loadAreas, child: Text(tr('Retry'))),
           ],
         ),
       );
@@ -283,11 +284,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         key: const Key('areaField'),
         initialValue: _areaId,
         decoration: InputDecoration(
-          labelText: 'Your Area',
+          labelText: tr('Your Area'),
           // The areas come from the server, so this stays current.
           helperText: areas.isEmpty
               ? null
-              : 'We currently deliver only to ${_joinNames(areas)}.',
+              : tr('We currently deliver only to {areas}.', {
+                  'areas': _joinNames(areas),
+                }),
           helperMaxLines: 3,
           border: const OutlineInputBorder(),
         ),
@@ -306,7 +309,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 if (value != null) _loadSocieties(value);
               },
         validator: (value) => value == null
-            ? 'Please choose your area. We deliver only to the areas listed.'
+            ? tr(
+                'Please choose your area. We deliver only to the areas listed.',
+              )
             : null,
       ),
     );
@@ -360,19 +365,19 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               initialValue: _society,
               isExpanded: true,
               decoration: decoration(
-                'Society / Apartment',
+                tr('Society / Apartment'),
                 help: _areaId == null
-                    ? 'Choose your area first.'
-                    : 'Choose your society and we fill in its address.',
+                    ? tr('Choose your area first.')
+                    : tr('Choose your society and we fill in its address.'),
               ),
               items: [
                 for (final s in _societies)
                   DropdownMenuItem(value: s.id, child: Text(s.name)),
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   key: Key('noSocietyOption'),
                   value: _noSociety,
                   child: Text(
-                    "Not in a listed society — I'll enter my address",
+                    tr("Not in a listed society — I'll enter my address"),
                   ),
                 ),
               ],
@@ -380,7 +385,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                   ? null
                   : (v) => setState(() => _society = v),
               validator: (v) => v == null
-                  ? 'Please choose your society, or "Not in a listed society"'
+                  ? tr(
+                      'Please choose your society, or "Not in a listed society"',
+                    )
                   : null,
             ),
           ),
@@ -397,14 +404,16 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 LengthLimitingTextInputFormatter(3),
               ],
               decoration: decoration(
-                'Tower Number',
+                tr('Tower Number'),
                 hint: 'e.g. 4',
                 help: _typedBlock == null
-                    ? 'Numbers only'
-                    : 'Numbers only. You had typed "$_typedBlock".',
+                    ? tr('Numbers only')
+                    : tr('Numbers only. You had typed "{typed}".', {
+                        'typed': _typedBlock,
+                      }),
               ),
               validator: (v) => CustomerAddress.societyTower(v) == null
-                  ? 'Enter your tower number only, like 4'
+                  ? tr('Enter your tower number only, like 4')
                   : null,
             ),
           ),
@@ -416,21 +425,24 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             enabled: !_isSaving,
             textCapitalization: TextCapitalization.characters,
             decoration: decoration(
-              inSociety ? 'Flat Number' : 'House / Flat Number',
+              inSociety ? tr('Flat Number') : tr('House / Flat Number'),
               hint: inSociety ? 'e.g. 101 or G04' : 'e.g. 7-1-45 or 101',
               help: !inSociety
                   ? null
                   : _typedFlat == null
-                  ? 'Numbers only; G and the number on the ground floor'
-                  : 'Numbers only (G04 on the ground floor). '
-                        'You had typed "$_typedFlat".',
+                  ? tr('Numbers only; G and the number on the ground floor')
+                  : tr(
+                      'Numbers only (G04 on the ground floor). You had typed "{typed}".',
+                      {'typed': _typedFlat},
+                    ),
             ),
             validator: (v) => inSociety
                 ? (CustomerAddress.societyFlat(v) == null
-                      ? 'Enter your flat number only, like 101 '
-                            '(G04 on the ground floor)'
+                      ? tr(
+                          'Enter your flat number only, like 101 (G04 on the ground floor)',
+                        )
                       : null)
-                : required(v, 'Please enter your house or flat number'),
+                : required(v, tr('Please enter your house or flat number')),
           ),
         ),
       ],
@@ -467,16 +479,16 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           final text = value?.trim() ?? '';
 
           if (requiredField && text.isEmpty) {
-            return 'Please enter $label';
+            return tr('Please enter {label}', {'label': label});
           }
 
-          if (label == 'Mobile Number' &&
+          if (label == tr('Mobile Number') &&
               !RegExp(r'^[6-9]\d{9}$').hasMatch(text)) {
-            return 'Enter a valid 10-digit mobile number';
+            return tr('Enter a valid 10-digit mobile number');
           }
 
-          if (label == 'PIN Code' && !RegExp(r'^\d{6}$').hasMatch(text)) {
-            return 'Enter a valid 6-digit PIN code';
+          if (label == tr('PIN Code') && !RegExp(r'^\d{6}$').hasMatch(text)) {
+            return tr('Enter a valid 6-digit PIN code');
           }
 
           return null;
@@ -562,7 +574,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Address not saved: ${error.message}'),
+          content: Text(
+            tr('Address not saved: {why}', {'why': tr(error.message)}),
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -571,7 +585,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Unable to save address: $error'),
+          content: Text(tr('Unable to save address: {why}', {'why': error})),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -589,7 +603,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     return SiteScaffold(
       appBar: PageAppBar(
         title: Text(
-          _isEditing ? 'Edit Delivery Address' : 'Add Delivery Address',
+          _isEditing ? tr('Edit Delivery Address') : tr('Add Delivery Address'),
         ),
       ),
       body: Form(
@@ -598,27 +612,27 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Address Type',
+              tr('Address Type'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
 
             const SizedBox(height: 12),
 
             SegmentedButton<String>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: 'Home',
-                  label: Text('Home'),
+                  label: Text(tr('Home')),
                   icon: Icon(Icons.home_outlined),
                 ),
                 ButtonSegment(
                   value: 'Office',
-                  label: Text('Office'),
+                  label: Text(tr('Office')),
                   icon: Icon(Icons.business_outlined),
                 ),
                 ButtonSegment(
                   value: 'Other',
-                  label: Text('Other'),
+                  label: Text(tr('Other')),
                   icon: Icon(Icons.place_outlined),
                 ),
               ],
@@ -638,14 +652,14 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
             _buildTextField(
               controller: _recipientController,
-              label: 'Recipient Name',
-              hint: 'Enter recipient full name',
+              label: tr('Recipient Name'),
+              hint: tr('Enter recipient full name'),
             ),
 
             _buildTextField(
               controller: _phoneController,
-              label: 'Mobile Number',
-              hint: 'Enter 10-digit mobile number',
+              label: tr('Mobile Number'),
+              hint: tr('Enter 10-digit mobile number'),
               keyboardType: TextInputType.phone,
             ),
 
@@ -657,9 +671,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: InputDecorator(
                   key: const Key('societyAddress'),
-                  decoration: const InputDecoration(
-                    labelText: 'Address',
-                    helperText: 'Filled in from your society.',
+                  decoration: InputDecoration(
+                    labelText: tr('Address'),
+                    helperText: tr('Filled in from your society.'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.location_city_outlined),
                   ),
@@ -669,33 +683,33 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             else ...[
               _buildTextField(
                 controller: _addressLine1Controller,
-                label: 'Street / Road / Locality',
-                hint: 'Street, road or colony',
+                label: tr('Street / Road / Locality'),
+                hint: tr('Street, road or colony'),
                 maxLines: 2,
               ),
 
               _buildTextField(
                 controller: _addressLine2Controller,
-                label: 'More Address (Optional)',
-                hint: 'Anything else that helps us find you',
+                label: tr('More Address (Optional)'),
+                hint: tr('Anything else that helps us find you'),
                 requiredField: false,
               ),
 
               _buildTextField(
                 controller: _landmarkController,
-                label: 'Landmark (Optional)',
-                hint: 'Nearby landmark',
+                label: tr('Landmark (Optional)'),
+                hint: tr('Nearby landmark'),
                 requiredField: false,
               ),
 
-              _buildTextField(controller: _cityController, label: 'City'),
+              _buildTextField(controller: _cityController, label: tr('City')),
 
-              _buildTextField(controller: _stateController, label: 'State'),
+              _buildTextField(controller: _stateController, label: tr('State')),
 
               _buildTextField(
                 controller: _postalCodeController,
-                label: 'PIN Code',
-                hint: 'Enter 6-digit PIN code',
+                label: tr('PIN Code'),
+                hint: tr('Enter 6-digit PIN code'),
                 keyboardType: TextInputType.number,
               ),
             ],
@@ -719,10 +733,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 enabled: !_isSaving,
                 maxLength: 200,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Delivery Note (Optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Delivery Note (Optional)'),
                   hintText: 'e.g. Leave at the door, ring twice',
-                  helperText: 'Our delivery partner sees this.',
+                  helperText: tr('Our delivery partner sees this.'),
                   border: OutlineInputBorder(),
                   focusedBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: _brandGreen, width: 2),
@@ -732,8 +746,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             ),
 
             SwitchListTile(
-              title: const Text('Set as Default Address'),
-              subtitle: const Text('Use this address for future deliveries'),
+              title: Text(tr('Set as Default Address')),
+              subtitle: Text(tr('Use this address for future deliveries')),
               value: _isDefault,
               activeThumbColor: _brandGreen,
               onChanged: _isSaving
@@ -765,10 +779,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                       ),
                 label: Text(
                   _isSaving
-                      ? 'Saving...'
+                      ? tr('Saving...')
                       : _isEditing
-                      ? 'Update Address'
-                      : 'Save Address',
+                      ? tr('Update Address')
+                      : tr('Save Address'),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: _brandGreen,

@@ -20,6 +20,7 @@ import '../account/account_screen.dart';
 import '../account/address_numbers_screen.dart';
 import '../account/profile_details_screen.dart';
 import '../tour/app_tour.dart';
+import '../../core/lang.dart';
 
 class CustomerShell extends StatefulWidget {
   const CustomerShell({
@@ -258,7 +259,7 @@ class _CustomerShellState extends State<CustomerShell> {
             ? null
             : IconButton(
                 key: const Key('backHome'),
-                tooltip: 'Back to Home',
+                tooltip: tr('Back to Home'),
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => setState(() => _selectedIndex = 0),
               ),
@@ -274,9 +275,9 @@ class _CustomerShellState extends State<CustomerShell> {
             ),
             const SizedBox(width: 10),
             // Gives way on a small phone (Orders and messages beside it).
-            const Flexible(
+            Flexible(
               child: Text(
-                'Sudhamrtam',
+                tr('Sudhamrtam'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -290,7 +291,7 @@ class _CustomerShellState extends State<CustomerShell> {
           // Returns & Orders (owner request 2026-12-26).
           IconButton(
             key: const Key('shell-orders'),
-            tooltip: 'Returns & Orders',
+            tooltip: tr('Returns & Orders'),
             icon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen()),
@@ -301,7 +302,7 @@ class _CustomerShellState extends State<CustomerShell> {
           // A developer tool: only in debug builds.
           if (kDebugMode)
             IconButton(
-              tooltip: 'SQLite Test',
+              tooltip: tr('SQLite Test'),
               icon: const Icon(Icons.storage_outlined),
               onPressed: () {
                 Navigator.of(context).push(
@@ -323,17 +324,17 @@ class _CustomerShellState extends State<CustomerShell> {
         selectedIndex: _selectedIndex,
         onDestinationSelected: _select,
         destinations: [
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            label: 'Home',
+            label: tr('Home'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.storefront_outlined),
-            label: 'Shop',
+            label: tr('Shop'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
-            label: 'Subscriptions',
+            label: tr('Subscriptions'),
           ),
           NavigationDestination(
             // Shows how many items are in the cart.
@@ -348,11 +349,11 @@ class _CustomerShellState extends State<CustomerShell> {
                 );
               },
             ),
-            label: 'Cart',
+            label: tr('Cart'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
-            label: 'Account',
+            label: tr('Account'),
           ),
         ],
       ),

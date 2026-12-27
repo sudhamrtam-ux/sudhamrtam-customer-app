@@ -7,6 +7,7 @@ import '../../database/customer_address_database_service.dart';
 import '../../models/customer_address.dart';
 import '../../services/account_api_client.dart';
 import '../../services/account_sync_service.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 
@@ -25,10 +26,10 @@ Future<bool> ensureAddressNumbers(
 }) async {
   final sync = account ?? sudhamrtamAccount;
   if (!sync.isSynced) return sync.isSignedIn;
-  final addresses = await (loadAddresses ??
-      () => CustomerAddressDatabaseService.instance.getAddressesByCustomerId(
-        AccountSyncService.localCustomerId,
-      ))();
+  final addresses =
+      await (loadAddresses ??
+          () => CustomerAddressDatabaseService.instance
+              .getAddressesByCustomerId(AccountSyncService.localCustomerId))();
   final needing = [
     ...addresses.where((a) => a.isDefault && a.needsNumbers),
     ...addresses.where((a) => !a.isDefault && a.needsNumbers),
@@ -82,12 +83,12 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
 
   static String? validateTower(String? v) =>
       CustomerAddress.societyTower(v) == null
-      ? 'Enter your tower number only, like 4'
+      ? tr('Enter your tower number only, like 4')
       : null;
 
   static String? validateFlat(String? v) =>
       CustomerAddress.societyFlat(v) == null
-      ? 'Enter your flat number only, like 101 (G04 on the ground floor)'
+      ? tr('Enter your flat number only, like 101 (G04 on the ground floor)')
       : null;
 
   Future<void> _save() async {
@@ -110,12 +111,15 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
         Navigator.of(context).pop(false);
         return;
       }
-      setState(() => _error = 'Not saved: ${error.message}');
+      setState(
+        () => _error = tr('Not saved: {why}', {'why': tr(error.message)}),
+      );
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not save. Check your internet connection and try again.',
+          () => _error = tr(
+            'Could not save. Check your internet connection and try again.',
+          ),
         );
       }
     } finally {
@@ -127,20 +131,21 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Your tower and flat number are needed so we can deliver to '
-          'you. You can sign in again any time.',
+        title: Text(tr('Sign out?')),
+        content: Text(
+          tr(
+            'Your tower and flat number are needed so we can deliver to you. You can sign in again any time.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Stay'),
+            child: Text(tr('Stay')),
           ),
           TextButton(
             key: const Key('numbersConfirmSignOut'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out'),
+            child: Text(tr('Sign out')),
           ),
         ],
       ),
@@ -154,8 +159,10 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
   Widget build(BuildContext context) {
     final a = widget.address;
     final typed = [
-      if ((a.block?.trim() ?? '').isNotEmpty) 'Tower: ${a.block!.trim()}',
-      if ((a.flat?.trim() ?? '').isNotEmpty) 'Flat: ${a.flat!.trim()}',
+      if ((a.block?.trim() ?? '').isNotEmpty)
+        tr('Tower: {n}', {'n': a.block!.trim()}),
+      if ((a.flat?.trim() ?? '').isNotEmpty)
+        tr('Flat: {n}', {'n': a.flat!.trim()}),
     ].join(' · ');
     InputDecoration decoration(String label, String hint, IconData icon) =>
         InputDecoration(
@@ -172,7 +179,7 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
       child: SiteScaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Your flat'),
+          title: Text(tr('Your flat')),
         ),
         body: SafeArea(
           child: Form(
@@ -183,22 +190,28 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
                 const Icon(Icons.apartment, size: 56, color: _green),
                 const SizedBox(height: 16),
                 Text(
-                  'Please check your tower and flat',
+                  tr('Please check your tower and flat'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Our delivery partners go tower by tower, flat by flat. '
-                  'Enter them as numbers for your ${a.label} address'
-                  '${a.society == null ? '' : ' in ${a.society}'}.',
+                  a.society == null
+                      ? tr(
+                          'Our delivery partners go tower by tower, flat by flat. Enter them as numbers for your {label} address.',
+                          {'label': tr(a.label)},
+                        )
+                      : tr(
+                          'Our delivery partners go tower by tower, flat by flat. Enter them as numbers for your {label} address in {society}.',
+                          {'label': tr(a.label), 'society': a.society},
+                        ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.black54),
                 ),
                 if (typed.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'You had typed: $typed',
+                    tr('You had typed: {typed}', {'typed': typed}),
                     key: const Key('numbersTyped'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.black54),
@@ -217,7 +230,7 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
                     LengthLimitingTextInputFormatter(3),
                   ],
                   decoration: decoration(
-                    'Tower Number *',
+                    tr('Tower Number *'),
                     'e.g. 4',
                     Icons.domain,
                   ),
@@ -232,7 +245,7 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
                   textInputAction: TextInputAction.done,
                   inputFormatters: [LengthLimitingTextInputFormatter(8)],
                   decoration: decoration(
-                    'Flat Number *',
+                    tr('Flat Number *'),
                     'e.g. 101, or G04 on the ground floor',
                     Icons.door_front_door_outlined,
                   ),
@@ -265,14 +278,14 @@ class _AddressNumbersScreenState extends State<AddressNumbersScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('Save and continue'),
+                      : Text(tr('Save and continue')),
                 ),
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(
                     key: const Key('numbersSignOut'),
                     onPressed: _saving ? null : _signOut,
-                    child: const Text('Sign out'),
+                    child: Text(tr('Sign out')),
                   ),
                 ),
               ],

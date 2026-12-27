@@ -6,6 +6,7 @@ import '../../database/milk_database_service.dart';
 import '../../models/customer_address.dart';
 import '../../services/account_sync_service.dart';
 import '../account/address_form_screen.dart';
+import '../../core/lang.dart';
 
 /// The app setting that remembers "Not now".
 const addressDetailsDismissedKey = 'address_details_dismissed';
@@ -179,8 +180,8 @@ class _AddressDetailsCardState extends State<AddressDetailsCard> {
                 Expanded(
                   child: Text(
                     _needsLocation
-                        ? 'Mark your home on the map'
-                        : 'Help us find your door faster',
+                        ? tr('Mark your home on the map')
+                        : tr('Help us find your door faster'),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -192,12 +193,14 @@ class _AddressDetailsCardState extends State<AddressDetailsCard> {
             const SizedBox(height: 6),
             Text(
               _needsLocation
-                  ? 'Your ${address.label} address is not marked on the map '
-                        'yet. Mark it so our delivery partner can reach you. '
-                        'New orders and subscriptions need it.'
-                  : 'Please add your society, tower and flat number '
-                        'to your ${address.label} address. Our delivery '
-                        'partners deliver one building at a time.',
+                  ? tr(
+                      'Your {label} address is not marked on the map yet. Mark it so our delivery partner can reach you. New orders and subscriptions need it.',
+                      {'label': tr(address.label)},
+                    )
+                  : tr(
+                      'Please add your society, tower and flat number to your {label} address. Our delivery partners deliver one building at a time.',
+                      {'label': tr(address.label)},
+                    ),
             ),
             const SizedBox(height: 8),
             Row(
@@ -206,7 +209,9 @@ class _AddressDetailsCardState extends State<AddressDetailsCard> {
                   key: const Key('addressDetailsAdd'),
                   style: FilledButton.styleFrom(backgroundColor: brandGreen),
                   onPressed: () => _open(address),
-                  child: Text(_needsLocation ? 'Add location' : 'Add now'),
+                  child: Text(
+                    _needsLocation ? tr('Add location') : tr('Add now'),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 // The map spot is required, so it cannot be put off.
@@ -217,7 +222,7 @@ class _AddressDetailsCardState extends State<AddressDetailsCard> {
                       await widget.dismiss();
                       if (mounted) setState(() => _needing = null);
                     },
-                    child: const Text('Not now'),
+                    child: Text(tr('Not now')),
                   ),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/sudhamrtam_app.dart';
 import '../../services/profile_photo_api_client.dart';
+import '../../core/lang.dart';
 
 /// Takes or chooses a photo, made small (at most 512 px) so it
 /// uploads quickly; null if the customer cancelled. Tests replace it.
@@ -112,18 +113,18 @@ class ProfilePhotoAvatar extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: Text(tr('Take a photo')),
               onTap: () => Navigator.pop(context, 'camera'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(tr('Choose from gallery')),
               onTap: () => Navigator.pop(context, 'gallery'),
             ),
             if (photo.bytes != null)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: const Text('Remove photo'),
+                title: Text(tr('Remove photo')),
                 onTap: () => Navigator.pop(context, 'remove'),
               ),
           ],
@@ -134,7 +135,7 @@ class ProfilePhotoAvatar extends StatelessWidget {
     try {
       if (choice == 'remove') {
         await photo.remove();
-        say('Photo removed.');
+        say(tr('Photo removed.'));
         return;
       }
       final bytes = await pickProfilePhoto(
@@ -142,11 +143,11 @@ class ProfilePhotoAvatar extends StatelessWidget {
       );
       if (bytes == null) return;
       await photo.save(bytes);
-      say('Photo saved.');
+      say(tr('Photo saved.'));
     } on ProfilePhotoException catch (e) {
-      say(e.message);
+      say(tr(e.message));
     } catch (_) {
-      say('Could not use this photo. Try another.');
+      say(tr('Could not use this photo. Try another.'));
     }
   }
 
@@ -175,7 +176,7 @@ class ProfilePhotoAvatar extends StatelessWidget {
         if (!photo.isSignedIn) return avatar;
         return Semantics(
           button: true,
-          label: bytes == null ? 'Add a photo' : 'Change photo',
+          label: bytes == null ? tr('Add a photo') : tr('Change photo'),
           child: InkWell(
             key: const Key('profilePhoto'),
             customBorder: const CircleBorder(),

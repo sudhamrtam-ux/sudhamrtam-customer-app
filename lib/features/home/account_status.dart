@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
+import '../../core/lang.dart';
 
 /// The customer's milk account at a glance (owner decision
 /// 2026-11-10), so a paused customer sees it on Home.
@@ -60,10 +61,10 @@ AccountStatus accountStatusFor(List<MilkSubscription> plans, DateTime today) {
       if (p.status != MilkSubscriptionStatus.cancelled) p,
   ];
   if (open.isEmpty) {
-    return const AccountStatus(
+    return AccountStatus(
       AccountState.inactive,
-      'Inactive',
-      'No subscription yet. Start one for fresh milk at your door.',
+      tr('Inactive'),
+      tr('No subscription yet. Start one for fresh milk at your door.'),
     );
   }
   final waiting = [
@@ -75,11 +76,12 @@ AccountStatus accountStatusFor(List<MilkSubscription> plans, DateTime today) {
       if (!p.isWaitingForApproval) p,
   ];
   if (decided.isEmpty) {
-    return const AccountStatus(
+    return AccountStatus(
       AccountState.waiting,
-      'Waiting for approval',
-      'Sudhamrtam will check your new subscription. Milk starts once it '
-          'is approved.',
+      tr('Waiting for approval'),
+      tr(
+        'Sudhamrtam will check your new subscription. Milk starts once it is approved.',
+      ),
     );
   }
   // Active plans with today as a vacation day.
@@ -122,28 +124,36 @@ AccountStatus accountStatusFor(List<MilkSubscription> plans, DateTime today) {
     final names = {for (final p in delivering) _milk(p.productId)};
     final notes = [
       for (final p in away)
-        '${_milk(p.productId)} on vacation until ${_date(backOn(p).subtract(const Duration(days: 1)))}',
-      for (final p in stopped) '${_milk(p.productId)} paused',
-      for (final p in waiting) '${_milk(p.productId)} waiting for approval',
+        tr('{milk} on vacation until {date}', {
+          'milk': _milk(p.productId),
+          'date': _date(backOn(p).subtract(const Duration(days: 1))),
+        }),
+      for (final p in stopped)
+        tr('{milk} paused', {'milk': _milk(p.productId)}),
+      for (final p in waiting)
+        tr('{milk} waiting for approval', {'milk': _milk(p.productId)}),
     ];
     return AccountStatus(
       AccountState.active,
-      'Active',
-      ['${names.join(' and ')} on the way', ...notes].join(' · '),
+      tr('Active'),
+      [
+        tr('{milk} on the way', {'milk': names.join(' ${tr('and')} ')}),
+        ...notes,
+      ].join(' · '),
     );
   }
   if (stopped.isEmpty) {
     final back = away.map(backOn).reduce((a, b) => a.isBefore(b) ? a : b);
     return AccountStatus(
       AccountState.vacation,
-      'On vacation',
-      'Milk restarts on ${_date(back)}. Enjoy your trip!',
+      tr('On vacation'),
+      tr('Milk restarts on {date}. Enjoy your trip!', {'date': _date(back)}),
     );
   }
-  return const AccountStatus(
+  return AccountStatus(
     AccountState.paused,
-    'Paused',
-    'No milk is coming. Tap to resume in Subscriptions.',
+    tr('Paused'),
+    tr('No milk is coming. Tap to resume in Subscriptions.'),
   );
 }
 
@@ -201,7 +211,7 @@ class AccountStatusCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Subscription',
+                          tr('Subscription'),
                           style: TextStyle(
                             fontSize: 11,
                             color: status.color,
@@ -257,7 +267,7 @@ class AccountStatusCard extends StatelessWidget {
                       Icon(status.icon, color: status.color, size: 18),
                       const SizedBox(width: 6),
                       Text(
-                        'Subscription: ',
+                        tr('Subscription: '),
                         style: TextStyle(
                           color: status.color,
                           fontWeight: FontWeight.w500,

@@ -7,10 +7,11 @@ import '../../core/widgets/page_app_bar.dart';
 import '../../core/widgets/site_layout.dart';
 import '../../services/returns_api_client.dart';
 import '../shop/product_image.dart';
+import '../../core/lang.dart';
 
 /// The words customers read about the reply time (owner request
 /// 2026-12-26), on return requests and help queries.
-const replyTimeText = "We'll reply within 24–48 hours.";
+String get replyTimeText => tr("We'll reply within 24–48 hours.");
 
 /// The server takes photos up to this size (`MAX_PHOTO_BYTES`).
 const maxReturnPhotoBytes = 300 * 1024;
@@ -30,24 +31,26 @@ Future<Uint8List?> Function(ImageSource source) pickReturnPhoto =
     };
 
 /// What was wrong, in the order shown, as the customer reads it.
-const returnProblems = <String, String>{
-  'damaged': 'Damaged or leaking',
-  'bad_quality': 'Not good (taste, smell, quality)',
-  'wrong_item': 'Wrong item',
-  'missing_item': 'Missing',
-  'expired': 'Expired or stale',
-  'other': 'Something else',
+Map<String, String> get returnProblems => <String, String>{
+  'damaged': tr('Damaged or leaking'),
+  'bad_quality': tr('Not good (taste, smell, quality)'),
+  'wrong_item': tr('Wrong item'),
+  'missing_item': tr('Missing'),
+  'expired': tr('Expired or stale'),
+  'other': tr('Something else'),
 };
 
 /// Why an item cannot be asked about, as the customer reads it.
 String notReturnableText(String reason) => switch (reason) {
   'fresh_dairy' =>
-    "Fresh Dairy items can't be returned in the app. Please message us "
-        'in Help & Support.',
-  'too_late' => 'More than 24 hours since it was delivered.',
-  'not_delivered' => 'Not delivered yet.',
-  'already_asked' => 'You have already asked about this.',
-  _ => 'This item cannot be asked about.',
+    tr(
+      "Fresh Dairy items can't be returned in the app. Please message us "
+      'in Help & Support.',
+    ),
+  'too_late' => tr('More than 24 hours since it was delivered.'),
+  'not_delivered' => tr('Not delivered yet.'),
+  'already_asked' => tr('You have already asked about this.'),
+  _ => tr('This item cannot be asked about.'),
 };
 
 /// "Return or replace items" (owner decisions 2026-12-26): within 24
@@ -106,7 +109,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
   Future<void> _load() async {
     final api = _api;
     if (api == null) {
-      setState(() => _loadError = 'Returns need the internet and sign-in.');
+      setState(() => _loadError = tr('Returns need the internet and sign-in.'));
       return;
     }
     setState(() => _loadError = null);
@@ -120,7 +123,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
         if (open.length == 1) _chosen[open.single.lineNo] = 1;
       });
     } on ReturnsException catch (e) {
-      if (mounted) setState(() => _loadError = e.message);
+      if (mounted) setState(() => _loadError = tr(e.message));
     }
   }
 
@@ -129,7 +132,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
     if (bytes == null || !mounted) return;
     if (bytes.length > maxReturnPhotoBytes) {
       setState(
-        () => _error = 'That photo is too large. Please try another one.',
+        () => _error = tr('That photo is too large. Please try another one.'),
       );
       return;
     }
@@ -141,12 +144,12 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
 
   /// What still has to be filled in; null when it can be sent.
   String? get _missing {
-    if (_chosen.isEmpty) return 'Choose the items.';
-    if (_problem == null) return 'Say what was wrong.';
+    if (_chosen.isEmpty) return tr('Choose the items.');
+    if (_problem == null) return tr('Say what was wrong.');
     if (_problem == 'other' && _note.text.trim().isEmpty) {
-      return 'Please type what was wrong.';
+      return tr('Please type what was wrong.');
     }
-    if (_photos.isEmpty) return 'Add at least one photo.';
+    if (_photos.isEmpty) return tr('Add at least one photo.');
     return null;
   }
 
@@ -177,11 +180,10 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
         builder: (context) => AlertDialog(
           key: const Key('return-sent'),
           icon: const Icon(Icons.check_circle, color: _brand, size: 48),
-          title: const Text('Request sent'),
+          title: Text(tr('Request sent')),
           content: Text(
-            'We have your request about '
-            '${sent.items.map((i) => i.productName).join(', ')}. '
-            '$replyTimeText You can follow it under Returns.',
+            '${tr('We have your request about {items}.', {'items': sent.items.map((i) => i.productName).join(', ')})} '
+            '$replyTimeText ${tr('You can follow it under Returns.')}',
           ),
           actions: [
             FilledButton(
@@ -195,7 +197,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
       );
       if (mounted) Navigator.of(context).pop(true);
     } on ReturnsException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -298,7 +300,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
                 if (chosen != null && line.returnableQty > 1)
                   Row(
                     children: [
-                      const Text('How many?'),
+                      Text(tr('How many?')),
                       IconButton(
                         key: Key('return-less-${line.lineNo}'),
                         onPressed: chosen > 1
@@ -395,13 +397,13 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
                 key: const Key('return-take-photo'),
                 onPressed: full ? null : () => _addPhoto(ImageSource.camera),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Take photo'),
+                label: Text(tr('Take photo')),
               ),
             OutlinedButton.icon(
               key: const Key('return-choose-photo'),
               onPressed: full ? null : () => _addPhoto(ImageSource.gallery),
               icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Choose photo'),
+              label: Text(tr('Choose photo')),
             ),
           ],
         ),
@@ -423,39 +425,39 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
             border: Border.all(color: const Color(0xFFCFE3B1)),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, color: _dark),
-              SizedBox(width: 10),
+              const Icon(Icons.info_outline, color: _dark),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Something not right? Tell us within 24 hours of delivery, '
-                  'with a photo. $replyTimeText',
-                  key: Key('return-reply-time'),
+                  '${tr('Something not right? Tell us within 24 hours of delivery, with a photo.')} '
+                  '$replyTimeText',
+                  key: const Key('return-reply-time'),
                 ),
               ),
             ],
           ),
         ),
         _section(
-          'Which items?',
+          tr('Which items?'),
           Column(children: [for (final l in lines) _itemRow(l)]),
         ),
         if (anyOpen) ...[
           _section(
-            'What would you like?',
+            tr('What would you like?'),
             SegmentedButton<String>(
               key: const Key('return-wants'),
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: 'refund',
-                  label: Text('Refund'),
+                  label: Text(tr('Refund')),
                   icon: Icon(Icons.currency_rupee),
                 ),
                 ButtonSegment(
                   value: 'replacement',
-                  label: Text('Replacement'),
+                  label: Text(tr('Replacement')),
                   icon: Icon(Icons.autorenew),
                 ),
               ],
@@ -464,7 +466,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
             ),
           ),
           _section(
-            'What was wrong?',
+            tr('What was wrong?'),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -494,8 +496,8 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: _problem == 'other'
-                        ? 'Please tell us what was wrong'
-                        : 'Tell us more (optional)',
+                        ? tr('Please tell us what was wrong')
+                        : tr('Tell us more (optional)'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -503,11 +505,12 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
             ),
           ),
           _section(
-            'Photos',
+            tr('Photos'),
             _photoRow(),
-            hint:
-                'At least 1, up to $maxReturnPhotos: the item, the label or '
-                'the package.',
+            hint: tr(
+              'At least 1, up to {n}: the item, the label or the package.',
+              {'n': maxReturnPhotos},
+            ),
           ),
           if (_error != null)
             Padding(
@@ -528,13 +531,14 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
                 minimumSize: const Size.fromHeight(48),
                 shape: const StadiumBorder(),
               ),
-              child: Text(_sending ? 'Sending…' : 'Send request'),
+              child: Text(_sending ? tr('Sending…') : tr('Send request')),
             ),
           ),
         ] else
-          const Text(
-            'None of these items can be asked about in the app now. Please '
-            'message us in Help & Support.',
+          Text(
+            tr(
+              'None of these items can be asked about in the app now. Please message us in Help & Support.',
+            ),
             key: Key('return-none'),
           ),
       ],
@@ -548,8 +552,10 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
       appBar: PageAppBar(
         title: Text(
           widget.orderRef == null
-              ? 'Return or replace items'
-              : 'Return or replace · ${widget.orderRef}',
+              ? tr('Return or replace items')
+              : tr('Return or replace · {orderRef}', {
+                  'orderRef': widget.orderRef,
+                }),
         ),
       ),
       body: _loadError != null
@@ -563,7 +569,7 @@ class _ReturnRequestScreenState extends State<ReturnRequestScreen> {
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _load,
-                      child: const Text('Try again'),
+                      child: Text(tr('Try again')),
                     ),
                   ],
                 ),

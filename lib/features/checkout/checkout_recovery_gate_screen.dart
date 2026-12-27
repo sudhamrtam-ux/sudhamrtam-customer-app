@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../database/checkout_recovery_executor.dart';
 import '../../database/pending_order_submission_service.dart';
 import '../../models/customer_order.dart';
+import '../../core/lang.dart';
 
 typedef RecoveryOrderAction = Future<CheckoutRecoveryExecutionResult> Function(
   String orderId,
@@ -61,7 +62,7 @@ class _CheckoutRecoveryGateScreenState
   late CheckoutRecoveryExecutionResult _result;
 
   bool _isBusy = false;
-  String _busyLabel = 'Checking recovery...';
+  String _busyLabel = tr('Checking recovery...');
   bool _startupCompleted = false;
 
   CustomerOrder? _pendingOrder;
@@ -115,7 +116,7 @@ class _CheckoutRecoveryGateScreenState
 
   Future<void> _retryRecovery() {
     return _runRecoveryAction(
-      busyLabel: 'Checking recovery...',
+      busyLabel: tr('Checking recovery...'),
       action: _retry,
     );
   }
@@ -127,7 +128,7 @@ class _CheckoutRecoveryGateScreenState
         CheckoutRecoveryExecutor.instance.finishAwaitingSubmission;
 
     return _runRecoveryAction(
-      busyLabel: 'Placing order...',
+      busyLabel: tr('Placing order...'),
       action: () => finish(orderId),
       reinspectOnSuccess: true,
     );
@@ -137,19 +138,20 @@ class _CheckoutRecoveryGateScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this order?'),
-        content: const Text(
-          'The unfinished order will be discarded. '
-          'The products stay in your cart.',
+        title: Text(tr('Cancel this order?')),
+        content: Text(
+          tr(
+            'The unfinished order will be discarded. The products stay in your cart.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep Order'),
+            child: Text(tr('Keep Order')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Cancel Order'),
+            child: Text(tr('Cancel Order')),
           ),
         ],
       ),
@@ -163,7 +165,7 @@ class _CheckoutRecoveryGateScreenState
         CheckoutRecoveryExecutor.instance.cancelAwaitingSubmission;
 
     await _runRecoveryAction(
-      busyLabel: 'Cancelling order...',
+      busyLabel: tr('Cancelling order...'),
       action: () => cancel(orderId),
       reinspectOnSuccess: true,
     );
@@ -224,9 +226,11 @@ class _CheckoutRecoveryGateScreenState
           _result = CheckoutRecoveryExecutionResult(
             status: CheckoutRecoveryExecutionStatus.blocked,
             orderId: result.orderId,
-            message:
-                'Checkout recovery completed, but the shopping cart '
-                'could not be initialized: $error',
+            message: tr(
+              'Checkout recovery completed, but the shopping cart '
+              'could not be initialized: {why}',
+              {'why': '$error'},
+            ),
           );
         });
       }
@@ -237,7 +241,9 @@ class _CheckoutRecoveryGateScreenState
         _result = CheckoutRecoveryExecutionResult(
           status: CheckoutRecoveryExecutionStatus.blocked,
           orderId: _result.orderId,
-          message: 'Recovery could not be completed: $error',
+          message: tr('Recovery could not be completed: {why}', {
+            'why': '$error',
+          }),
         );
       });
     } finally {
@@ -279,15 +285,15 @@ class _CheckoutRecoveryGateScreenState
         if (hasPrices) ...[
           const SizedBox(height: 6),
           Text(
-            'Total: ₹${order.total.toStringAsFixed(2)}',
+            tr('Total: ₹{amount}', {'amount': order.total.toStringAsFixed(2)}),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
         const SizedBox(height: 6),
         Text(
           order.fulfillmentMethod == FulfillmentMethod.delivery
-              ? 'Home Delivery'
-              : 'Store Pickup',
+              ? tr('Home Delivery')
+              : tr('Store Pickup'),
         ),
       ],
     );
@@ -302,7 +308,7 @@ class _CheckoutRecoveryGateScreenState
         child: FilledButton.icon(
           onPressed: disabled ? null : _finishOrder,
           icon: _isBusy ? _busyIcon() : const Icon(Icons.check_circle_outline),
-          label: Text(_isBusy ? _busyLabel : 'Finish Placing Order'),
+          label: Text(_isBusy ? _busyLabel : tr('Finish Placing Order')),
         ),
       ),
       const SizedBox(height: 12),
@@ -311,7 +317,7 @@ class _CheckoutRecoveryGateScreenState
         child: OutlinedButton.icon(
           onPressed: disabled ? null : _cancelOrder,
           icon: const Icon(Icons.remove_shopping_cart_outlined),
-          label: const Text('Cancel Order, Keep Cart'),
+          label: Text(tr('Cancel Order, Keep Cart')),
         ),
       ),
     ];
@@ -327,8 +333,8 @@ class _CheckoutRecoveryGateScreenState
           _isBusy
               ? _busyLabel
               : _startupCompleted
-              ? 'Startup Completed'
-              : 'Retry Recovery',
+              ? tr('Startup Completed')
+              : tr('Retry Recovery'),
         ),
       ),
     );
@@ -341,7 +347,7 @@ class _CheckoutRecoveryGateScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sudhamrtam'),
+        title: Text(tr('Sudhamrtam')),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
@@ -363,17 +369,18 @@ class _CheckoutRecoveryGateScreenState
 
                   Text(
                     _isAwaitingDecision
-                        ? 'Unfinished Order'
-                        : 'Checkout Recovery Required',
+                        ? tr('Unfinished Order')
+                        : tr('Checkout Recovery Required'),
                     style: theme.textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
 
                   const SizedBox(height: 16),
 
-                  const Text(
-                    'Your previous checkout needs attention '
-                    'before you can continue shopping.',
+                  Text(
+                    tr(
+                      'Your previous checkout needs attention before you can continue shopping.',
+                    ),
                     textAlign: TextAlign.center,
                   ),
 
@@ -388,18 +395,20 @@ class _CheckoutRecoveryGateScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Recovery details',
+                          Text(
+                            tr('Recovery details'),
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
 
                           const SizedBox(height: 8),
 
-                          Text(_result.message),
+                          Text(tr(_result.message)),
 
                           if (_result.orderId != null) ...[
                             const SizedBox(height: 12),
-                            SelectableText('Order ID: ${_result.orderId}'),
+                            SelectableText(
+                              tr('Order ID: {id}', {'id': _result.orderId}),
+                            ),
                           ],
 
                           if (pendingOrder != null)
@@ -422,8 +431,9 @@ class _CheckoutRecoveryGateScreenState
                   const SizedBox(height: 16),
 
                   Text(
-                    'Do not clear app data or uninstall the app '
-                    'while checkout recovery is pending.',
+                    tr(
+                      'Do not clear app data or uninstall the app while checkout recovery is pending.',
+                    ),
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.center,
                   ),

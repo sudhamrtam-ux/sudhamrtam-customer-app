@@ -33,6 +33,7 @@ import 'services/order_api_client.dart';
 import 'services/reminder_api_client.dart';
 import 'services/route_price_client.dart';
 import 'services/support_api_client.dart';
+import 'core/lang.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -180,6 +181,14 @@ Future<void> main() async {
   sudhamrtamAccount.attach();
   // Milk plans: upload phone-only plans and mirror the account.
   sudhamrtamMilkSync.attach();
+
+  // English unless this phone or browser chose Telugu (owner request
+  // 2026-12-26). A problem here must not stop the app.
+  try {
+    await appLanguage.useStore(DbLanguageStore());
+  } catch (error) {
+    debugPrint('Language choice could not be read: $error');
+  }
 
   await splashDone.future;
 

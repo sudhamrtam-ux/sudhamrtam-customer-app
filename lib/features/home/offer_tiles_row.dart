@@ -7,6 +7,7 @@ import '../shop/product_image.dart' show productImageProvider;
 import '../shop/quantity_bill.dart' show billRupees;
 import 'combo_price_table.dart';
 import 'offer_tile.dart';
+import '../../core/lang.dart';
 
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
@@ -32,7 +33,7 @@ String offHeadline(int discountBp) {
   final text = value == value.roundToDouble()
       ? value.toStringAsFixed(0)
       : value.toString();
-  return '$text% off';
+  return tr('{n}% off', {'n': text});
 }
 
 /// Combo offers on Home as big tiles with their gift picture (owner
@@ -80,14 +81,19 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
         persist: false,
         content: Text(
           added
-              ? '${combo.title} added to cart'
+              ? tr('{name} added to cart', {'name': combo.title})
               : widget.cart.quantityFor(combo.productId) >= combo.maxPerOrder
-              ? 'At most ${combo.maxPerOrder} of this combo per order.'
-              : 'The cart cannot be changed right now.',
+              ? tr('At most {n} of this combo per order.', {
+                  'n': combo.maxPerOrder,
+                })
+              : tr('The cart cannot be changed right now.'),
         ),
         duration: const Duration(seconds: 2),
         action: added && widget.onOpenCart != null
-            ? SnackBarAction(label: 'VIEW CART', onPressed: widget.onOpenCart!)
+            ? SnackBarAction(
+                label: tr('VIEW CART'),
+                onPressed: widget.onOpenCart!,
+              )
             : null,
       ),
     );
@@ -145,7 +151,9 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
       onDetails: () =>
           showComboPriceDetails(context, title: combo.title, table: table),
       saving: combo.savingsPaise > 0
-          ? 'You save ${billRupees(combo.savingsPaise / 100)}'
+          ? tr('You save {amount}', {
+              'amount': billRupees(combo.savingsPaise / 100),
+            })
           : null,
       picture: comboPicture(combo),
       tag: combo.title,
@@ -161,7 +169,9 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
       price: billRupees(combo.pricePaise / 100),
       priceKey: Key('combo-price-${combo.id}'),
       fullPrice: billRupees(combo.fullPaise / 100),
-      footnote: 'Ends ${ends.day} ${_months[ends.month - 1]}',
+      footnote: tr('Ends {date}', {
+        'date': '${ends.day} ${_months[ends.month - 1]}',
+      }),
       action: inCart == 0
           ? FilledButton.icon(
               key: Key('combo-add-${combo.id}'),
@@ -172,8 +182,8 @@ class _OfferTilesRowState extends State<OfferTilesRow> {
                 shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.add_shopping_cart, size: 18),
-              label: const Text(
-                'Add',
+              label: Text(
+                tr('Add'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             )
@@ -314,7 +324,7 @@ class _InCartStepper extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              '$quantity in cart',
+              tr('{n} in cart', {'n': quantity}),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),

@@ -1,5 +1,6 @@
 import 'cart_item.dart';
 import 'product.dart';
+import '../core/lang.dart';
 
 /// Closing time for next-morning delivery (owner decisions
 /// 2026-12-20): the shop closes at 9 PM, vegetables at 7 PM because
@@ -42,8 +43,8 @@ String? productCutoffText(Product? product, DateTime now) {
   final hour = product?.cutoffHourIst;
   if (hour == null) return null;
   return _india(now).hour < hour
-      ? 'Order by ${cutoffHourText(hour)} for tomorrow'
-      : 'Comes ${shortDayText(deliveryDateAt(now, hour))}';
+      ? tr('Order by {time} for tomorrow', {'time': cutoffHourText(hour)})
+      : tr('Comes {date}', {'date': shortDayText(deliveryDateAt(now, hour))});
 }
 
 /// What [items] hold that closes early.
@@ -81,16 +82,25 @@ class CartCutoff {
     final closes = cutoffHourText(hour);
     final date = deliveryDateAt(now, hour);
     if (_india(now).hour < hour) {
-      return 'Your cart has vegetables: order by $closes today for '
-          'tomorrow morning.';
+      return tr(
+        'Your cart has vegetables: order by {time} today for '
+        'tomorrow morning.',
+        {'time': closes},
+      );
     }
     final comes = shortDayText(date);
     final restSooner = !onlyEarly && deliveryDateAt(now, shopHour) != date;
     return restSooner
-        ? 'Vegetables for tomorrow closed at $closes, so the whole order '
-              'comes on $comes. To get the rest tomorrow morning, remove the '
-              'vegetables and order them separately.'
-        : 'Vegetables for tomorrow closed at $closes. This order comes on '
-              '$comes.';
+        ? tr(
+            'Vegetables for tomorrow closed at {time}, so the whole order '
+            'comes on {date}. To get the rest tomorrow morning, remove the '
+            'vegetables and order them separately.',
+            {'time': closes, 'date': comes},
+          )
+        : tr(
+            'Vegetables for tomorrow closed at {time}. This order comes on '
+            '{date}.',
+            {'time': closes, 'date': comes},
+          );
   }
 }

@@ -4,6 +4,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../core/widgets/page_app_bar.dart';
 import '../../models/milk_subscription.dart';
 import '../../models/upcoming_deliveries.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -43,7 +44,7 @@ Future<bool?> askAllSubscriptions(
       TextButton(
         key: const Key('onlyThisSubscription'),
         onPressed: () => Navigator.of(context).pop(false),
-        child: const Text('Only this one'),
+        child: Text(tr('Only this one')),
       ),
       FilledButton(
         key: const Key('allSubscriptions'),
@@ -108,8 +109,8 @@ Future<DateTimeRange?> _showRangePicker(
   context: context,
   firstDate: first,
   lastDate: last,
-  helpText: 'Away from – to',
-  saveText: 'Add these days',
+  helpText: tr('Away from – to'),
+  saveText: tr('Add these days'),
 );
 
 /// Vacation days for one milk plan (owner decision 2026-11-11): the
@@ -254,8 +255,13 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               again == null
-                  ? 'After $when: no milk in the next two weeks.'
-                  : 'After $when: milk again on ${_dayText(again)}.',
+                  ? tr('After {when}: no milk in the next two weeks.', {
+                      'when': when,
+                    })
+                  : tr('After {when}: milk again on {day}.', {
+                      'when': when,
+                      'day': _dayText(again),
+                    }),
             ),
           ),
         );
@@ -275,7 +281,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                   child: Text(
-                    'After $when, when should milk come?',
+                    tr('After {when}, when should milk come?', {'when': when}),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -288,18 +294,21 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
                         key: Key('vacationRestart-$key'),
                         value: true,
                         activeColor: _brandGreen,
-                        title: Text('From ${_dayText(again)}'),
+                        title: Text(tr('From {day}', {'day': _dayText(again)})),
                         subtitle: Text(
-                          'The next day, then every other day '
-                          '(${after.day} ${_months[after.month - 1]}, …)',
+                          tr('The next day, then every other day ({date}, …)', {
+                            'date': '${after.day} ${_months[after.month - 1]}',
+                          }),
                         ),
                       ),
                       RadioListTile<bool>(
                         key: Key('vacationKeep-$key'),
                         value: false,
                         activeColor: _brandGreen,
-                        title: Text('Keep my days: ${_dayText(usual)}'),
-                        subtitle: const Text('Milk on my usual alternate days'),
+                        title: Text(
+                          tr('Keep my days: {day}', {'day': _dayText(usual)}),
+                        ),
+                        subtitle: Text(tr('Milk on my usual alternate days')),
                       ),
                     ],
                   ),
@@ -365,7 +374,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
           children: [
             IconButton(
               key: const Key('vacationPrevMonth'),
-              tooltip: 'Previous month',
+              tooltip: tr('Previous month'),
               onPressed: _month.isAfter(firstMonth)
                   ? () => setState(
                       () => _month = DateTime(_month.year, _month.month - 1),
@@ -386,7 +395,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
             ),
             IconButton(
               key: const Key('vacationNextMonth'),
-              tooltip: 'Next month',
+              tooltip: tr('Next month'),
               onPressed: _month.isBefore(lastMonth)
                   ? () => setState(
                       () => _month = DateTime(_month.year, _month.month + 1),
@@ -465,20 +474,22 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
   Widget build(BuildContext context) {
     final sorted = _days.toList()..sort();
     return SiteScaffold(
-      appBar: PageAppBar(title: Text('Vacation · ${widget.milkName}')),
+      appBar: PageAppBar(
+        title: Text(tr('Vacation · {name}', {'name': widget.milkName})),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Tap each day you are away: one day, several days, or use '
-            '"Add a date range" for a longer trip. No milk comes on '
-            'these days and you pay nothing for them. Milk comes as '
-            'usual on the other days.',
+          Text(
+            tr(
+              'Tap each day you are away: one day, several days, or use "Add a date range" for a longer trip. No milk comes on these days and you pay nothing for them. Milk comes as usual on the other days.',
+            ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Choose from tomorrow. Early morning milk for a day stops '
-            'only if you save by 9 PM the evening before.',
+          Text(
+            tr(
+              'Choose from tomorrow. Early morning milk for a day stops only if you save by 9 PM the evening before.',
+            ),
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
           const SizedBox(height: 12),
@@ -488,7 +499,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
             key: const Key('vacationRange'),
             onPressed: _addRange,
             icon: const Icon(Icons.date_range),
-            label: const Text('Add a date range'),
+            label: Text(tr('Add a date range')),
             style: OutlinedButton.styleFrom(foregroundColor: _brandGreen),
           ),
           const SizedBox(height: 16),
@@ -501,10 +512,15 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
             ),
             child: Text(
               sorted.isEmpty
-                  ? 'No vacation days chosen.'
-                  : 'No milk on ${sorted.length} '
-                        '${sorted.length == 1 ? 'day' : 'days'}: '
-                        '${vacationDaysText(sorted)}',
+                  ? tr('No vacation days chosen.')
+                  : sorted.length == 1
+                  ? tr('No milk on 1 day: {days}', {
+                      'days': vacationDaysText(sorted),
+                    })
+                  : tr('No milk on {n} days: {days}', {
+                      'n': sorted.length,
+                      'days': vacationDaysText(sorted),
+                    }),
               style: const TextStyle(color: Color(0xFF1565C0)),
             ),
           ),
@@ -521,7 +537,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
                   _days.clear();
                   _restart.clear();
                 }),
-                child: const Text('Clear all'),
+                child: Text(tr('Clear all')),
               ),
             ),
         ],
@@ -538,7 +554,7 @@ class _VacationDaysScreenState extends State<VacationDaysScreen> {
             onPressed: () => Navigator.of(context).pop(
               VacationChoice(days: sorted, restartDates: _restartsToSave()),
             ),
-            child: const Text('Save vacation days'),
+            child: Text(tr('Save vacation days')),
           ),
         ),
       ),

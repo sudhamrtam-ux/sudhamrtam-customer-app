@@ -11,6 +11,7 @@ import '../../services/account_api_client.dart';
 import '../../services/account_sync_service.dart';
 import 'address_form_screen.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   SavedAddressesScreen({super.key, AccountSyncService? account})
@@ -56,7 +57,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
   /// A readable message for a failed change.
   String _reason(Object error) =>
-      error is AccountApiException ? error.message : '$error';
+      error is AccountApiException ? tr(error.message) : '$error';
 
   /// Bumped by every load: an older load that finishes late must not
   /// put back the list from before a change.
@@ -118,7 +119,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     if (!mounted) return;
 
     if (saved == true) {
-      _showMessage('Delivery address added successfully!');
+      _showMessage(tr('Delivery address added successfully!'));
     }
   }
 
@@ -141,7 +142,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     if (!mounted) return;
 
     if (updated == true) {
-      _showMessage('Delivery address updated successfully!');
+      _showMessage(tr('Delivery address updated successfully!'));
     }
   }
 
@@ -163,9 +164,11 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
       if (!mounted) return;
 
-      _showMessage('Default delivery address updated successfully!');
+      _showMessage(tr('Default delivery address updated successfully!'));
     } catch (error) {
-      _showMessage('Unable to set default address: ${_reason(error)}');
+      _showMessage(
+        tr('Unable to set default address: {why}', {'why': _reason(error)}),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -186,11 +189,17 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       if (!mounted) return;
       _showMessage(
         on
-            ? '${address.label} is now on your milk bills.'
-            : 'Milk bills use your default address again.',
+            ? tr('{label} is now on your milk bills.', {
+                'label': tr(address.label),
+              })
+            : tr('Milk bills use your default address again.'),
       );
     } catch (error) {
-      _showMessage('Unable to change the billing address: ${_reason(error)}');
+      _showMessage(
+        tr('Unable to change the billing address: {why}', {
+          'why': _reason(error),
+        }),
+      );
     } finally {
       if (mounted) setState(() => _isUpdatingDefault = false);
     }
@@ -202,8 +211,9 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     // First protection: reject deletion of the default address.
     if (address.isDefault) {
       _showMessage(
-        'This is your default delivery address. '
-        'Please set another address as default before deleting it.',
+        tr(
+          'This is your default delivery address. Please set another address as default before deleting it.',
+        ),
       );
       return;
     }
@@ -211,25 +221,26 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Delivery Address?'),
+        title: Text(tr('Delete Delivery Address?')),
         content: Text(
-          'Are you sure you want to delete the '
-          '${address.label} address?\n\n'
-          'This action cannot be undone.',
+          tr(
+            'Are you sure you want to delete the {label} address?\n\nThis action cannot be undone.',
+            {'label': tr(address.label)},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop(false);
             },
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop(true);
             },
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -252,20 +263,23 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       if (!mounted) return;
 
       if (currentAddress == null) {
-        _showMessage('This address no longer exists. Refreshing the list.');
+        _showMessage(tr('This address no longer exists. Refreshing the list.'));
         await _loadAddresses();
         return;
       }
 
       if (currentAddress.customerId != _customerId) {
-        _showMessage('This address does not belong to the current customer.');
+        _showMessage(
+          tr('This address does not belong to the current customer.'),
+        );
         return;
       }
 
       if (currentAddress.isDefault) {
         _showMessage(
-          'Cannot delete the default delivery address. '
-          'Please select another default address first.',
+          tr(
+            'Cannot delete the default delivery address. Please select another default address first.',
+          ),
         );
         await _loadAddresses();
         return;
@@ -279,9 +293,11 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
       if (!mounted) return;
 
-      _showMessage('Delivery address deleted successfully!');
+      _showMessage(tr('Delivery address deleted successfully!'));
     } catch (error) {
-      _showMessage('Unable to delete address: ${_reason(error)}');
+      _showMessage(
+        tr('Unable to delete address: {why}', {'why': _reason(error)}),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -307,7 +323,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    address.label,
+                    tr(address.label),
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -315,16 +331,16 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                   ),
                 ),
                 if (address.isBilling) ...[
-                  const Chip(
+                  Chip(
                     key: Key('billing-chip'),
-                    label: Text('Billing'),
+                    label: Text(tr('Billing')),
                     backgroundColor: Color(0xFFFFF3E0),
                   ),
                   const SizedBox(width: 6),
                 ],
                 if (address.isDefault)
-                  const Chip(
-                    label: Text('Default'),
+                  Chip(
+                    label: Text(tr('Default')),
                     backgroundColor: Color(0xFFEAF4DB),
                   ),
               ],
@@ -345,26 +361,27 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
             if (address.hasMapLocation) ...[
               const SizedBox(height: 8),
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.pin_drop_outlined, size: 18, color: _brandGreen),
                   SizedBox(width: 6),
-                  Text('Map location saved'),
+                  Text(tr('Map location saved')),
                 ],
               ),
             ],
 
             if (address.isDefault) ...[
               const SizedBox(height: 12),
-              const Row(
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.lock_outline, size: 17, color: _brandGreen),
                   SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Protected default address. '
-                      'Set another address as default to enable deletion.',
+                      tr(
+                        'Protected default address. Set another address as default to enable deletion.',
+                      ),
                       style: TextStyle(fontSize: 12, color: Colors.black54),
                     ),
                   ),
@@ -387,7 +404,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                         ? null
                         : () => _setDefaultAddress(address),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Set as Default'),
+                    label: Text(tr('Set as Default')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _brandGreen,
                       side: const BorderSide(color: _brandGreen),
@@ -407,8 +424,8 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                   ),
                   label: Text(
                     address.isBilling
-                        ? 'Stop using for bills'
-                        : 'Use for bills',
+                        ? tr('Stop using for bills')
+                        : tr('Use for bills'),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _brandGreen,
@@ -421,7 +438,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                       ? null
                       : () => _openEditAddressForm(address),
                   icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Edit Address'),
+                  label: Text(tr('Edit Address')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _brandGreen,
                     side: const BorderSide(color: _brandGreen),
@@ -434,7 +451,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                       ? null
                       : () => _deleteAddress(address),
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Delete'),
+                  label: Text(tr('Delete')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     disabledForegroundColor: Colors.grey,
@@ -464,20 +481,20 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
               color: _brandGreen,
             ),
             const SizedBox(height: 16),
-            const Text(
-              'No saved addresses yet',
+            Text(
+              tr('No saved addresses yet'),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Add your first delivery address to get started.',
+            Text(
+              tr('Add your first delivery address to get started.'),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _openAddAddressForm,
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: const Text('Add New Address'),
+              label: Text(tr('Add New Address')),
               style: FilledButton.styleFrom(
                 backgroundColor: _brandGreen,
                 foregroundColor: Colors.white,
@@ -494,7 +511,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     final isBusy = _isDeleting || _isUpdatingDefault;
 
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Saved Addresses')),
+      appBar: PageAppBar(title: Text(tr('Saved Addresses'))),
 
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -509,7 +526,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _loadAddresses,
-                      child: const Text('Retry'),
+                      child: Text(tr('Retry')),
                     ),
                   ],
                 ),
@@ -534,7 +551,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
               backgroundColor: _brandGreen,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
-              label: const Text('Add Address'),
+              label: Text(tr('Add Address')),
             )
           : null,
     );

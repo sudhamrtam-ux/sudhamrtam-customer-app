@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../core/lang.dart';
+
 /// Sending feedback failed. [code] is the server's stable code when
 /// it refused (TOO_MANY, INVALID_MESSAGE...), null for connection
 /// problems.
@@ -134,8 +136,8 @@ class FeedbackApiClient {
   ]) async {
     final session = token();
     if (session == null) {
-      throw const FeedbackException(
-        'Please sign in to send feedback.',
+      throw FeedbackException(
+        tr('Please sign in to send feedback.'),
         unauthorized: true,
       );
     }
@@ -153,8 +155,8 @@ class FeedbackApiClient {
         await _http.send(request).timeout(timeout),
       );
     } on Exception {
-      throw const FeedbackException(
-        'Could not reach Sudhamrtam. Check your connection and try again.',
+      throw FeedbackException(
+        tr('Could not reach Sudhamrtam. Check your connection and try again.'),
       );
     }
 
@@ -169,15 +171,15 @@ class FeedbackApiClient {
     final status = response.statusCode;
     if (status == 200 && json != null) return json;
     if (status == 401) {
-      throw const FeedbackException(
-        'Please sign in again to send feedback.',
+      throw FeedbackException(
+        tr('Please sign in again to send feedback.'),
         unauthorized: true,
       );
     }
     final code = json?['error'] as String?;
     if (code != null) {
       throw FeedbackException(
-        json?['message'] as String? ?? 'Sudhamrtam could not take this.',
+        json?['message'] as String? ?? tr('Sudhamrtam could not take this.'),
         code: code,
       );
     }

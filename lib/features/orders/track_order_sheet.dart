@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/sudhamrtam_app.dart';
 import '../../services/returns_api_client.dart';
 import 'order_qr_and_rating.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF4F7A1F);
 const _brand = Color(0xFF82B440);
@@ -75,19 +76,19 @@ List<TrackLine> trackLines(List<TrackStep> steps, {String? deliveryDate}) {
         : '${trackDay(s.deliveryDate!)}, ${_shift(s.shift)}';
     switch (s.step) {
       case 'placed':
-        lines.add(TrackLine('Order placed', when, done: true));
+        lines.add(TrackLine(tr('Order placed'), when, done: true));
       case 'packed':
-        lines.add(TrackLine('Packed', when, done: true));
+        lines.add(TrackLine(tr('Packed'), when, done: true));
       case 'on_list':
-        lines.add(TrackLine('Out for delivery', day, done: true));
+        lines.add(TrackLine(tr('Out for delivery'), day, done: true));
       case 'delivered':
-        lines.add(TrackLine('Delivered', when ?? day, done: true));
+        lines.add(TrackLine(tr('Delivered'), when ?? day, done: true));
       case 'not_delivered':
         lines.add(
-          TrackLine('Not delivered', when ?? day, done: true, bad: true),
+          TrackLine(tr('Not delivered'), when ?? day, done: true, bad: true),
         );
       case 'cancelled':
-        lines.add(TrackLine('Cancelled', when, done: true, bad: true));
+        lines.add(TrackLine(tr('Cancelled'), when, done: true, bad: true));
     }
   }
   final ended = steps.any(
@@ -100,13 +101,15 @@ List<TrackLine> trackLines(List<TrackStep> steps, {String? deliveryDate}) {
     if (!steps.any((s) => s.step == 'on_list')) {
       lines.add(
         TrackLine(
-          'Out for delivery',
-          arriving == null ? null : 'Arriving $arriving',
+          tr('Out for delivery'),
+          arriving == null
+              ? null
+              : tr('Arriving {arriving}', {'arriving': arriving}),
           done: false,
         ),
       );
     }
-    lines.add(const TrackLine('Delivered', null, done: false));
+    lines.add(TrackLine(tr('Delivered'), null, done: false));
   }
   return lines;
 }
@@ -164,7 +167,7 @@ class _TrackSheetState extends State<_TrackSheet> {
   Future<void> _load() async {
     final api = widget.api;
     if (api == null) {
-      setState(() => _error = 'Tracking needs the internet and sign-in.');
+      setState(() => _error = tr('Tracking needs the internet and sign-in.'));
       return;
     }
     setState(() => _error = null);
@@ -172,7 +175,7 @@ class _TrackSheetState extends State<_TrackSheet> {
       final steps = await api.track(widget.orderId);
       if (mounted) setState(() => _steps = steps);
     } on ReturnsException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     }
   }
 
@@ -252,8 +255,8 @@ class _TrackSheetState extends State<_TrackSheet> {
           children: [
             Text(
               widget.orderRef == null
-                  ? 'Track order'
-                  : 'Track ${widget.orderRef}',
+                  ? tr('Track order')
+                  : tr('Track {orderRef}', {'orderRef': widget.orderRef}),
               style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
@@ -264,7 +267,7 @@ class _TrackSheetState extends State<_TrackSheet> {
             if (_error != null) ...[
               Text(_error!, style: const TextStyle(color: Color(0xFFB3261E))),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: _load, child: const Text('Try again')),
+              OutlinedButton(onPressed: _load, child: Text(tr('Try again'))),
             ] else if (steps == null)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -286,7 +289,7 @@ Future<void> showRateOrder(BuildContext context, {required String orderId}) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Rate this order'),
+      title: Text(tr('Rate this order')),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(child: RateOrderCard(orderId: orderId)),
@@ -294,7 +297,7 @@ Future<void> showRateOrder(BuildContext context, {required String orderId}) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
       ],
     ),

@@ -9,6 +9,7 @@ import '../../models/cart_manager.dart';
 import '../../services/order_api_client.dart';
 import '../checkout/checkout_screen.dart';
 import '../checkout/order_destination.dart';
+import '../../core/lang.dart';
 
 const _warning = Color(0xFF8A5200);
 
@@ -18,10 +19,12 @@ String? cartStockNote(CartItem item) {
   final product = item.product;
   if (product.stockLeft == null) return null;
   if (product.stockLeft! <= 0) {
-    return 'Out of stock right now. Please remove it.';
+    return tr('Out of stock right now. Please remove it.');
   }
   if (item.quantity > CartManager.maxQuantityOf(product)) {
-    return 'Only ${product.stockLeft} left. Please lower the quantity.';
+    return tr('Only {n} left. Please lower the quantity.', {
+      'n': product.stockLeft,
+    });
   }
   return null;
 }
@@ -79,23 +82,23 @@ class _CartLockedNoticeState extends State<CartLockedNotice> {
       // Nobody else may send the order while it is being cancelled.
       locked = await sudhamrtamCart.beginCheckoutCartLock();
       if (!locked) {
-        message = 'Your order is being placed. Please wait a moment.';
+        message = tr('Your order is being placed. Please wait a moment.');
         return;
       }
       final pendingService = PendingOrderSubmissionService.instance;
       final pending = await pendingService.getPendingOrder();
       if (pending == null) {
-        message =
-            'This order could not be checked. Please close the app and '
-            'open it again.';
+        message = tr(
+          'This order could not be checked. Please close the app and open it again.',
+        );
       } else if (!await OrderDestination.canDiscard(pending.id)) {
-        message =
-            'Sudhamrtam already has this order, so it was not cancelled. '
-            'Tap Finish order.';
+        message = tr(
+          'Sudhamrtam already has this order, so it was not cancelled. Tap Finish order.',
+        );
       } else if (!await pendingService.cancelUnsavedSubmission(pending.id)) {
-        message =
-            'The order could not be cancelled because its state changed. '
-            'Tap Finish order.';
+        message = tr(
+          'The order could not be cancelled because its state changed. Tap Finish order.',
+        );
       } else {
         sudhamrtamCart.endCheckoutRecoveryLock();
         // The stock left and prices may be why it was refused.
@@ -103,10 +106,12 @@ class _CartLockedNoticeState extends State<CartLockedNotice> {
         unawaited(sudhamrtamCombos.refresh());
       }
     } on OrderApiException catch (error) {
-      message = 'The order was not cancelled: ${error.message}';
+      message = tr('The order was not cancelled: {why}', {
+        'why': tr(error.message),
+      });
     } catch (error) {
       debugPrint('Unfinished order not cancelled: $error');
-      message = 'The order could not be cancelled. Please try again.';
+      message = tr('The order could not be cancelled. Please try again.');
     } finally {
       if (locked) sudhamrtamCart.endCheckoutCartLock();
       if (mounted) {
@@ -137,14 +142,15 @@ class _CartLockedNoticeState extends State<CartLockedNotice> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Your last order was not completed',
+          Text(
+            tr('Your last order was not completed'),
             style: TextStyle(fontWeight: FontWeight.bold, color: _warning),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'The cart cannot be changed until you finish that order or '
-            'cancel it. If you cancel, your products stay in the cart.',
+          Text(
+            tr(
+              'The cart cannot be changed until you finish that order or cancel it. If you cancel, your products stay in the cart.',
+            ),
             style: TextStyle(color: _warning),
           ),
           if (_message != null) ...[
@@ -167,7 +173,9 @@ class _CartLockedNoticeState extends State<CartLockedNotice> {
                 key: const Key('cart-locked-cancel'),
                 onPressed: busy ? null : _cancel,
                 child: Text(
-                  _cancelling ? 'Cancelling...' : 'Cancel order, edit cart',
+                  _cancelling
+                      ? tr('Cancelling...')
+                      : tr('Cancel order, edit cart'),
                 ),
               ),
               OutlinedButton(
@@ -179,7 +187,7 @@ class _CartLockedNoticeState extends State<CartLockedNotice> {
                           builder: (context) => CheckoutScreen(),
                         ),
                       ),
-                child: const Text('Finish order'),
+                child: Text(tr('Finish order')),
               ),
             ],
           ),

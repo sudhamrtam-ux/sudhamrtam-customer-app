@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../models/customer_order.dart';
 import '../../services/order_api_client.dart';
 
@@ -133,7 +134,7 @@ class StatusChip extends StatelessWidget {
           Icon(label.icon, size: 14, color: label.color),
           const SizedBox(width: 4),
           Text(
-            label.text,
+            tr(label.text),
             style: TextStyle(
               color: label.color,
               fontSize: 12,

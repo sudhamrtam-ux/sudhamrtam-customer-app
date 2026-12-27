@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
+
 /// Warm offer colours (owner request 2026-11-15: easier to notice).
 const _offerDeep = Color(0xFFD84315);
 const _offerBright = Color(0xFFFF8F00);
@@ -114,13 +116,13 @@ class _OfferTickerState extends State<OfferTicker>
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.local_offer, color: _offerDeep, size: 14),
                   SizedBox(width: 4),
                   Text(
-                    'OFFERS',
+                    tr('OFFERS'),
                     style: TextStyle(
                       color: _offerDeep,
                       fontWeight: FontWeight.w800,

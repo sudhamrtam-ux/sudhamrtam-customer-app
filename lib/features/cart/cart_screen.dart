@@ -11,6 +11,7 @@ import 'cart_notices.dart';
 import 'cart_wide.dart';
 import '../shop/product_image.dart';
 import '../../models/combo_offer.dart';
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -71,7 +72,7 @@ class _CartScreenState extends State<CartScreen> {
         final items = sudhamrtamCart.items;
 
         if (items.isEmpty) {
-          return const Center(
+          return Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -82,12 +83,12 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 SizedBox(height: 16),
                 Text(
-                  'Your cart is empty',
+                  tr('Your cart is empty'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Add products from the Shop tab.',
+                  tr('Add products from the Shop tab.'),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -107,14 +108,17 @@ class _CartScreenState extends State<CartScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Your Cart',
+              tr('Your Cart'),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
-              '${sudhamrtamCart.totalQuantity} '
-              '${sudhamrtamCart.totalQuantity == 1 ? 'unit' : 'units'} selected',
+              sudhamrtamCart.totalQuantity == 1
+                  ? tr('1 unit selected')
+                  : tr('{n} units selected', {
+                      'n': sudhamrtamCart.totalQuantity,
+                    }),
               style: const TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 20),
@@ -125,19 +129,19 @@ class _CartScreenState extends State<CartScreen> {
             Row(
               children: [
                 _summaryTile(
-                  label: 'Products',
+                  label: tr('Products'),
                   value: '${sudhamrtamCart.uniqueItemCount}',
                 ),
                 const SizedBox(width: 8),
                 _summaryTile(
-                  label: 'Total units',
+                  label: tr('Total units'),
                   value: '${sudhamrtamCart.totalQuantity}',
                 ),
                 const SizedBox(width: 8),
                 _summaryTile(
-                  label: 'Subtotal',
+                  label: tr('Subtotal'),
                   value: hasUnpricedProducts
-                      ? 'Pending'
+                      ? tr('Pending')
                       : '₹${sudhamrtamCart.subtotal.toStringAsFixed(2)}',
                 ),
               ],
@@ -146,7 +150,7 @@ class _CartScreenState extends State<CartScreen> {
             const SizedBox(height: 24),
 
             Text(
-              'Selected Products',
+              tr('Selected Products'),
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -188,8 +192,8 @@ class _CartScreenState extends State<CartScreen> {
                             const SizedBox(height: 4),
                             // A combo offer lists what is in it.
                             if (isComboProductId(item.product.id)) ...[
-                              const Text(
-                                'Combo offer',
+                              Text(
+                                tr('Combo offer'),
                                 style: TextStyle(
                                   color: Color(0xFFD14A6E),
                                   fontWeight: FontWeight.w700,
@@ -198,12 +202,17 @@ class _CartScreenState extends State<CartScreen> {
                               Text(
                                 item.product.isAvailable
                                     ? item.product.description
-                                    : 'This combo offer has ended or '
-                                          'changed. Please remove it.',
+                                    : tr(
+                                        'This combo offer has ended or changed. Please remove it.',
+                                      ),
                                 style: const TextStyle(color: Colors.black54),
                               ),
                             ] else
-                              Text('Pack size: ${item.product.unit}'),
+                              Text(
+                                tr('Pack size: {unit}', {
+                                  'unit': item.product.unit,
+                                }),
+                              ),
                             CartStockNote(item: item),
                             const SizedBox(height: 8),
 
@@ -212,7 +221,7 @@ class _CartScreenState extends State<CartScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Decrease quantity',
+                                  tooltip: tr('Decrease quantity'),
                                   onPressed: !locked && item.quantity > 1
                                       ? () {
                                           sudhamrtamCart.decreaseQuantity(
@@ -237,7 +246,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Increase quantity',
+                                  tooltip: tr('Increase quantity'),
                                   onPressed:
                                       !locked &&
                                           item.product.isAvailable &&
@@ -262,7 +271,7 @@ class _CartScreenState extends State<CartScreen> {
                             Text(
                               item.product.price > 0
                                   ? '₹${item.totalPrice.toStringAsFixed(2)}'
-                                  : 'Price to be updated',
+                                  : tr('Price to be updated'),
                               style: const TextStyle(
                                 color: _brandGreen,
                                 fontWeight: FontWeight.w600,
@@ -274,7 +283,7 @@ class _CartScreenState extends State<CartScreen> {
 
                       // Remove item.
                       IconButton(
-                        tooltip: 'Remove product',
+                        tooltip: tr('Remove product'),
                         onPressed: locked
                             ? null
                             : () {
@@ -295,16 +304,17 @@ class _CartScreenState extends State<CartScreen> {
 
             // Pricing information.
             if (hasUnpricedProducts)
-              const Text(
-                'Some product prices are not yet configured. '
-                'The final subtotal will appear once prices '
-                'are available.',
+              Text(
+                tr(
+                  'Some product prices are not yet configured. The final subtotal will appear once prices are available.',
+                ),
                 style: TextStyle(color: Colors.black54),
               )
             else
               Text(
-                'Product subtotal: '
-                '₹${sudhamrtamCart.subtotal.toStringAsFixed(2)}',
+                tr('Product subtotal: ₹{amount}', {
+                  'amount': sudhamrtamCart.subtotal.toStringAsFixed(2),
+                }),
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -322,7 +332,7 @@ class _CartScreenState extends State<CartScreen> {
                 );
               },
               icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Review Checkout'),
+              label: Text(tr('Review Checkout')),
               style: FilledButton.styleFrom(
                 backgroundColor: _brandGreen,
                 foregroundColor: Colors.white,

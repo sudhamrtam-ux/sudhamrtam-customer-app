@@ -15,6 +15,7 @@ import '../../core/widgets/site_layout.dart';
 import '../../services/milk_bill_api_client.dart';
 import '../support/help_support_screen.dart';
 import 'milk_bills_screen.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF4E8A1E);
 const _pale = Color(0xFFF1F7E8);
@@ -39,11 +40,15 @@ Future<Uint8List?> Function(ImageSource source) pickClaimPhoto =
     };
 
 /// What can be wrong, as the server knows it.
-const claimProblems = [
-  ('curdled', 'Curdled', Icons.grain),
-  ('leaked', 'Packet leaked', Icons.water_drop_outlined),
-  ('bad_smell', 'Bad smell or taste', Icons.sentiment_dissatisfied_outlined),
-  ('other', 'Something else', Icons.more_horiz),
+List<(String, String, IconData)> get claimProblems => [
+  ('curdled', tr('Curdled'), Icons.grain),
+  ('leaked', tr('Packet leaked'), Icons.water_drop_outlined),
+  (
+    'bad_smell',
+    tr('Bad smell or taste'),
+    Icons.sentiment_dissatisfied_outlined,
+  ),
+  ('other', tr('Something else'), Icons.more_horiz),
 ];
 
 String _problemLabel(String? problem) =>
@@ -65,9 +70,9 @@ Future<bool> openReportSpoiled(
   );
   if (claim == null) return false;
   messenger.showSnackBar(
-    const SnackBar(
+    SnackBar(
       content: Text(
-        'Sorry about this. We are checking it and will tell you soon.',
+        tr('Sorry about this. We are checking it and will tell you soon.'),
       ),
       behavior: SnackBarBehavior.floating,
     ),
@@ -96,23 +101,27 @@ class ClaimStatus extends StatelessWidget {
         ? (
             Icons.hourglass_top,
             _amber,
-            'Reported: we are checking',
-            'We will tell you as soon as it is checked.',
+            tr('Reported: we are checking'),
+            tr('We will tell you as soon as it is checked.'),
           )
         : claim.isApproved
         ? (
             Icons.verified_outlined,
             _green,
-            '${billRupees(claim.amountPaise ?? 0)} reimbursed',
+            tr('{amountPaise} reimbursed', {
+              'amountPaise': billRupees(claim.amountPaise ?? 0),
+            }),
             claim.asCredit
-                ? '$amount comes off your next bill.'
-                : '$amount is not charged on your bill.',
+                ? tr('{amount} comes off your next bill.', {'amount': amount})
+                : tr('{amount} is not charged on your bill.', {
+                    'amount': amount,
+                  }),
           )
         : (
             Icons.info_outline,
             _red,
-            'Not reimbursed',
-            claim.decisionNote ?? 'Message us in Help & Support.',
+            tr('Not reimbursed'),
+            claim.decisionNote ?? tr('Message us in Help & Support.'),
           );
     return Container(
       key: Key('claim-${claim.id}'),
@@ -182,7 +191,9 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
       if (bytes == null || !mounted) return;
       setState(() {
         if (bytes.length > maxClaimPhotoBytes) {
-          _error = 'This picture is too large. Please take a photo instead.';
+          _error = tr(
+            'This picture is too large. Please take a photo instead.',
+          );
         } else {
           _photo = bytes;
           _error = null;
@@ -190,7 +201,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
       });
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not use this photo. Try another.');
+        setState(() => _error = tr('Could not use this photo. Try another.'));
       }
     }
   }
@@ -200,11 +211,11 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
     final photo = _photo;
     final note = _note.text.trim();
     final missing = problem == null
-        ? 'Choose what was wrong.'
+        ? tr('Choose what was wrong.')
         : problem == 'other' && note.isEmpty
-        ? 'Please type what was wrong.'
+        ? tr('Please type what was wrong.')
         : photo == null
-        ? 'Please add a photo, so we can check it quickly.'
+        ? tr('Please add a photo, so we can check it quickly.')
         : null;
     if (missing != null) {
       setState(() => _error = missing);
@@ -229,7 +240,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = e.message;
+        _error = tr(e.message);
       });
     }
   }
@@ -241,7 +252,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
         ?.copyWith(fontWeight: FontWeight.bold);
     final value = item.priceOf(_quantity);
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Milk not good?')),
+      appBar: PageAppBar(title: Text(tr('Milk not good?'))),
       maxWidth: 640,
       body: SafeArea(
         child: ListView(
@@ -253,12 +264,14 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             Text(
-              'Delivered ${billDateLabel(widget.delivery.date)}, '
-              '${billShiftLabel(widget.delivery.shift).toLowerCase()}',
+              tr('Delivered {date}, {shift}', {
+                'date': billDateLabel(widget.delivery.date),
+                'shift': billShiftLabel(widget.delivery.shift).toLowerCase(),
+              }),
               style: const TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 20),
-            Text('What was wrong?', style: heading),
+            Text(tr('What was wrong?'), style: heading),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -278,12 +291,12 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
             // One choice only: nothing to choose.
             if (item.quantityMl > _step) ...[
               const SizedBox(height: 20),
-              Text('How much of it?', style: heading),
+              Text(tr('How much of it?'), style: heading),
               Row(
                 children: [
                   IconButton.filledTonal(
                     key: const Key('spoiled-less'),
-                    tooltip: 'Less',
+                    tooltip: tr('Less'),
                     onPressed: _quantity - _step >= _step
                         ? () => setState(() => _quantity -= _step)
                         : null,
@@ -293,7 +306,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       '${deliveredAmountText(_quantity, item.measure, item.unitLabel)}'
-                      '${_quantity == item.quantityMl ? ' (all)' : ''}',
+                      '${_quantity == item.quantityMl ? ' ${tr('(all)')}' : ''}',
                       key: const Key('spoiled-quantity'),
                       style: const TextStyle(
                         fontSize: 17,
@@ -303,7 +316,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                   ),
                   IconButton.filledTonal(
                     key: const Key('spoiled-more'),
-                    tooltip: 'More',
+                    tooltip: tr('More'),
                     onPressed: _quantity + _step <= item.quantityMl
                         ? () => setState(() => _quantity += _step)
                         : null,
@@ -313,9 +326,9 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
               ),
             ],
             const SizedBox(height: 20),
-            Text('Photo', style: heading),
-            const Text(
-              'Show the milk and its packet clearly.',
+            Text(tr('Photo'), style: heading),
+            Text(
+              tr('Show the milk and its packet clearly.'),
               style: TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 8),
@@ -341,13 +354,15 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                   key: const Key('spoiled-camera'),
                   onPressed: _sending ? null : () => _pick(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(_photo == null ? 'Take a photo' : 'Take again'),
+                  label: Text(
+                    _photo == null ? tr('Take a photo') : tr('Take again'),
+                  ),
                 ),
                 OutlinedButton.icon(
                   key: const Key('spoiled-gallery'),
                   onPressed: _sending ? null : () => _pick(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Choose from gallery'),
+                  label: Text(tr('Choose from gallery')),
                 ),
               ],
             ),
@@ -361,8 +376,8 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: _problem == 'other'
-                    ? 'What was wrong?'
-                    : 'Anything to add? (optional)',
+                    ? tr('What was wrong?')
+                    : tr('Anything to add? (optional)'),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -379,8 +394,10 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Once we approve it, you do not pay '
-                        '${billRupees(value)} for it.',
+                        tr(
+                          'Once we approve it, you do not pay {value} for it.',
+                          {'value': billRupees(value)},
+                        ),
                         key: const Key('spoiled-value'),
                       ),
                     ),
@@ -412,7 +429,7 @@ class _ReportSpoiledScreenState extends State<ReportSpoiledScreen> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.5),
                     )
-                  : const Text('Send to Sudhamrtam'),
+                  : Text(tr('Send to Sudhamrtam')),
             ),
           ],
         ),
@@ -498,11 +515,11 @@ class _FreshPromiseCardState extends State<FreshPromiseCard> {
       color: _pale,
       child: ListTile(
         leading: const Icon(Icons.verified_outlined, color: _green),
-        title: const Text(
-          'Milk not good? You do not pay for it',
+        title: Text(
+          tr('Milk not good? You do not pay for it'),
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: const Text('Send us a photo by the end of the next day.'),
+        subtitle: Text(tr('Send us a photo by the end of the next day.')),
         trailing: const Icon(Icons.chevron_right),
         onTap: _open,
       ),
@@ -537,7 +554,7 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
   Future<void> _load() async {
     final api = _api;
     if (api == null) {
-      setState(() => _error = 'This needs a connection to Sudhamrtam.');
+      setState(() => _error = tr('This needs a connection to Sudhamrtam.'));
       return;
     }
     setState(() => _error = null);
@@ -557,8 +574,8 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
       if (mounted) {
         setState(
           () => _error = error is MilkBillException
-              ? error.message
-              : 'Could not load this. Please try again.',
+              ? tr(error.message)
+              : tr('Could not load this. Please try again.'),
         );
       }
     }
@@ -600,7 +617,7 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
     );
 
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Milk not good?')),
+      appBar: PageAppBar(title: Text(tr('Milk not good?'))),
       maxWidth: 640,
       body: SafeArea(
         child: RefreshIndicator(
@@ -620,15 +637,15 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Spoiled milk is never on your bill',
+                      tr('Spoiled milk is never on your bill'),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: _green,
                       ),
                     ),
-                    step(1, 'Send a photo by the end of the next day.'),
-                    step(2, 'We check it and tell you.'),
-                    step(3, 'Once approved, you are not charged for it.'),
+                    step(1, tr('Send a photo by the end of the next day.')),
+                    step(2, tr('We check it and tell you.')),
+                    step(3, tr('Once approved, you are not charged for it.')),
                   ],
                 ),
               ),
@@ -637,21 +654,19 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
                 Column(
                   children: [
                     Text(error, textAlign: TextAlign.center),
-                    TextButton(
-                      onPressed: _load,
-                      child: const Text('Try again'),
-                    ),
+                    TextButton(onPressed: _load, child: Text(tr('Try again'))),
                   ],
                 )
               else if (recent == null)
                 const Center(child: CircularProgressIndicator())
               else ...[
-                Text('Delivered today and yesterday', style: heading),
+                Text(tr('Delivered today and yesterday'), style: heading),
                 const SizedBox(height: 8),
                 if (recent.isEmpty)
-                  const Text(
-                    'Nothing to report now. Your subscription milk shows '
-                    'here once it is delivered.',
+                  Text(
+                    tr(
+                      'Nothing to report now. Your subscription milk shows here once it is delivered.',
+                    ),
                     key: Key('nothing-to-report'),
                     style: TextStyle(color: Colors.black54),
                   ),
@@ -672,13 +687,13 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
                           'report-${r.delivery.date}-${r.delivery.shift}-${r.item.productId}',
                         ),
                         onPressed: () => _report(r),
-                        child: const Text('Report'),
+                        child: Text(tr('Report')),
                       ),
                     ),
                   ),
                 if (_claims.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text('Your reports', style: heading),
+                  Text(tr('Your reports'), style: heading),
                   const SizedBox(height: 8),
                   for (final c in _claims)
                     Padding(
@@ -716,7 +731,7 @@ class _SpoiledMilkScreenState extends State<SpoiledMilkScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.support_agent_outlined),
-                    label: const Text('Something else? Help & Support'),
+                    label: Text(tr('Something else? Help & Support')),
                   ),
                 ),
               ],

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../core/lang.dart';
+
 /// A spot on the map: where the delivery partner should go.
 @immutable
 class MapPoint {
@@ -53,11 +55,12 @@ const MapPoint mapStartPoint = MapPoint(17.4933, 78.3915);
 Future<MapPoint> findCurrentLocation() async {
   if (kIsWeb) return _findBrowserLocation();
   if (!await Geolocator.isLocationServiceEnabled()) {
-    throw const LocationProblem(
-      'Location is off on this phone. Turn it on, then try again, '
-      'or tap the map at your home.',
+    throw LocationProblem(
+      tr(
+        'Location is off on this phone. Turn it on, then try again, or tap the map at your home.',
+      ),
       fix: _openLocationSettings,
-      fixLabel: 'Turn on',
+      fixLabel: tr('Turn on'),
     );
   }
   var permission = await Geolocator.checkPermission();
@@ -65,16 +68,17 @@ Future<MapPoint> findCurrentLocation() async {
     permission = await Geolocator.requestPermission();
   }
   if (permission == LocationPermission.deniedForever) {
-    throw const LocationProblem(
-      'Sudhamrtam may not use your location. Allow it in Settings, '
-      'or tap the map at your home.',
+    throw LocationProblem(
+      tr(
+        'Sudhamrtam may not use your location. Allow it in Settings, or tap the map at your home.',
+      ),
       fix: _openAppSettings,
-      fixLabel: 'Settings',
+      fixLabel: tr('Settings'),
     );
   }
   if (permission == LocationPermission.denied) {
-    throw const LocationProblem(
-      'Without your location, please tap the map at your home.',
+    throw LocationProblem(
+      tr('Without your location, please tap the map at your home.'),
     );
   }
   try {
@@ -86,9 +90,10 @@ Future<MapPoint> findCurrentLocation() async {
     );
     return MapPoint(position.latitude, position.longitude);
   } catch (_) {
-    throw const LocationProblem(
-      'Could not find your location. Please try again outside or near '
-      'a window, or tap the map at your home.',
+    throw LocationProblem(
+      tr(
+        'Could not find your location. Please try again outside or near a window, or tap the map at your home.',
+      ),
     );
   }
 }
@@ -96,9 +101,10 @@ Future<MapPoint> findCurrentLocation() async {
 /// The website: the browser asks for permission; there is no settings
 /// page to open, so the messages say where to allow it.
 Future<MapPoint> _findBrowserLocation() async {
-  const blocked = LocationProblem(
-    'Your browser did not share your location. Allow location for this '
-    'site (the icon next to the web address), then try again.',
+  final blocked = LocationProblem(
+    tr(
+      'Your browser did not share your location. Allow location for this site (the icon next to the web address), then try again.',
+    ),
   );
   try {
     var permission = await Geolocator.checkPermission();
@@ -224,8 +230,9 @@ class MapLocationField extends FormField<MapPoint> {
     super.enabled,
   }) : super(
          validator: (pin) => pin == null
-             ? 'Please mark your home on the map, so our delivery '
-                   'partner can reach you.'
+             ? tr(
+                 'Please mark your home on the map, so our delivery partner can reach you.',
+               )
              : null,
          builder: (field) => _MapLocationBody(
            field: field,
@@ -285,7 +292,7 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
             action: problem.fix == null
                 ? null
                 : SnackBarAction(
-                    label: problem.fixLabel ?? 'Fix',
+                    label: problem.fixLabel ?? tr('Fix'),
                     onPressed: problem.fix!,
                   ),
           ),
@@ -307,7 +314,7 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
     return InputDecorator(
       key: const Key('mapLocationField'),
       decoration: InputDecoration(
-        labelText: 'Location on Map',
+        labelText: tr('Location on Map'),
         errorText: field.errorText,
         errorMaxLines: 3,
         border: const OutlineInputBorder(),
@@ -319,16 +326,17 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
           Text(
             mapBuilder == null
                 ? (pin == null
-                      ? 'So our delivery partner can reach you, please '
-                            'use your current location while you are at '
-                            'home.'
-                      : 'Your home is marked. At home now? Update it '
-                            'with your current location.')
+                      ? tr(
+                          'So our delivery partner can reach you, please use your current location while you are at home.',
+                        )
+                      : tr(
+                          'Your home is marked. At home now? Update it with your current location.',
+                        ))
                 : pin == null
-                ? 'Mark your home on the map so our delivery partner '
-                      'can reach you. At home now? Use your current '
-                      'location.'
-                : 'Drag the pin, or tap the map, to put it at your gate.',
+                ? tr(
+                    'Mark your home on the map so our delivery partner can reach you. At home now? Use your current location.',
+                  )
+                : tr('Drag the pin, or tap the map, to put it at your gate.'),
             style: theme.textTheme.bodyMedium,
           ),
           if (mapBuilder == null && pin != null) ...[
@@ -363,7 +371,7 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Tap the map at your home.',
+                  tr('Tap the map at your home.'),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -384,7 +392,7 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
                       )
                     : const Icon(Icons.my_location),
                 label: Text(
-                  _finding ? 'Finding you…' : 'Use my current location',
+                  _finding ? tr('Finding you…') : tr('Use my current location'),
                 ),
               ),
               if (!showMap && mapBuilder != null)
@@ -394,7 +402,7 @@ class _MapLocationBodyState extends State<_MapLocationBody> {
                       ? () => setState(() => _showMap = true)
                       : null,
                   icon: const Icon(Icons.map_outlined),
-                  label: const Text('Choose on map'),
+                  label: Text(tr('Choose on map')),
                 ),
             ],
           ),

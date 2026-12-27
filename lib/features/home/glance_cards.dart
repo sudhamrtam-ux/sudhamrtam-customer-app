@@ -9,6 +9,7 @@ import '../messages/messages_screen.dart';
 import '../orders/order_details_screen.dart';
 import '../orders/order_number.dart';
 import '../orders/server_orders.dart';
+import '../../core/lang.dart';
 
 /// Cards for the top of Home (owner, 2026-11-17): the customer's last
 /// order and new messages, each shown only when there is something to
@@ -160,8 +161,8 @@ const _months = [
 String _dayText(DateTime day, DateTime today) {
   final d = DateUtils.dateOnly(day);
   final t = DateUtils.dateOnly(today);
-  if (d == t) return 'today';
-  if (d == t.add(const Duration(days: 1))) return 'tomorrow';
+  if (d == t) return tr('today');
+  if (d == t.add(const Duration(days: 1))) return tr('tomorrow');
   return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
 }
 
@@ -192,24 +193,26 @@ String _dayText(DateTime day, DateTime today) {
   }
   return switch (status) {
     'delivered' => (
-      line: 'Delivered${day == null ? '' : ' ${_dayText(day, now)}'}',
+      line: day == null
+          ? tr('Delivered')
+          : tr('Delivered {day}', {'day': _dayText(day, now)}),
       icon: Icons.check_circle_outline,
       color: _darkGreen,
     ),
     'cancelled' => (
-      line: 'Cancelled',
+      line: tr('Cancelled'),
       icon: Icons.cancel_outlined,
       color: Colors.red.shade700,
     ),
     'not_delivered' => (
-      line: 'Not delivered. Please contact us if you need help.',
+      line: tr('Not delivered. Please contact us if you need help.'),
       icon: Icons.error_outline,
       color: Colors.orange.shade800,
     ),
     _ => (
       line: day == null
-          ? 'On its way soon'
-          : 'Arriving ${_dayText(day, now)} morning',
+          ? tr('On its way soon')
+          : tr('Arriving {day} morning', {'day': _dayText(day, now)}),
       icon: Icons.local_shipping_outlined,
       color: _darkGreen,
     ),
@@ -279,8 +282,8 @@ class _LastOrderCardState extends State<LastOrderCard> {
       iconColor: said.color,
       iconBackground: said.color.withValues(alpha: 0.10),
       title:
-          '${orderTitle(order.id, _ref)} · $items '
-          '${items == 1 ? 'item' : 'items'} · '
+          '${orderTitle(order.id, _ref)} · '
+          '${items == 1 ? tr('1 item') : tr('{n} items', {'n': items})} · '
           '₹${order.total.toStringAsFixed(0)}',
       subtitle: said.line,
       onTap: () async {
@@ -324,10 +327,10 @@ class NewMessagesCard extends StatelessWidget {
           icon: Icons.mark_email_unread_outlined,
           iconColor: const Color(0xFF1565C0),
           iconBackground: const Color(0xFFE3F2FD),
-          title:
-              '$count new ${count == 1 ? 'message' : 'messages'} '
-              'from Sudhamrtam',
-          subtitle: newest?.title ?? 'Tap to read.',
+          title: count == 1
+              ? tr('1 new message from Sudhamrtam')
+              : tr('{n} new messages from Sudhamrtam', {'n': count}),
+          subtitle: newest?.title ?? tr('Tap to read.'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => MessagesScreen(inbox: box)),
           ),

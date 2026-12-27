@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/product.dart';
+import '../../core/lang.dart';
 
 /// The vegetable types in Shop order (owner decisions 2026-12-22/23):
 /// cut (also shelled peas and sprouts), whole, bunch (leafy greens and
@@ -10,11 +11,11 @@ const shuddhamTypes = ['cut', 'whole', 'bunch', 'piece'];
 
 /// What customers see for a type; null: a vegetable without one yet.
 String shuddhamTypeLabel(String? type) => switch (type) {
-  'cut' => 'Ready cut',
-  'whole' => 'Whole',
-  'bunch' => 'Leafy greens',
-  'piece' => 'By piece',
-  _ => 'More vegetables',
+  'cut' => tr('Ready cut'),
+  'whole' => tr('Whole'),
+  'bunch' => tr('Leafy greens'),
+  'piece' => tr('By piece'),
+  _ => tr('More vegetables'),
 };
 
 /// The Shuddham vegetables with buttons All · Ready cut · Whole · Leafy
@@ -79,7 +80,7 @@ class _ShuddhamTypesState extends State<ShuddhamTypes> {
                     key: Key('shuddhamType_${option ?? 'all'}'),
                     label: Text(
                       option == null
-                          ? 'All'
+                          ? tr('All')
                           : '${shuddhamTypeLabel(option)} '
                                 '(${_of(option).length})',
                     ),

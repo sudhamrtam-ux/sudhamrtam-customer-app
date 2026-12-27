@@ -7,6 +7,7 @@ import '../milk_bills/milk_bills_screen.dart' show billMonthLabel, billRupees;
 import '../shop/product_image.dart';
 import 'return_request_screen.dart' show replyTimeText, returnProblems;
 import 'track_order_sheet.dart' show trackDay, trackTime;
+import '../../core/lang.dart';
 
 /// What happened to a request, in the customer's words: the headline
 /// and the lines under it (owner decisions 2026-12-26).
@@ -18,14 +19,14 @@ import 'track_order_sheet.dart' show trackDay, trackTime;
   const red = Color(0xFFC62828);
   if (r.isPending) {
     return (
-      title: 'Waiting for our reply',
+      title: tr('Waiting for our reply'),
       color: amber,
       lines: [replyTimeText],
     );
   }
   if (r.status == 'rejected') {
     return (
-      title: 'Not approved',
+      title: tr('Not approved'),
       color: red,
       lines: [
         if (r.decisionNote != null && r.decisionNote!.trim().isNotEmpty)
@@ -36,45 +37,58 @@ import 'track_order_sheet.dart' show trackDay, trackTime;
   final lines = <String>[];
   String title;
   if (r.decision == 'replacement') {
-    title = 'Replacement approved';
+    title = tr('Replacement approved');
     final ref = r.replacementOrderRef;
     final day = r.replacementDate;
     if (ref != null && day != null) {
-      lines.add('Free order $ref, coming ${trackDay(day)}. Nothing to pay.');
+      lines.add(
+        tr('Free order {ref}, coming {day}. Nothing to pay.', {
+          'ref': ref,
+          'day': trackDay(day),
+        }),
+      );
     } else if (ref != null) {
-      lines.add('Free order $ref. Nothing to pay.');
+      lines.add(tr('Free order {ref}. Nothing to pay.', {'ref': ref}));
     }
   } else {
     final amount = r.amountPaise;
     title = amount == null
-        ? 'Refund approved'
-        : 'Refund of ${billRupees(amount)} approved';
+        ? tr('Refund approved')
+        : tr('Refund of {amount} approved', {'amount': billRupees(amount)});
     switch (r.refundWay) {
       case 'cashfree':
         lines.add(
           r.refundedAt == null
-              ? 'It goes back to the way you paid.'
-              : 'Refunded to the way you paid on ${trackTime(r.refundedAt!)}.',
+              ? tr('It goes back to the way you paid.')
+              : tr('Refunded to the way you paid on {refundedAt}.', {
+                  'refundedAt': trackTime(r.refundedAt!),
+                }),
         );
       case 'bill':
         lines.add(
           r.creditedMonth == null
-              ? 'It comes off your next milk bill.'
-              : 'Taken off your ${billMonthLabel(r.creditedMonth!)} milk bill.',
+              ? tr('It comes off your next milk bill.')
+              : tr('Taken off your {creditedMonth} milk bill.', {
+                  'creditedMonth': billMonthLabel(r.creditedMonth!),
+                }),
         );
       case 'cash_upi':
         lines.add(
           r.refundedAt == null
-              ? 'We will give it back in cash or by UPI.'
-              : 'Given back on ${trackTime(r.refundedAt!)}.',
+              ? tr('We will give it back in cash or by UPI.')
+              : tr('Given back on {refundedAt}.', {
+                  'refundedAt': trackTime(r.refundedAt!),
+                }),
         );
     }
   }
   if (r.collectBack) {
     lines.add(switch (r.collected) {
-      'collected' => 'The item was collected back.',
-      'not_given' => 'The item was not handed back to our delivery partner.',
-      _ => 'Our delivery partner will collect the item back.',
+      'collected' => tr('The item was collected back.'),
+      'not_given' => tr(
+        'The item was not handed back to our delivery partner.',
+      ),
+      _ => tr('Our delivery partner will collect the item back.'),
     });
   }
   return (title: title, color: green, lines: lines);
@@ -122,17 +136,16 @@ class ReturnsListState extends State<ReturnsList> {
             key: const Key('returns-error'),
             icon: Icons.cloud_off_outlined,
             text: error is ReturnsException
-                ? error.message
-                : 'Your returns could not be read. Pull down to try again.',
+                ? tr(error.message)
+                : tr('Your returns could not be read. Pull down to try again.'),
           );
         } else if (snapshot.data!.isEmpty) {
           body = _message(
             key: const Key('returns-empty'),
             icon: Icons.assignment_return_outlined,
-            text:
-                'No returns yet. If something in a delivered order is not '
-                'right, tap "Return or replace items" on the order within '
-                '24 hours.',
+            text: tr(
+              'No returns yet. If something in a delivered order is not right, tap "Return or replace items" on the order within 24 hours.',
+            ),
           );
         } else {
           body = Column(
@@ -196,7 +209,7 @@ class _ReturnCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final outcome = returnOutcome(r);
-    final wants = r.wants == 'replacement' ? 'Replacement' : 'Refund';
+    final wants = r.wants == 'replacement' ? tr('Replacement') : tr('Refund');
     final problem = returnProblems[r.problem] ?? r.problem;
     return Container(
       key: Key('return-card-${r.id}'),
@@ -219,11 +232,13 @@ class _ReturnCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(
-                  'Order ${r.orderRef}',
+                  tr('Order {orderRef}', {'orderRef': r.orderRef}),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  'Asked ${trackTime(r.createdAt)}',
+                  tr('Asked {createdAt}', {
+                    'createdAt': trackTime(r.createdAt),
+                  }),
                   style: const TextStyle(color: Colors.black54),
                 ),
               ],
@@ -275,7 +290,10 @@ class _ReturnCard extends StatelessWidget {
                     ),
                   ),
                 Text(
-                  'You asked for: $wants · $problem',
+                  tr('You asked for: {wants} · {problem}', {
+                    'wants': wants,
+                    'problem': problem,
+                  }),
                   style: const TextStyle(color: Colors.black54),
                 ),
                 if (r.note != null && r.note!.trim().isNotEmpty)
@@ -287,10 +305,10 @@ class _ReturnCard extends StatelessWidget {
                     ),
                   ),
                 if (r.askedBy == 'staff')
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: Text(
-                      'Recorded for you by Sudhamrtam.',
+                      tr('Recorded for you by Sudhamrtam.'),
                       style: TextStyle(color: Colors.black54),
                     ),
                   ),
@@ -390,7 +408,9 @@ class ReplacementForNote extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Replacement for $orderRef: free, nothing to pay.',
+              tr('Replacement for {orderRef}: free, nothing to pay.', {
+                'orderRef': orderRef,
+              }),
               style: const TextStyle(color: Color(0xFF3E6B12)),
             ),
           ),

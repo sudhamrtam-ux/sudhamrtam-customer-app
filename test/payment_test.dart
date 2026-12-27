@@ -438,7 +438,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final launcher = FakeLauncher(
-        const PaymentLaunchFailed(
+        PaymentLaunchFailed(
           onlinePaymentNeedsPlayStore,
           providerMessage: 'Not_available is not trusted source.',
         ),

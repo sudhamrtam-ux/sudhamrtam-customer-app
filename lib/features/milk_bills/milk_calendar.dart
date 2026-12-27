@@ -10,6 +10,7 @@ import '../../services/milk_tomorrow_client.dart';
 import '../milk_plan/vacation_days_screen.dart';
 import 'milk_bills_screen.dart';
 import 'spoiled_milk.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF4E8A1E);
 const _deliveredFill = Color(0xFFE5F0D7);
@@ -55,11 +56,11 @@ String _addMonths(String month, int by) {
 
 /// Why milk was not delivered, in the customer's words.
 String missedReasonLabel(String? reason) => switch (reason) {
-  'customer_not_available' => 'Nobody was available',
-  'customer_refused' => 'Refused at the door',
-  'address_not_found' => 'Address not found',
+  'customer_not_available' => tr('Nobody was available'),
+  'customer_refused' => tr('Refused at the door'),
+  'address_not_found' => tr('Address not found'),
   // Nobody marked it that day: not delivered, not charged.
-  _ => 'Not delivered',
+  _ => tr('Not delivered'),
 };
 
 /// The month's milk as a calendar: each date shows the litres
@@ -240,7 +241,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
     } on MilkBillException catch (error) {
       if (!mounted || month != _month) return;
       setState(() {
-        _error = error.message;
+        _error = tr(error.message);
         _loading = false;
       });
     }
@@ -286,7 +287,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Previous month',
+                tooltip: tr('Previous month'),
                 icon: const Icon(Icons.chevron_left),
                 onPressed: _month.compareTo(_earliest) > 0
                     ? () => _go(-1)
@@ -303,7 +304,7 @@ class _MilkCalendarState extends State<MilkCalendar> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next month',
+                tooltip: tr('Next month'),
                 icon: const Icon(Icons.chevron_right),
                 onPressed: _month.compareTo(_lastMonth) < 0
                     ? () => _go(1)
@@ -433,7 +434,9 @@ class _MilkCalendarState extends State<MilkCalendar> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
-                    'Vacation: no ${away.join(' or ')} this day.',
+                    tr('Vacation: no {what} this day.', {
+                      'what': away.join(tr(' or ')),
+                    }),
                     style: const TextStyle(
                       color: _vacationText,
                       fontWeight: FontWeight.w600,
@@ -449,8 +452,8 @@ class _MilkCalendarState extends State<MilkCalendar> {
                   },
                 ),
               if (coming.isNotEmpty) ...[
-                const Text(
-                  'Coming',
+                Text(
+                  tr('Coming'),
                   style: TextStyle(
                     color: _comingText,
                     fontWeight: FontWeight.bold,
@@ -466,9 +469,10 @@ class _MilkCalendarState extends State<MilkCalendar> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                const Text(
-                  'As your subscriptions are now. To change a day, use '
-                  'Tomorrow on Home or edit the subscription.',
+                Text(
+                  tr(
+                    'As your subscriptions are now. To change a day, use Tomorrow on Home or edit the subscription.',
+                  ),
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ],
@@ -503,10 +507,10 @@ const _shortMonths = [
 String? subscriptionsLine(Iterable<MilkSubscription> plans, DateTime today) {
   final day = DateTime(today.year, today.month, today.day);
   String howOften(MilkDeliveryFrequency f) => switch (f) {
-    MilkDeliveryFrequency.daily => 'Daily',
-    MilkDeliveryFrequency.alternateDays => 'Alternate days',
-    MilkDeliveryFrequency.selectedDays => 'Selected days',
-    MilkDeliveryFrequency.randomDays => 'Chosen dates',
+    MilkDeliveryFrequency.daily => tr('Daily'),
+    MilkDeliveryFrequency.alternateDays => tr('Alternate days'),
+    MilkDeliveryFrequency.selectedDays => tr('Selected days'),
+    MilkDeliveryFrequency.randomDays => tr('Chosen dates'),
   };
   final parts = <String>[];
   for (final plan in plans) {
@@ -519,7 +523,10 @@ String? subscriptionsLine(Iterable<MilkSubscription> plans, DateTime today) {
               '${sudhamrtamSubscriptionProducts.quantityText(plan.productId, s.quantityMl)}',
           howOften(s.frequency),
           if (s.startDate.isAfter(day))
-            'from ${s.startDate.day} ${_shortMonths[s.startDate.month - 1]}',
+            tr('from {date}', {
+              'date':
+                  '${s.startDate.day} ${_shortMonths[s.startDate.month - 1]}',
+            }),
         ].join(' · '),
     ].join(', ');
     final state = plan.approval == 'pending'
@@ -572,8 +579,8 @@ class SubscriptionsStrip extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(
-                        text: 'Your subscriptions: ',
+                      TextSpan(
+                        text: tr('Your subscriptions: '),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       TextSpan(text: line),
@@ -793,7 +800,7 @@ class _DayCell extends StatelessWidget {
     Color textColor = Colors.black87;
     if (kind == _DayKind.vacation) {
       fill = _vacationFill;
-      lines = const ['Vacation'];
+      lines = [tr('Vacation')];
       textColor = _vacationText;
     } else if (kind == _DayKind.coming) {
       fill = _comingFill;
@@ -803,7 +810,7 @@ class _DayCell extends StatelessWidget {
       final packs = coming
           .where((c) => sudhamrtamSubscriptionProducts.isPack(c.productId))
           .fold(0, (s, c) => s + c.quantity);
-      lines = ['Coming', if (ml > 0) billLitres(ml) else '$packs pk'];
+      lines = [tr('Coming'), if (ml > 0) billLitres(ml) else '$packs pk'];
       textColor = _comingText;
     } else if (kind == _DayKind.none) {
       fill = null;
@@ -811,8 +818,8 @@ class _DayCell extends StatelessWidget {
     } else if (kind == _DayKind.spoiled) {
       fill = _spoiledFill;
       lines = [
-        'Spoiled',
-        reports.any((c) => c.isPending) ? 'Checking' : 'Not charged',
+        tr('Spoiled'),
+        reports.any((c) => c.isPending) ? tr('Checking') : tr('Not charged'),
       ];
       textColor = _spoiledText;
     } else if (kind == _DayKind.delivered) {
@@ -824,15 +831,15 @@ class _DayCell extends StatelessWidget {
       textColor = _green;
     } else if (kind == _DayKind.missed) {
       fill = _missedFill;
-      lines = const ['Missed'];
+      lines = [tr('Missed')];
       textColor = _missedText;
     } else if (kind == _DayKind.paused) {
       fill = _pausedFill;
-      lines = const ['Paused'];
+      lines = [tr('Paused')];
       textColor = _pausedText;
     } else {
       fill = _pendingFill;
-      lines = const ['Pending'];
+      lines = [tr('Pending')];
       textColor = _pendingText;
     }
 
@@ -867,13 +874,13 @@ class _DayCell extends StatelessWidget {
             child: Stack(
               children: [
                 if (partlyAway)
-                  const Positioned(
+                  Positioned(
                     left: 2,
                     top: 2,
                     child: Tooltip(
-                      message:
-                          'One subscription is on vacation; other milk '
-                          'still comes',
+                      message: tr(
+                        'One subscription is on vacation; other milk still comes',
+                      ),
                       child: CircleAvatar(
                         radius: 4,
                         backgroundColor: _vacationText,
@@ -881,11 +888,11 @@ class _DayCell extends StatelessWidget {
                     ),
                   ),
                 if (mixed)
-                  const Positioned(
+                  Positioned(
                     right: 2,
                     top: 2,
                     child: Tooltip(
-                      message: "One of the day's deliveries was missed",
+                      message: tr("One of the day's deliveries was missed"),
                       child: CircleAvatar(
                         radius: 4,
                         backgroundColor: _missedText,
@@ -971,18 +978,18 @@ class _Legend extends StatelessWidget {
       spacing: 14,
       runSpacing: 4,
       children: [
-        for (final (kind, color, text) in const [
-          (_DayKind.delivered, _deliveredFill, 'Delivered'),
-          (_DayKind.missed, _missedFill, 'Missed'),
-          (_DayKind.spoiled, _spoiledFill, 'Spoiled (reported)'),
-          (_DayKind.paused, _pausedFill, 'Paused'),
-          (_DayKind.vacation, _vacationFill, 'Vacation'),
-          (_DayKind.pending, _pendingFill, 'Not marked yet'),
-          (_DayKind.coming, _comingFill, 'Coming'),
+        for (final (kind, color, text) in [
+          (_DayKind.delivered, _deliveredFill, tr('Delivered')),
+          (_DayKind.missed, _missedFill, tr('Missed')),
+          (_DayKind.spoiled, _spoiledFill, tr('Spoiled (reported)')),
+          (_DayKind.paused, _pausedFill, tr('Paused')),
+          (_DayKind.vacation, _vacationFill, tr('Vacation')),
+          (_DayKind.pending, _pendingFill, tr('Not marked yet')),
+          (_DayKind.coming, _comingFill, tr('Coming')),
         ])
           if (kinds.contains(kind)) item(color, text),
         if (partlyAway)
-          const Row(
+          Row(
             key: Key('legend-partly-away'),
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -990,14 +997,16 @@ class _Legend extends StatelessWidget {
               SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  'Blue dot: one subscription on vacation, other milk comes',
+                  tr(
+                    'Blue dot: one subscription on vacation, other milk comes',
+                  ),
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ),
             ],
           ),
         if (partlyMissed)
-          const Row(
+          Row(
             key: Key('legend-partly-missed'),
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1006,7 +1015,7 @@ class _Legend extends StatelessWidget {
               // Two lines on a narrow phone.
               Flexible(
                 child: Text(
-                  "Red dot: one of the day's deliveries was missed",
+                  tr("Red dot: one of the day's deliveries was missed"),
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ),
@@ -1061,8 +1070,10 @@ class _MonthStrip extends StatelessWidget {
           Expanded(
             child: Text(
               isFuture
-                  ? 'Coming this month'
-                  : (isThisMonth ? 'This month so far' : 'Month summary'),
+                  ? tr('Coming this month')
+                  : (isThisMonth
+                        ? tr('This month so far')
+                        : tr('Month summary')),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
           ),
@@ -1084,13 +1095,13 @@ class _MonthStrip extends StatelessWidget {
       children.addAll([
         Text(error!, textAlign: TextAlign.center),
         Center(
-          child: TextButton(onPressed: onRetry, child: const Text('Try again')),
+          child: TextButton(onPressed: onRetry, child: Text(tr('Try again'))),
         ),
       ]);
     } else if (data != null && !hasMilk) {
       children.add(
-        const Text(
-          'No milk deliveries this month.',
+        Text(
+          tr('No milk deliveries this month.'),
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.black54),
         ),
@@ -1123,10 +1134,14 @@ class _MonthStrip extends StatelessWidget {
       }
       final others = [
         if (checkingDays.isNotEmpty)
-          '${checkingDays.length} spoiled '
-              'day${checkingDays.length == 1 ? '' : 's'} being checked',
-        if (data.pausedCount > 0) '${data.pausedCount} paused',
-        if (data.notMarkedCount > 0) '${data.notMarkedCount} not marked yet',
+          checkingDays.length == 1
+              ? tr('1 spoiled day being checked')
+              : tr('{n} spoiled days being checked', {
+                  'n': checkingDays.length,
+                }),
+        if (data.pausedCount > 0) tr('{n} paused', {'n': data.pausedCount}),
+        if (data.notMarkedCount > 0)
+          tr('{n} not marked yet', {'n': data.notMarkedCount}),
       ];
       children.addAll([
         Row(
@@ -1134,32 +1149,32 @@ class _MonthStrip extends StatelessWidget {
             _Stat(
               key: const Key('stat-delivered'),
               value: '${data.deliveredCount}',
-              label: 'Delivered',
+              label: tr('Delivered'),
             ),
             _Stat(
               key: const Key('stat-missed'),
               value: '${data.missedCount}',
-              label: 'Missed',
+              label: tr('Missed'),
               color: data.missedCount > 0 ? _missedText : null,
             ),
             if (spoiledDays.isNotEmpty)
               _Stat(
                 key: const Key('stat-spoiled'),
                 value: '${spoiledDays.length}',
-                label: 'Spoiled',
+                label: tr('Spoiled'),
                 color: _spoiledText,
               ),
             _Stat(
               key: const Key('stat-litres'),
               value: billLitres(data.deliveredMl),
-              label: 'Litres',
+              label: tr('Litres'),
             ),
             _Stat(
               key: const Key('stat-amount'),
               value: billRupees(data.amountPaise),
               label: billTotal != null || !isThisMonth
-                  ? 'Amount'
-                  : 'Amount so far',
+                  ? tr('Amount')
+                  : tr('Amount so far'),
               color: _green,
             ),
           ],
@@ -1170,12 +1185,16 @@ class _MonthStrip extends StatelessWidget {
         ],
         const SizedBox(height: 6),
         // Pack products (owner request 2026-11-25), by name.
-        for (final e in packTotals.entries) _line(e.key, '${e.value} packs'),
+        for (final e in packTotals.entries)
+          _line(e.key, tr('{n} packs', {'n': e.value})),
         if (rates.isNotEmpty)
-          _line('Rate', '${rates.map(billRupees).join(', ')} per litre'),
+          _line(
+            tr('Rate'),
+            tr('{rate} per litre', {'rate': rates.map(billRupees).join(', ')}),
+          ),
         if (reimbursed > 0)
-          _line('Reimbursed, not charged', billRupees(reimbursed)),
-        if (free > 0) _line('Free with your offer', billRupees(free)),
+          _line(tr('Reimbursed, not charged'), billRupees(reimbursed)),
+        if (free > 0) _line(tr('Free with your offer'), billRupees(free)),
       ]);
     }
 
@@ -1193,12 +1212,12 @@ class _MonthStrip extends StatelessWidget {
           fill: _comingFill,
           color: _comingText,
           title:
-              '${isFuture ? 'Coming' : 'Still coming'}: ${coming.length} '
-              'day${coming.length == 1 ? '' : 's'}',
+              '${isFuture ? tr('Coming') : tr('Still coming')}: '
+              '${coming.length == 1 ? tr('1 day') : tr('{n} days', {'n': coming.length})}',
           text: [
             for (final e in totals.entries)
               sudhamrtamSubscriptionProducts.isPack(e.key)
-                  ? '${milkName(e.key)}: ${e.value} packs'
+                  ? '${milkName(e.key)}: ${tr('{n} packs', {'n': e.value})}'
                   : '${milkName(e.key)}: ${billLitres(e.value)}',
           ].join(' · '),
         ),
@@ -1214,7 +1233,9 @@ class _MonthStrip extends StatelessWidget {
           title:
               'Vacation for one subscription on '
               '${vacationDaysText(partlyAwayDays)}',
-          text: 'Milk from your other subscription still comes on these days.',
+          text: tr(
+            'Milk from your other subscription still comes on these days.',
+          ),
         ),
       );
     }
@@ -1225,7 +1246,9 @@ class _MonthStrip extends StatelessWidget {
           icon: Icons.beach_access,
           fill: _vacationFill,
           color: _vacationText,
-          title: 'Vacation: no milk on ${vacationDaysText(vacationDays)}.',
+          title: tr('Vacation: no milk on {days}.', {
+            'days': vacationDaysText(vacationDays),
+          }),
         ),
       );
     }
@@ -1234,12 +1257,18 @@ class _MonthStrip extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           billTotal != null && data != null
-              ? 'Your bill for ${billMonthLabel(data.month)} has been '
-                    'sent: ${billRupees(billTotal)}.'
-              : 'Only delivered milk is charged; tap a day for its '
-                    'details. ${coming.isNotEmpty ? 'Coming days are as your '
-                              'subscriptions are now. ' : ''}Your bill comes '
-                    'after the month ends.',
+              ? tr('Your bill for {month} has been sent: {amount}.', {
+                  'month': billMonthLabel(data.month),
+                  'amount': billRupees(billTotal),
+                })
+              : [
+                  tr(
+                    'Only delivered milk is charged; tap a day for its details.',
+                  ),
+                  if (coming.isNotEmpty)
+                    tr('Coming days are as your subscriptions are now.'),
+                  tr('Your bill comes after the month ends.'),
+                ].join(' '),
           style: _small,
         ),
       ]);
@@ -1357,10 +1386,10 @@ class _DeliveryDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (status, color) = switch (delivery.outcome) {
-      'delivered' => ('Delivered', _green),
+      'delivered' => (tr('Delivered'), _green),
       'not_delivered' => (missedReasonLabel(delivery.reason), _missedText),
-      'paused' => ('Paused', _pausedText),
-      _ => ('Not marked yet', _pendingText),
+      'paused' => (tr('Paused'), _pausedText),
+      _ => (tr('Not marked yet'), _pendingText),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1395,8 +1424,9 @@ class _DeliveryDetail extends StatelessWidget {
             ),
             if (item.freeQuantity > 0)
               Text(
-                'Free with your offer: '
-                '${billRupees(item.priceOf(item.freeQuantity))} not charged',
+                tr('Free with your offer: {amount} not charged', {
+                  'amount': billRupees(item.priceOf(item.freeQuantity)),
+                }),
                 style: const TextStyle(
                   color: _green,
                   fontWeight: FontWeight.w600,
@@ -1416,7 +1446,7 @@ class _DeliveryDetail extends StatelessWidget {
                   ),
                   onPressed: () => onReport(item),
                   icon: const Icon(Icons.report_outlined, size: 18),
-                  label: const Text('Milk not good? Report it'),
+                  label: Text(tr('Milk not good? Report it')),
                 ),
               ),
           ],

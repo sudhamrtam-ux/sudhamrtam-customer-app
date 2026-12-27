@@ -18,6 +18,7 @@ import '../../services/catalog_api_client.dart' show apiBaseUrl;
 import '../../core/widgets/page_app_bar.dart';
 import '../tour/app_tour.dart';
 import '../tour/subscription_guide.dart' show markSubscriptionGuideSeen;
+import '../../core/lang.dart';
 
 const _brandGreen = Color(0xFF82B440);
 
@@ -344,9 +345,20 @@ class _MilkSubscriptionSetupScreenState
     String rupees(int paise) => paise % 100 == 0
         ? '₹${paise ~/ 100}'
         : '₹${(paise / 100).toStringAsFixed(2)}';
-    final per = _offer.isPack ? 'a pack' : 'a litre';
-    return '${rupees(saved)} $per when you subscribe '
-        '(${rupees(shop)} in the shop) · Save ${_offer.savePercent}';
+    final args = {
+      'price': rupees(saved),
+      'shop': rupees(shop),
+      'pct': _offer.savePercent,
+    };
+    return _offer.isPack
+        ? tr(
+            '{price} a pack when you subscribe ({shop} in the shop) · Save {pct}',
+            args,
+          )
+        : tr(
+            '{price} a litre when you subscribe ({shop} in the shop) · Save {pct}',
+            args,
+          );
   }
 
   /// The quantities [draft] may have: the product's, plus what the
@@ -393,7 +405,10 @@ class _MilkSubscriptionSetupScreenState
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final days = [for (final d in _offer.weekdays) names[d - 1]];
     if (days.length == 1) return days.single;
-    return '${days.sublist(0, days.length - 1).join(', ')} and ${days.last}';
+    return tr('{first} and {last}', {
+      'first': days.sublist(0, days.length - 1).join(', '),
+      'last': days.last,
+    });
   }
 
   Future<void> _pickDate(_ShiftDraft draft) async {
@@ -408,7 +423,9 @@ class _MilkSubscriptionSetupScreenState
       firstDate: today,
       lastDate: today.add(const Duration(days: 365)),
       selectableDayPredicate: _offer.comesEveryDay ? null : _dayAllowed,
-      helpText: _isMilk ? 'Select Milk Delivery Date' : 'Select Delivery Date',
+      helpText: _isMilk
+          ? tr('Select Milk Delivery Date')
+          : tr('Select Delivery Date'),
     );
     if (!mounted || picked == null) return;
     setState(() => draft.randomDates.add(DateUtils.dateOnly(picked)));
@@ -422,7 +439,7 @@ class _MilkSubscriptionSetupScreenState
       initialDate: draft.startDate.isBefore(today) ? today : draft.startDate,
       firstDate: today,
       lastDate: today.add(const Duration(days: 90)),
-      helpText: _isMilk ? 'Milk starts on' : 'Starts on',
+      helpText: _isMilk ? tr('Milk starts on') : tr('Starts on'),
     );
     if (!mounted || picked == null) return;
     setState(() => draft.startDate = DateUtils.dateOnly(picked));
@@ -438,47 +455,80 @@ class _MilkSubscriptionSetupScreenState
     if (!_quantitiesFor(draft).contains(draft.quantityMl)) {
       _showError(
         _isMilk && isMilkProductId(_offer.productId)
-            ? '$shiftName quantity must be between 0.5 L and 10 L '
-                  '(whole litres plus 0.5 or 0.75 L).'
-            : 'Choose a $shiftName quantity offered for ${_offer.name}.',
+            ? tr(
+                '{shift} quantity must be between 0.5 L and 10 L '
+                '(whole litres plus 0.5 or 0.75 L).',
+                {'shift': shiftName},
+              )
+            : tr('Choose a {shift} quantity offered for {name}.', {
+                'shift': shiftName,
+                'name': _offer.name,
+              }),
       );
       return false;
     }
     if (!_frequenciesFor(draft).contains(draft.frequency)) {
-      _showError('${_offer.name} comes on $_offerDaysText only.');
+      _showError(
+        tr('{name} comes on {days} only.', {
+          'name': _offer.name,
+          'days': _offerDaysText,
+        }),
+      );
       return false;
     }
     if (draft.frequency == MilkDeliveryFrequency.selectedDays &&
         draft.originalFrequency != MilkDeliveryFrequency.selectedDays &&
         draft.weekdays.any((d) => !_offer.weekdays.contains(d))) {
-      _showError('${_offer.name} comes on $_offerDaysText only.');
+      _showError(
+        tr('{name} comes on {days} only.', {
+          'name': _offer.name,
+          'days': _offerDaysText,
+        }),
+      );
       return false;
     }
     if (_trial && draft.frequency == MilkDeliveryFrequency.randomDays) {
       _showError(
-        'Try for 7 days works with daily, alternate or selected days. '
-        'Choose one of those for $shiftName.',
+        tr(
+          'Try for 7 days works with daily, alternate or selected days. '
+          'Choose one of those for {shift}.',
+          {'shift': shiftName},
+        ),
       );
       return false;
     }
     if (draft.frequency == MilkDeliveryFrequency.selectedDays &&
         draft.weekdays.isEmpty) {
-      _showError('Select at least one $shiftName delivery weekday.');
+      _showError(
+        tr('Select at least one {shift} delivery weekday.', {
+          'shift': shiftName,
+        }),
+      );
       return false;
     }
     if (draft.frequency == MilkDeliveryFrequency.randomDays) {
       if (draft.randomDates.isEmpty) {
-        _showError('Select at least one $shiftName delivery date.');
+        _showError(
+          tr('Select at least one {shift} delivery date.', {
+            'shift': shiftName,
+          }),
+        );
         return false;
       }
       final today = DateUtils.dateOnly(DateTime.now());
       if (draft.randomDates.any((date) => date.isBefore(today))) {
-        _showError('Remove past $shiftName delivery dates before saving.');
+        _showError(
+          tr('Remove past {shift} delivery dates before saving.', {
+            'shift': shiftName,
+          }),
+        );
         return false;
       }
     }
     if (draft.endDate != null && draft.endDate!.isBefore(draft.startDate)) {
-      _showError('$shiftName end date cannot precede start date.');
+      _showError(
+        tr('{shift} end date cannot precede start date.', {'shift': shiftName}),
+      );
       return false;
     }
     return true;
@@ -492,7 +542,7 @@ class _MilkSubscriptionSetupScreenState
       if (!_shifts.contains(shift)) _drafts[shift]!.enabled = false;
     }
     if (!_drafts.values.any((draft) => draft.enabled)) {
-      _showError('Choose at least one delivery time.');
+      _showError(tr('Choose at least one delivery time.'));
       return;
     }
     for (final MapEntry(key: shift, value: draft) in _drafts.entries) {
@@ -557,11 +607,14 @@ class _MilkSubscriptionSetupScreenState
             .sharedShifts(existing.copyWith(shiftSchedules: schedules))
             .difference(sudhamrtamMilkSubscriptions.sharedShifts(existing));
         if (shared.isNotEmpty) {
-          final names = shared.map(shiftText).join(' and ');
+          final names = shared.map(shiftText).join(tr(' and '));
           _showError(
-            'Another ${milkName(productId)} subscription already has your '
-            '${names.toLowerCase()} delivery. Change the quantity in that '
-            'subscription instead.',
+            tr(
+              'Another {name} subscription already has your '
+              '{shifts} delivery. Change the quantity in that '
+              'subscription instead.',
+              {'name': milkName(productId), 'shifts': names.toLowerCase()},
+            ),
           );
           return;
         }
@@ -594,7 +647,9 @@ class _MilkSubscriptionSetupScreenState
       if (!mounted) return;
       if (!saved) {
         _showError(
-          'Subscription was not saved. Please check your subscription and retry.',
+          tr(
+            'Subscription was not saved. Please check your subscription and retry.',
+          ),
         );
         return;
       }
@@ -602,8 +657,8 @@ class _MilkSubscriptionSetupScreenState
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       final what = _isMilk
-          ? 'Milk subscription'
-          : '${_offer.name} subscription';
+          ? tr('Milk subscription')
+          : tr('{name} subscription', {'name': _offer.name});
       // 1 L or more a day extra waits for approval (2026-12-02).
       final asked = existing == null
           ? null
@@ -615,15 +670,24 @@ class _MilkSubscriptionSetupScreenState
         SnackBar(
           content: Text(
             asked?.increaseMl != null
-                ? 'More milk asked: ${milkLitresText(asked!.increaseMl!)} a '
-                      'day. Sudhamrtam will approve it soon; until then you '
-                      'get ${milkLitresText(asked.combinedQuantityMl)} a day.'
+                ? tr(
+                    'More milk asked: {more} a '
+                    'day. Sudhamrtam will approve it soon; until then you '
+                    'get {now} a day.',
+                    {
+                      'more': milkLitresText(asked!.increaseMl!),
+                      'now': milkLitresText(asked.combinedQuantityMl),
+                    },
+                  )
                 : existing != null
-                ? '$what updated successfully!'
+                ? tr('{what} updated successfully!', {'what': what})
                 : _trial
-                ? '$what saved: 7 days to try. Keep it going any time '
-                      'from Subscriptions.'
-                : '$what saved successfully!',
+                ? tr(
+                    '{what} saved: 7 days to try. Keep it going any time '
+                    'from Subscriptions.',
+                    {'what': what},
+                  )
+                : tr('{what} saved successfully!', {'what': what}),
           ),
         ),
       );
@@ -633,8 +697,8 @@ class _MilkSubscriptionSetupScreenState
       if (mounted) {
         _showError(
           error is MilkPlanSyncException
-              ? error.message
-              : 'Unable to save subscription. Please try again.',
+              ? tr(error.message)
+              : tr('Unable to save subscription. Please try again.'),
         );
       }
     } finally {
@@ -668,12 +732,14 @@ class _MilkSubscriptionSetupScreenState
         try {
           saved = await sudhamrtamMilkSubscriptions.saveNewPlan(changes);
         } on MilkPlanSyncException catch (error) {
-          if (mounted) _showError(error.message);
+          if (mounted) _showError(tr(error.message));
           return;
         }
         if (!mounted) return;
         if (!saved) {
-          _showError('Your subscription was not updated. Please try again.');
+          _showError(
+            tr('Your subscription was not updated. Please try again.'),
+          );
           return;
         }
         final messenger = ScaffoldMessenger.of(context);
@@ -681,7 +747,9 @@ class _MilkSubscriptionSetupScreenState
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Added to your ${milkName(changes.productId)} subscription.',
+              tr('Added to your {name} subscription.', {
+                'name': milkName(changes.productId),
+              }),
             ),
           ),
         );
@@ -726,38 +794,39 @@ class _MilkSubscriptionSetupScreenState
     return [
       step(
         _guideShiftKey,
-        'Delivery time',
+        tr('Delivery time'),
         [
-          'Turn on the times you want it to come.',
-          if (on != null && _drafts[first]!.enabled) '$on is on already.',
-          if (_shifts.length > 1) 'You can turn on more than one.',
+          tr('Turn on the times you want it to come.'),
+          if (on != null && _drafts[first]!.enabled)
+            tr('{shift} is on already.', {'shift': on}),
+          if (_shifts.length > 1) tr('You can turn on more than one.'),
         ].join(' '),
         Icons.schedule,
       ),
       step(
         _guideQuantityKey,
-        'How much',
-        'Tap − or + to choose how much comes each time.',
+        tr('How much'),
+        tr('Tap − or + to choose how much comes each time.'),
         Icons.water_drop_outlined,
       ),
       step(
         _guideFrequencyKey,
-        'How often',
-        'Every day, every other day, or only on the days you pick.',
+        tr('How often'),
+        tr('Every day, every other day, or only on the days you pick.'),
         Icons.repeat,
       ),
       step(
         _guideStartKey,
-        'Start date',
-        'It starts on this day. Tap Change to start later.',
+        tr('Start date'),
+        tr('It starts on this day. Tap Change to start later.'),
         Icons.event_outlined,
       ),
       step(
         _guideSaveKey,
-        'Save',
-        'Tap Save when it looks right. We check each new subscription and '
-            'send you a message when it is approved. Pause or change it any '
-            'time from Subscriptions.',
+        tr('Save'),
+        tr(
+          'Tap Save when it looks right. We check each new subscription and send you a message when it is approved. Pause or change it any time from Subscriptions.',
+        ),
         Icons.check_circle_outline,
       ),
     ];
@@ -788,14 +857,14 @@ class _MilkSubscriptionSetupScreenState
                 contentPadding: EdgeInsets.zero,
                 secondary: Icon(shiftIcon(shift), color: _brandGreen),
                 title: Text(
-                  '$title Delivery',
+                  tr('{shift} Delivery', {'shift': title}),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text(
                   [
                     if (shift == MilkDeliveryShift.earlyMorning && _isMilk)
-                      'Last evening\'s milk, kept cold overnight.',
-                    draft.enabled ? 'Enabled' : 'Not selected',
+                      tr("Last evening's milk, kept cold overnight."),
+                    draft.enabled ? tr('Enabled') : tr('Not selected'),
                   ].join('\n'),
                 ),
                 value: draft.enabled,
@@ -824,8 +893,8 @@ class _MilkSubscriptionSetupScreenState
               ],
               const Divider(),
               const SizedBox(height: 12),
-              const Text(
-                'Quantity per delivery',
+              Text(
+                tr('Quantity per delivery'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
@@ -867,8 +936,8 @@ class _MilkSubscriptionSetupScreenState
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Delivery frequency',
+              Text(
+                tr('Delivery frequency'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
@@ -886,11 +955,14 @@ class _MilkSubscriptionSetupScreenState
                       DropdownMenuItem(
                         value: f,
                         child: Text(switch (f) {
-                          MilkDeliveryFrequency.daily => 'Daily Delivery',
-                          MilkDeliveryFrequency.alternateDays =>
+                          MilkDeliveryFrequency.daily => tr('Daily Delivery'),
+                          MilkDeliveryFrequency.alternateDays => tr(
                             'Alternate Days',
-                          MilkDeliveryFrequency.selectedDays => 'Selected Days',
-                          MilkDeliveryFrequency.randomDays => 'Random Days',
+                          ),
+                          MilkDeliveryFrequency.selectedDays => tr(
+                            'Selected Days',
+                          ),
+                          MilkDeliveryFrequency.randomDays => tr('Random Days'),
                         }),
                       ),
                   ],
@@ -905,14 +977,17 @@ class _MilkSubscriptionSetupScreenState
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    '${_offer.name} comes on $_offerDaysText.',
+                    tr('{name} comes on {days}.', {
+                      'name': _offer.name,
+                      'days': _offerDaysText,
+                    }),
                     key: Key('offer-days-${shift.name}'),
                     style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ),
               if (draft.frequency == MilkDeliveryFrequency.selectedDays) ...[
                 const SizedBox(height: 18),
-                const Text('Choose weekdays'),
+                Text(tr('Choose weekdays')),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -967,12 +1042,12 @@ class _MilkSubscriptionSetupScreenState
                 OutlinedButton.icon(
                   onPressed: () => _pickDate(draft),
                   icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('Add Delivery Date'),
+                  label: Text(tr('Add Delivery Date')),
                 ),
                 const SizedBox(height: 8),
                 if (dates.isEmpty)
-                  const Text(
-                    'No delivery dates selected.',
+                  Text(
+                    tr('No delivery dates selected.'),
                     style: TextStyle(color: Colors.black54),
                   ),
                 Wrap(
@@ -1002,11 +1077,15 @@ class _MilkSubscriptionSetupScreenState
     ].fold<int>(0, (sum, q) => sum + q);
     final shiftNames = _shifts.map(shiftText).toList();
     final shiftsHint = shiftNames.isEmpty
-        ? '${_offer.name} is not delivered to your address at the moment.'
+        ? tr('{name} is not delivered to your address at the moment.', {
+            'name': _offer.name,
+          })
         : shiftNames.length == 1
-        ? '${shiftNames.single} delivery.'
-        : 'Choose ${shiftNames.sublist(0, shiftNames.length - 1).join(', ')}'
-              ' or ${shiftNames.last}, or more than one.';
+        ? tr('{shift} delivery.', {'shift': shiftNames.single})
+        : tr('Choose {first} or {last}, or more than one.', {
+            'first': shiftNames.sublist(0, shiftNames.length - 1).join(', '),
+            'last': shiftNames.last,
+          });
     // The guide starts once the delivery times are known (the form
     // does not move under it).
     if (_guidePending && !_checkingShifts) {
@@ -1020,14 +1099,16 @@ class _MilkSubscriptionSetupScreenState
         title: Text(
           _isMilk
               ? (_isEditing
-                    ? 'Edit Milk Subscription'
-                    : 'Set Up Milk Subscription')
-              : (_isEditing ? 'Edit Subscription' : 'Set Up Subscription'),
+                    ? tr('Edit Milk Subscription')
+                    : tr('Set Up Milk Subscription'))
+              : (_isEditing
+                    ? tr('Edit Subscription')
+                    : tr('Set Up Subscription')),
         ),
         actions: [
           IconButton(
             key: const Key('setup-guide'),
-            tooltip: 'How it works',
+            tooltip: tr('How it works'),
             icon: const Icon(Icons.help_outline),
             onPressed: _guiding || _checkingShifts
                 ? null
@@ -1088,8 +1169,11 @@ class _MilkSubscriptionSetupScreenState
                         if (_offer.endsOn != null) ...[
                           const SizedBox(height: 8),
                           Text(
-                            '${_offer.name} subscriptions end on '
-                            '${MaterialLocalizations.of(context).formatMediumDate(_offer.endsOn!)}.',
+                            tr('{name} subscriptions end on {date}.', {
+                              'name': _offer.name,
+                              'date': MaterialLocalizations.of(context)
+                                  .formatMediumDate(_offer.endsOn!),
+                            }),
                             key: const Key('setup-product-ends'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Color(0xFFB26A00)),
@@ -1097,8 +1181,8 @@ class _MilkSubscriptionSetupScreenState
                         ],
                         if (_isEditing) ...[
                           const SizedBox(height: 12),
-                          const Chip(
-                            label: Text('Editing Existing Subscription'),
+                          Chip(
+                            label: Text(tr('Editing Existing Subscription')),
                           ),
                         ],
                       ],
@@ -1121,9 +1205,10 @@ class _MilkSubscriptionSetupScreenState
                           intro.title,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                        subtitle: const Text(
-                          'An offer for new customers at your home. '
-                          'Tap to get it.',
+                        subtitle: Text(
+                          tr(
+                            'An offer for new customers at your home. Tap to get it.',
+                          ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _openIntroOffer(intro),
@@ -1139,15 +1224,16 @@ class _MilkSubscriptionSetupScreenState
                           Icons.local_offer_outlined,
                           color: Color(0xFFB26A00),
                         ),
-                        title: const Text(
-                          'Try for 7 days',
+                        title: Text(
+                          tr('Try for 7 days'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
                           _trial
-                              ? 'Deliveries stop by themselves after 7 days. Liked '
-                                    'it? Tap "Keep it going" in Subscriptions.'
-                              : 'Not sure yet? Get one week, then decide.',
+                              ? tr(
+                                  'Deliveries stop by themselves after 7 days. Liked it? Tap "Keep it going" in Subscriptions.',
+                                )
+                              : tr('Not sure yet? Get one week, then decide.'),
                         ),
                         value: _trial,
                         activeThumbColor: const Color(0xFFB26A00),
@@ -1155,7 +1241,7 @@ class _MilkSubscriptionSetupScreenState
                       ),
                     ),
                   if (_checkingShifts)
-                    const Padding(
+                    Padding(
                       key: Key('setup-checking-shifts'),
                       padding: EdgeInsets.only(bottom: 18),
                       child: Column(
@@ -1163,7 +1249,7 @@ class _MilkSubscriptionSetupScreenState
                           LinearProgressIndicator(color: _brandGreen),
                           SizedBox(height: 8),
                           Text(
-                            'Checking delivery times for your address...',
+                            tr('Checking delivery times for your address...'),
                             style: TextStyle(color: Colors.black54),
                           ),
                         ],
@@ -1180,8 +1266,10 @@ class _MilkSubscriptionSetupScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Combined quantity when all chosen shifts deliver',
+                        Text(
+                          tr(
+                            'Combined quantity when all chosen shifts deliver',
+                          ),
                           style: TextStyle(color: Colors.black54),
                         ),
                         const SizedBox(height: 8),
@@ -1194,8 +1282,10 @@ class _MilkSubscriptionSetupScreenState
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Actual daily quantity depends on each shift schedule.',
+                        Text(
+                          tr(
+                            'Actual daily quantity depends on each shift schedule.',
+                          ),
                           style: TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                       ],
@@ -1214,12 +1304,12 @@ class _MilkSubscriptionSetupScreenState
                     ),
                     label: Text(
                       _isSaving
-                          ? 'Saving...'
+                          ? tr('Saving...')
                           : (_isEditing
-                                ? 'Save Changes'
+                                ? tr('Save Changes')
                                 : _isMilk
-                                ? 'Save Milk Subscription'
-                                : 'Save Subscription'),
+                                ? tr('Save Milk Subscription')
+                                : tr('Save Subscription')),
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: _brandGreen,
@@ -1228,9 +1318,9 @@ class _MilkSubscriptionSetupScreenState
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Pure • Natural • Delivered Fresh',
+                      tr('Pure • Natural • Delivered Fresh'),
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -1243,7 +1333,7 @@ class _MilkSubscriptionSetupScreenState
               child: AppTourOverlay(
                 key: const Key('subscription-guide'),
                 steps: _guideSteps(),
-                doneLabel: 'Got it',
+                doneLabel: tr('Got it'),
                 onEnd: _endGuide,
               ),
             ),
@@ -1277,21 +1367,22 @@ class _StartDateRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  started ? 'Started on' : 'Starts on',
+                  started ? tr('Started on') : tr('Starts on'),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(label),
                 if (!started)
-                  const Text(
-                    'Choose a later day to start later. '
-                    'Lists already fixed are not changed.',
+                  Text(
+                    tr(
+                      'Choose a later day to start later. Lists already fixed are not changed.',
+                    ),
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
               ],
             ),
           ),
           if (!started)
-            TextButton(onPressed: onChange, child: const Text('Change')),
+            TextButton(onPressed: onChange, child: Text(tr('Change'))),
         ],
       ),
     );
@@ -1326,14 +1417,14 @@ class _EndDateRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Last delivery',
+                Text(
+                  tr('Last delivery'),
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(label),
                 if (fixed)
-                  const Text(
-                    'This product is no longer offered after that day.',
+                  Text(
+                    tr('This product is no longer offered after that day.'),
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
               ],
@@ -1343,7 +1434,7 @@ class _EndDateRow extends StatelessWidget {
             TextButton(
               key: const Key('keep-going'),
               onPressed: onKeepGoing,
-              child: const Text('Keep it going'),
+              child: Text(tr('Keep it going')),
             ),
         ],
       ),

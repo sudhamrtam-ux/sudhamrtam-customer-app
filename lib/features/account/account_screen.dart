@@ -26,6 +26,8 @@ import 'phone_login_screen.dart';
 import 'profile_photo.dart';
 import 'saved_addresses_screen.dart';
 import '../../core/company.dart';
+import '../../core/lang.dart';
+import '../../core/language_switch.dart';
 
 /// Account → Login numbers; also opened by its notification.
 void openLoginNumbers(NavigatorState navigator, ApiPhoneAuthGateway gateway) {
@@ -96,8 +98,11 @@ class AccountScreen extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     ).catchError((_) => false);
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Open $url in your browser.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('Open {url} in your browser.', {'url': url})),
+        ),
+      );
     }
   }
 
@@ -117,9 +122,9 @@ class AccountScreen extends StatelessWidget {
       ),
     );
     if (deleted == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your account was deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('Your account was deleted.'))));
     }
   }
 
@@ -134,7 +139,7 @@ class AccountScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
-                title,
+                tr(title),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: Colors.black54,
                   fontWeight: FontWeight.bold,
@@ -223,14 +228,14 @@ class AccountScreen extends StatelessWidget {
     final account = _group(context, 'MY ACCOUNT', [
       _row(
         icon: Icons.person_outline,
-        title: 'My Profile',
-        subtitle: 'Your name and personal details',
+        title: tr('My Profile'),
+        subtitle: tr('Your name and personal details'),
         onTap: () => _openCustomerProfile(context),
       ),
       _row(
         icon: Icons.location_on_outlined,
-        title: 'Saved Addresses',
-        subtitle: 'Your delivery addresses',
+        title: tr('Saved Addresses'),
+        subtitle: tr('Your delivery addresses'),
         onTap: () => _openSavedAddresses(context),
       ),
       // More numbers on the same account (owner decision 2026-12-19).
@@ -238,8 +243,8 @@ class AccountScreen extends StatelessWidget {
         _row(
           key: const Key('openLoginNumbers'),
           icon: Icons.group_outlined,
-          title: 'Login numbers',
-          subtitle: 'Let family sign in with their own number',
+          title: tr('Login numbers'),
+          subtitle: tr('Let family sign in with their own number'),
           onTap: () => openLoginNumbers(Navigator.of(context), signedIn),
         ),
       // Evening reminder (owner decision 2026-11-25).
@@ -253,14 +258,14 @@ class AccountScreen extends StatelessWidget {
     final ordersAndBills = _group(context, 'ORDERS & BILLS', [
       _row(
         icon: Icons.receipt_long_outlined,
-        title: 'My Orders',
-        subtitle: 'Your orders and where they are',
+        title: tr('My Orders'),
+        subtitle: tr('Your orders and where they are'),
         onTap: () => _openOrderHistory(context),
       ),
       _row(
         icon: Icons.request_quote_outlined,
-        title: 'Milk Bills',
-        subtitle: 'See and pay your monthly milk bills',
+        title: tr('Milk Bills'),
+        subtitle: tr('See and pay your monthly milk bills'),
         onTap: () => _openMilkBills(context),
       ),
     ]);
@@ -270,38 +275,57 @@ class AccountScreen extends StatelessWidget {
     final support = _group(context, 'SUPPORT', [
       _row(
         icon: Icons.help_outline,
-        title: 'Help & Support',
-        subtitle: 'Call us, email us or raise a query',
+        title: tr('Help & Support'),
+        subtitle: tr('Call us, email us or raise a query'),
         onTap: () => _openHelpSupport(context),
       ),
       _row(
         icon: Icons.contact_phone_outlined,
-        title: 'Contact us',
-        subtitle: 'Phone, email and address',
+        title: tr('Contact us'),
+        subtitle: tr('Phone, email and address'),
         onTap: () => _openPage(context, sudhamrtamContactUrl),
       ),
       // Spoiled milk is not charged (owner request 2026-12-18).
       _row(
         icon: Icons.verified_outlined,
-        title: 'Milk not good?',
-        subtitle: 'Send a photo; spoiled milk is not charged',
+        title: tr('Milk not good?'),
+        subtitle: tr('Send a photo; spoiled milk is not charged'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const SpoiledMilkScreen()),
         ),
       ),
       _row(
         icon: Icons.rate_review_outlined,
-        title: 'Send Feedback',
-        subtitle: 'Tell us how we are doing',
+        title: tr('Send Feedback'),
+        subtitle: tr('Tell us how we are doing'),
         onTap: () => _openFeedback(context),
+      ),
+      // English or Telugu (owner request 2026-12-26).
+      ListTile(
+        key: const Key('accountLanguage'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: _brandGreen.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.translate, color: _brandGreen, size: 21),
+        ),
+        title: Text(
+          tr('Language'),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        trailing: const LanguageSwitch(),
       ),
       // The first-login tour again (phone app only, like the tour).
       if (!wide)
         _row(
           key: const Key('accountShowTour'),
           icon: Icons.tour_outlined,
-          title: 'Show the app tour',
-          subtitle: 'A quick look at Shop, Subscriptions and more',
+          title: tr('Show the app tour'),
+          subtitle: tr('A quick look at Shop, Subscriptions and more'),
           onTap: () => appTourRequests.value++,
         ),
     ]);
@@ -309,20 +333,20 @@ class AccountScreen extends StatelessWidget {
     final legal = _group(context, 'POLICIES', [
       _row(
         icon: Icons.privacy_tip_outlined,
-        title: 'Privacy Policy',
-        subtitle: 'What we collect and how we use it',
+        title: tr('Privacy Policy'),
+        subtitle: tr('What we collect and how we use it'),
         onTap: () => _openPage(context, sudhamrtamPrivacyUrl),
       ),
       _row(
         icon: Icons.description_outlined,
-        title: 'Terms of Use',
-        subtitle: 'Orders, subscriptions, bills and payments',
+        title: tr('Terms of Use'),
+        subtitle: tr('Orders, subscriptions, bills and payments'),
         onTap: () => _openPage(context, sudhamrtamTermsUrl),
       ),
       _row(
         icon: Icons.currency_rupee,
-        title: 'Refunds and Cancellations',
-        subtitle: 'Cancel the evening before; refunds in 5–7 working days',
+        title: tr('Refunds and Cancellations'),
+        subtitle: tr('Cancel the evening before; refunds in 5–7 working days'),
         onTap: () => _openPage(context, sudhamrtamRefundsUrl),
       ),
     ]);
@@ -333,7 +357,7 @@ class AccountScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 12),
           child: Text(
-            'My Account',
+            tr('My Account'),
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
@@ -367,14 +391,14 @@ class AccountScreen extends StatelessWidget {
               ),
               onPressed: () => _openDeleteAccount(context, signedIn),
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Delete my account'),
+              label: Text(tr('Delete my account')),
             ),
           ),
         const SizedBox(height: 16),
         // Footer.
-        const Center(
+        Center(
           child: Text(
-            'Sudhamrtam • Pure by Nature',
+            tr('Sudhamrtam • Pure by Nature'),
             style: TextStyle(color: Colors.black45, fontSize: 12),
           ),
         ),
@@ -410,12 +434,14 @@ class _SignInCard extends StatelessWidget {
     final gateway = auth;
 
     if (gateway == null) {
-      return const Card(
+      return Card(
         child: ListTile(
           leading: Icon(Icons.cloud_off_outlined),
-          title: Text('Sign-in unavailable'),
+          title: Text(tr('Sign-in unavailable')),
           subtitle: Text(
-            'Sign-in needs the Sudhamrtam server, which this build does not use yet.',
+            tr(
+              'Sign-in needs the Sudhamrtam server, which this build does not use yet.',
+            ),
           ),
         ),
       );
@@ -431,10 +457,8 @@ class _SignInCard extends StatelessWidget {
           return Card(
             child: ListTile(
               leading: const Icon(Icons.login, color: _brandGreen),
-              title: const Text('Sign in with phone'),
-              subtitle: const Text(
-                'Use your mobile number and a one-time code',
-              ),
+              title: Text(tr('Sign in with phone')),
+              subtitle: Text(tr('Use your mobile number and a one-time code')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 final signedIn = await Navigator.of(context).push<bool>(
@@ -445,7 +469,7 @@ class _SignInCard extends StatelessWidget {
 
                 if (signedIn == true && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Signed in successfully.')),
+                    SnackBar(content: Text(tr('Signed in successfully.'))),
                   );
                 }
               },
@@ -504,7 +528,7 @@ class _SignedInCardState extends State<_SignedInCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'SIGNED IN',
+                        tr('SIGNED IN'),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: muted,
                           letterSpacing: 1,
@@ -540,15 +564,15 @@ class _SignedInCardState extends State<_SignedInCard> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            const _Pill(
+                            _Pill(
                               icon: Icons.check_circle,
-                              text: 'Verified',
+                              text: tr('Verified'),
                               color: _cardGreen,
                             ),
                             if (regNo.data != null)
                               _Pill(
                                 icon: Icons.badge_outlined,
-                                text: 'Reg No ${regNo.data}',
+                                text: tr('Reg No {no}', {'no': regNo.data}),
                                 color: muted,
                               ),
                           ],
@@ -562,7 +586,7 @@ class _SignedInCardState extends State<_SignedInCard> {
             TextButton.icon(
               onPressed: widget.gateway.signOut,
               icon: const Icon(Icons.logout, size: 18),
-              label: const Text('Sign out'),
+              label: Text(tr('Sign out')),
             ),
           ],
         ),

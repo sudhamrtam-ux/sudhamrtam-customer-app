@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/lang.dart';
+
 /// Loading messages failed. [unauthorized]: the customer must sign
 /// in (again); otherwise a connection or server problem.
 class MessageException implements Exception {
@@ -100,8 +102,8 @@ class MessageApiClient {
   ]) async {
     final session = token();
     if (session == null) {
-      throw const MessageException(
-        'Please sign in to see messages from Sudhamrtam.',
+      throw MessageException(
+        tr('Please sign in to see messages from Sudhamrtam.'),
         unauthorized: true,
       );
     }
@@ -118,13 +120,13 @@ class MessageApiClient {
         await _http.send(request).timeout(timeout),
       );
     } on Exception {
-      throw const MessageException(
-        'Could not reach Sudhamrtam. Check your connection and try again.',
+      throw MessageException(
+        tr('Could not reach Sudhamrtam. Check your connection and try again.'),
       );
     }
     if (response.statusCode == 401) {
-      throw const MessageException(
-        'Please sign in again to see messages from Sudhamrtam.',
+      throw MessageException(
+        tr('Please sign in again to see messages from Sudhamrtam.'),
         unauthorized: true,
       );
     }

@@ -14,6 +14,7 @@ import 'bill_pdf.dart';
 import 'milk_calendar.dart';
 import 'settle_and_close.dart';
 import '../../core/widgets/page_app_bar.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF4E8A1E);
 const _brandGreen = Color(0xFF82B440);
@@ -66,9 +67,9 @@ String billRupees(int paise) {
 /// 1500 → "1.50 L".
 /// "Early morning", "Morning" or "Evening".
 String billShiftLabel(String shift) => switch (shift) {
-  'early_morning' => 'Early morning',
-  'morning' => 'Morning',
-  _ => 'Evening',
+  'early_morning' => tr('Early morning'),
+  'morning' => tr('Morning'),
+  _ => tr('Evening'),
 };
 
 /// Always two decimals (owner decision 2026-11-11): "1.50 L".
@@ -78,16 +79,16 @@ String billLitres(int ml) => '${(ml / 1000).toStringAsFixed(2)} L';
   if (bill.isPaid) {
     return (
       switch (bill.paymentMethod) {
-        'cash' => 'Paid in cash',
+        'cash' => tr('Paid in cash'),
         // Scanned the bill's UPI QR; recorded by staff (2026-11-24).
-        'upi' => 'Paid by UPI',
-        _ => 'Paid online',
+        'upi' => tr('Paid by UPI'),
+        _ => tr('Paid online'),
       },
       _green,
     );
   }
-  if (bill.overdue) return ('Overdue', Colors.red.shade700);
-  return ('Payment due', Colors.orange.shade800);
+  if (bill.overdue) return (tr('Overdue'), Colors.red.shade700);
+  return (tr('Payment due'), Colors.orange.shade800);
 }
 
 /// A reminder on the Milk Plan tab: unpaid bills, or a way to the
@@ -157,19 +158,27 @@ class _MilkBillsReminderState extends State<MilkBillsReminder> {
     final String title;
     final String subtitle;
     if (unpaid.isEmpty) {
-      title = 'Milk Bills';
-      subtitle = 'All paid. Tap to see your bills.';
+      title = tr('Milk Bills');
+      subtitle = tr('All paid. Tap to see your bills.');
     } else if (unpaid.length == 1) {
       final bill = unpaid.single;
-      title =
-          '${billMonthLabel(bill.month)} milk bill: '
-          '${billRupees(bill.totalPaise)}';
+      title = tr('{month} milk bill: {amount}', {
+        'month': billMonthLabel(bill.month),
+        'amount': billRupees(bill.totalPaise),
+      });
       subtitle = bill.overdue
-          ? 'Was due by ${billDateLabel(bill.dueDate!)}. Tap to pay.'
-          : 'Due by ${billDateLabel(bill.dueDate!)}. Tap to pay.';
+          ? tr('Was due by {dueDate}. Tap to pay.', {
+              'dueDate': billDateLabel(bill.dueDate!),
+            })
+          : tr('Due by {dueDate}. Tap to pay.', {
+              'dueDate': billDateLabel(bill.dueDate!),
+            });
     } else {
-      title = '${unpaid.length} unpaid milk bills: ${billRupees(total)}';
-      subtitle = 'Tap to see and pay them.';
+      title = tr('{unpaid} unpaid milk bills: {total}', {
+        'unpaid': unpaid.length,
+        'total': billRupees(total),
+      });
+      subtitle = tr('Tap to see and pay them.');
     }
 
     return Card(
@@ -242,7 +251,9 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
   Future<void> _load() async {
     final api = _api;
     if (api == null) {
-      setState(() => _error = 'Milk bills need a connection to Sudhamrtam.');
+      setState(
+        () => _error = tr('Milk bills need a connection to Sudhamrtam.'),
+      );
       return;
     }
     setState(() => _error = null);
@@ -255,7 +266,7 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
         });
       }
     } on MilkBillException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = tr(error.message));
     }
   }
 
@@ -283,7 +294,7 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
   Widget build(BuildContext context) {
     final bills = _bills;
     return SiteScaffold(
-      appBar: PageAppBar(title: const Text('Milk Bills')),
+      appBar: PageAppBar(title: Text(tr('Milk Bills'))),
       body: SafeArea(
         child: bills == null
             ? Center(
@@ -298,7 +309,7 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
                             const SizedBox(height: 8),
                             TextButton(
                               onPressed: _load,
-                              child: const Text('Try again'),
+                              child: Text(tr('Try again')),
                             ),
                           ],
                         ),
@@ -325,7 +336,7 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Bills',
+                              tr('Bills'),
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
@@ -345,19 +356,20 @@ class _MilkBillsScreenState extends State<MilkBillsScreen> {
                     ),
                     if (bills.isNotEmpty &&
                         !bills.any((b) => _billShown(b.month)))
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                          'No bills in this period.',
+                          tr('No bills in this period.'),
                           textAlign: TextAlign.center,
                         ),
                       ),
                     if (bills.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(32),
                         child: Text(
-                          'No bills yet. Your milk bill comes after the end '
-                          'of each month, for the milk delivered that month.',
+                          tr(
+                            'No bills yet. Your milk bill comes after the end of each month, for the milk delivered that month.',
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -448,34 +460,39 @@ class _BillAmounts extends StatelessWidget {
       ),
       child: Column(
         children: [
-          row('Actual amount', billRupees(bill.subtotalPaise)),
+          row(tr('Actual amount'), billRupees(bill.subtotalPaise)),
           if (bill.discountPaise > bill.creditPaise)
             row(
               percent == null
-                  ? 'Discount'
-                  : 'Discount (${billPercent(percent)})',
+                  ? tr('Discount')
+                  : tr('Discount ({pct})', {'pct': billPercent(percent)}),
               '− ${billRupees(bill.discountPaise - bill.creditPaise)}',
             ),
           if (bill.creditPaise > bill.returnCreditPaise)
             row(
-              'Spoiled milk credit',
+              tr('Spoiled milk credit'),
               '− ${billRupees(bill.creditPaise - bill.returnCreditPaise)}',
             ),
           if (bill.returnCreditPaise > 0)
             row(
-              'Refund for returned items',
+              tr('Refund for returned items'),
               '− ${billRupees(bill.returnCreditPaise)}',
             ),
           row('GST', '+ ${billRupees(bill.gstPaise)}'),
           if (bill.freeDays > 0)
             row(
-              'Introductory offer: ${bill.freeDays} '
-                  '${bill.freeDays == 1 ? 'day' : 'days'} free '
-                  '(worth ${billRupees(bill.freePaise)})',
-              'Not charged',
+              bill.freeDays == 1
+                  ? tr('Introductory offer: 1 day free (worth {amount})', {
+                      'amount': billRupees(bill.freePaise),
+                    })
+                  : tr('Introductory offer: {n} days free (worth {amount})', {
+                      'n': bill.freeDays,
+                      'amount': billRupees(bill.freePaise),
+                    }),
+              tr('Not charged'),
             ),
           const Divider(),
-          row('Total', billRupees(bill.totalPaise), bold: true),
+          row(tr('Total'), billRupees(bill.totalPaise), bold: true),
         ],
       ),
     );
@@ -537,7 +554,7 @@ class _BillCard extends StatelessWidget {
                 [
                   for (final m in bill.milk) '${m.productName} ${m.amountText}',
                   if (bill.items.isNotEmpty)
-                    '${bill.items.length} extra item(s)',
+                    tr('{items} extra item(s)', {'items': bill.items.length}),
                 ].join(', '),
               ),
               const SizedBox(height: 4),
@@ -619,12 +636,12 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
     } on MilkBillException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+            .showSnackBar(SnackBar(content: Text(tr(error.message))));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not make the PDF. Try again.')),
+          SnackBar(content: Text(tr('Could not make the PDF. Try again.'))),
         );
       }
     } finally {
@@ -655,15 +672,16 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
       await _confirm(
         expectPaid: result is PaymentLaunchFinished,
         notPaidMessage: result is PaymentLaunchFailed
-            ? result.message
-            : 'We have not received the payment confirmation yet. If money '
-                  'was deducted, tap Check Payment in a minute.',
+            ? tr(result.message)
+            : tr(
+                'We have not received the payment confirmation yet. If money was deducted, tap Check Payment in a minute.',
+              ),
       );
     } on MilkBillException catch (error) {
       if (error.isAlreadyPaid) {
-        await _confirm(notPaidMessage: error.message);
+        await _confirm(notPaidMessage: tr(error.message));
       } else if (mounted) {
-        setState(() => _message = error.message);
+        setState(() => _message = tr(error.message));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -677,9 +695,9 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
       _message = null;
     });
     try {
-      await _confirm(notPaidMessage: 'This bill has not been paid yet.');
+      await _confirm(notPaidMessage: tr('This bill has not been paid yet.'));
     } on MilkBillException catch (error) {
-      if (mounted) setState(() => _message = error.message);
+      if (mounted) setState(() => _message = tr(error.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -711,12 +729,14 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
 
     return SiteScaffold(
       appBar: PageAppBar(
-        title: Text('Bill for ${billMonthLabel(bill.month)}'),
+        title: Text(
+          tr('Bill for {month}', {'month': billMonthLabel(bill.month)}),
+        ),
         actions: [
           if (bill.status != 'cancelled')
             IconButton(
               key: const Key('downloadBill'),
-              tooltip: 'Download bill (PDF)',
+              tooltip: tr('Download bill (PDF)'),
               onPressed: _busy ? null : _download,
               icon: const Icon(Icons.picture_as_pdf_outlined),
             ),
@@ -735,8 +755,8 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                   color: const Color(0xFFFFF8E1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'Test mode: no real money is charged.',
+                child: Text(
+                  tr('Test mode: no real money is charged.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
@@ -755,7 +775,7 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${bill.overdue ? 'Was due by' : 'Due by'} '
+                      '${bill.overdue ? tr('Was due by') : tr('Due by')} '
                       '${billDateLabel(bill.dueDate!)}',
                     ),
                   ),
@@ -765,7 +785,9 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
             if (bill.periodEnd != null) ...[
               const SizedBox(height: 6),
               Text(
-                'Final bill up to ${billDateLabel(bill.periodEnd!)}',
+                tr('Final bill up to {periodEnd}', {
+                  'periodEnd': billDateLabel(bill.periodEnd!),
+                }),
                 key: const Key('billPeriodEnd'),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
@@ -786,7 +808,7 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
             _BillAmounts(bill: bill),
             const SizedBox(height: 16),
             if (bill.status == 'cancelled')
-              const Text('This bill was cancelled by Sudhamrtam.')
+              Text(tr('This bill was cancelled by Sudhamrtam.'))
             else if (bill.isUnpaid) ...[
               if (_message != null)
                 Container(
@@ -814,16 +836,20 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text('Pay ${billRupees(bill.totalPaise)} online'),
+                    : Text(
+                        tr('Pay {totalPaise} online', {
+                          'totalPaise': billRupees(bill.totalPaise),
+                        }),
+                      ),
               ),
               if (_checkedOnce || _message != null)
                 TextButton(
                   onPressed: _busy ? null : _check,
-                  child: const Text('Check Payment'),
+                  child: Text(tr('Check Payment')),
                 ),
               const SizedBox(height: 4),
-              const Text(
-                'You can also pay in cash to Sudhamrtam staff.',
+              Text(
+                tr('You can also pay in cash to Sudhamrtam staff.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.black54),
               ),
@@ -833,12 +859,12 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                 children: [
                   const Icon(Icons.check_circle, color: _green),
                   const SizedBox(width: 8),
-                  const Expanded(child: Text('Thank you! This bill is paid.')),
+                  Expanded(child: Text(tr('Thank you! This bill is paid.'))),
                 ],
               ),
             const SizedBox(height: 24),
             Text(
-              'Delivered day by day',
+              tr('Delivered day by day'),
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -854,9 +880,8 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                       child: Text(
                         '${billDateLabel(line.deliveryDate)} · '
                         '${billShiftLabel(line.shift)}\n'
-                        '${line.productName} ${line.amountText} at '
-                        '${billRupees(line.unitPricePaise)} '
-                        '${line.isPack ? 'per pack' : 'per litre'}',
+                        '${line.productName} ${line.amountText} '
+                        '${line.isPack ? tr('at {price} per pack', {'price': billRupees(line.unitPricePaise)}) : tr('at {price} per litre', {'price': billRupees(line.unitPricePaise)})}',
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -867,7 +892,7 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
             if (bill.items.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
-                'Extra items you ordered',
+                tr('Extra items you ordered'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),

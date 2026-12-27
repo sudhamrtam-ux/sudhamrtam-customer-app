@@ -6,6 +6,7 @@ import '../account/customer_name.dart';
 import '../messages/messages_screen.dart';
 import '../orders/order_history_screen.dart';
 import '../shop/product_image.dart';
+import '../../core/lang.dart';
 
 /// The website's header: the brand, the main pages, messages, account,
 /// Returns & Orders (owner request 2026-12-26) and the cart with its
@@ -97,12 +98,12 @@ class SiteHeader extends StatelessWidget {
                         const SizedBox.shrink(),
                   ),
                   const SizedBox(width: 12),
-                  const Column(
+                  Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Sudhamrtam',
+                        tr('Sudhamrtam'),
                         style: TextStyle(
                           color: _dark,
                           fontSize: 22,
@@ -110,7 +111,7 @@ class SiteHeader extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Pure by Nature',
+                        tr('Pure by Nature'),
                         style: TextStyle(color: Colors.black54, fontSize: 12),
                       ),
                     ],
@@ -119,9 +120,9 @@ class SiteHeader extends StatelessWidget {
               ),
             ),
             SizedBox(width: compact ? 12 : 24),
-            link('Home', 0),
-            link('Shop', 1),
-            link('Subscriptions', 2),
+            link(tr('Home'), 0),
+            link(tr('Shop'), 1),
+            link(tr('Subscriptions'), 2),
             const Spacer(),
             const MessagesBell(),
             const SizedBox(width: 4),
@@ -137,7 +138,7 @@ class SiteHeader extends StatelessWidget {
                 label: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: compact ? 90 : 180),
                   child: Text(
-                    user != null && name != null ? name : 'Account',
+                    user != null && name != null ? name : tr('Account'),
                     key: const Key('site-account-name'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -149,7 +150,7 @@ class SiteHeader extends StatelessWidget {
             if (compact)
               IconButton(
                 key: const Key('site-orders'),
-                tooltip: 'Returns & Orders',
+                tooltip: tr('Returns & Orders'),
                 icon: const Icon(Icons.receipt_long_outlined),
                 onPressed: () => _openOrders(context),
               )
@@ -160,12 +161,12 @@ class SiteHeader extends StatelessWidget {
                   key: const Key('site-orders'),
                   onPressed: () => _openOrders(context),
                   style: TextButton.styleFrom(foregroundColor: Colors.black87),
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Returns',
+                        tr('Returns'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: Colors.black54),
@@ -203,8 +204,8 @@ class SiteHeader extends StatelessWidget {
                   ),
                   label: Text(
                     count == 0
-                        ? 'Cart'
-                        : 'Cart · ₹${sudhamrtamCart.subtotal.toStringAsFixed(0)}',
+                        ? tr('Cart')
+                        : '${tr('Cart')} · ₹${sudhamrtamCart.subtotal.toStringAsFixed(0)}',
                   ),
                 );
               },

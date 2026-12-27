@@ -7,6 +7,7 @@ import '../../services/milk_plan_api_client.dart';
 import '../account/address_location_gate.dart';
 import '../milk_bills/milk_bills_screen.dart' show billRupees;
 import '../milk_plan/intro_offer_screen.dart';
+import '../../core/lang.dart';
 
 const _green = Color(0xFF82B440);
 const _deepGreen = Color(0xFF4F7A1F);
@@ -51,23 +52,28 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keep the milk coming?'),
+        title: Text(tr('Keep the milk coming?')),
         content: Text(
-          '${mine.productName} comes every day'
-          '${mine.freeDaysLeft > 0 ? ', your free days included' : ''}. '
-          'After that you pay the normal price on your monthly bill. '
-          'Pause or stop any time in Subscriptions.',
+          mine.freeDaysLeft > 0
+              ? tr(
+                  '{milk} comes every day, your free days included. After that you pay the normal price on your monthly bill. Pause or stop any time in Subscriptions.',
+                  {'milk': mine.productName},
+                )
+              : tr(
+                  '{milk} comes every day. After that you pay the normal price on your monthly bill. Pause or stop any time in Subscriptions.',
+                  {'milk': mine.productName},
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
+            child: Text(tr('Not now')),
           ),
           FilledButton(
             key: const Key('intro-keep-confirm'),
             style: FilledButton.styleFrom(backgroundColor: _green),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Yes, keep it going'),
+            child: Text(tr('Yes, keep it going')),
           ),
         ],
       ),
@@ -77,7 +83,7 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
     final plans = widget.plans ?? sudhamrtamMilkSubscriptions;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
-    var message = 'Unable to change this subscription. Please try again.';
+    var message = tr('Unable to change this subscription. Please try again.');
     try {
       final plan = plans.subscriptions
           .where((p) => p.id == mine.planId)
@@ -92,10 +98,12 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
               ],
             ),
           );
-      if (ok) message = 'Done: ${mine.productName} keeps coming.';
+      if (ok) {
+        message = tr('Done: {milk} keeps coming.', {'milk': mine.productName});
+      }
       await store.load();
     } on MilkPlanSyncException catch (e) {
-      message = e.message;
+      message = tr(e.message);
     } catch (_) {
       // The message above.
     } finally {
@@ -192,25 +200,32 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
       strong: true,
       children: [
         Text(
-          'New here? Get ${offer.milks.map((m) => m.name).join(' or ')} at '
-          'your door for ${introDays(offer.days)}; '
-          '${introDays(offer.freeDays)} are free.',
+          tr(
+            'New here? Get {milks} at your door for {days}; {free} are free.',
+            {
+              'milks': offer.milks.map((m) => m.name).join(' ${tr('or')} '),
+              'days': introDays(offer.days),
+              'free': introDays(offer.freeDays),
+            },
+          ),
         ),
         const SizedBox(height: 4),
         Text(
-          'From ${billRupees(least.payPaise)}, on your monthly bill. '
-          'Nothing to pay now.',
+          tr('From {amount}, on your monthly bill. Nothing to pay now.', {
+            'amount': billRupees(least.payPaise),
+          }),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         _button(
           'intro-offer-open',
-          'Get the offer',
+          tr('Get the offer'),
           () => widget.openOffer(context, store, offer),
         ),
         const SizedBox(height: 6),
         Text(
-          'Until ${day.formatMediumDate(offer.endsOn)} · for your first '
-          'subscription, once per home',
+          tr('Until {date} · for your first subscription, once per home', {
+            'date': day.formatMediumDate(offer.endsOn),
+          }),
           style: const TextStyle(fontSize: 12, color: Colors.black54),
         ),
       ],
@@ -220,13 +235,14 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
   Widget _needsAddress(IntroOfferStore store) => _card(
     key: const Key('intro-needs-address'),
     icon: Icons.card_giftcard_outlined,
-    title: 'Is there an offer at your home?',
+    title: tr('Is there an offer at your home?'),
     children: [
-      const Text(
-        'Some communities have an introductory milk offer now. '
-        'Add your address and we will check.',
+      Text(
+        tr(
+          'Some communities have an introductory milk offer now. Add your address and we will check.',
+        ),
       ),
-      _button('intro-add-address', 'Add address', () => _addAddress(store)),
+      _button('intro-add-address', tr('Add address'), () => _addAddress(store)),
     ],
   );
 
@@ -237,11 +253,15 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
       return _card(
         key: const Key('intro-waiting'),
         icon: Icons.hourglass_top_outlined,
-        title: 'Your ${introDays(mine.days)} of milk are booked',
+        title: tr('Your {days} of milk are booked', {
+          'days': introDays(mine.days),
+        }),
         children: [
           Text(
-            '${mine.productName} from ${day.formatMediumDate(mine.startsOn)}. '
-            'We will confirm it soon and tell you.',
+            tr('{milk} from {date}. We will confirm it soon and tell you.', {
+              'milk': mine.productName,
+              'date': day.formatMediumDate(mine.startsOn),
+            }),
           ),
         ],
       );
@@ -250,14 +270,21 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
       return _card(
         key: const Key('intro-over'),
         icon: Icons.favorite_outline,
-        title: 'Did you like the milk?',
+        title: tr('Did you like the milk?'),
         children: [
           Text(
-            'Your offer ended on ${day.formatMediumDate(ends!)}. '
-            '${mine.freeDaysLeft > 0 ? 'You still have ${introDays(mine.freeDaysLeft)} free: keep it going to get '
-                      '${mine.freeDaysLeft == 1 ? 'it' : 'them'}.' : 'Keep it going and it comes every day again.'}',
+            '${tr('Your offer ended on {date}.', {'date': day.formatMediumDate(ends!)})} '
+            '${mine.freeDaysLeft <= 0
+                ? tr('Keep it going and it comes every day again.')
+                : mine.freeDaysLeft == 1
+                ? tr('You still have 1 day free: keep it going to get it.')
+                : tr('You still have {days} free: keep it going to get them.', {'days': introDays(mine.freeDaysLeft)})}',
           ),
-          _button('intro-keep', 'Keep it going', () => _keepGoing(store, mine)),
+          _button(
+            'intro-keep',
+            tr('Keep it going'),
+            () => _keepGoing(store, mine),
+          ),
         ],
       );
     }
@@ -265,14 +292,20 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
     return _card(
       key: const Key('intro-running'),
       icon: Icons.card_giftcard_outlined,
-      title: 'Your introductory offer',
+      title: tr('Your introductory offer'),
       children: [
         Text(
           done == 0
-              ? '${mine.productName} starts on '
-                    '${day.formatMediumDate(mine.startsOn)}.'
-              : '$done of ${introDays(mine.days)} delivered · '
-                    '${mine.freeDaysUsed} of ${mine.freeDays} free',
+              ? tr('{milk} starts on {date}.', {
+                  'milk': mine.productName,
+                  'date': day.formatMediumDate(mine.startsOn),
+                })
+              : tr('{done} of {days} delivered · {used} of {free} free', {
+                  'done': done,
+                  'days': introDays(mine.days),
+                  'used': mine.freeDaysUsed,
+                  'free': mine.freeDays,
+                }),
         ),
         const SizedBox(height: 10),
         ClipRRect(
@@ -286,10 +319,14 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
         ),
         const SizedBox(height: 8),
         if (ends == null)
-          const Text('Your milk keeps coming every day.')
+          Text(tr('Your milk keeps coming every day.'))
         else ...[
-          Text('Last day: ${day.formatMediumDate(ends)}.'),
-          _button('intro-keep', 'Keep it going', () => _keepGoing(store, mine)),
+          Text(tr('Last day: {date}.', {'date': day.formatMediumDate(ends)})),
+          _button(
+            'intro-keep',
+            tr('Keep it going'),
+            () => _keepGoing(store, mine),
+          ),
         ],
       ],
     );

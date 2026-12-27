@@ -5,13 +5,15 @@ import '../../database/customer_address_database_service.dart';
 import '../../models/customer_address.dart';
 import '../../services/account_sync_service.dart';
 import '../account/address_location_gate.dart';
+import '../../core/lang.dart';
 
 /// Asked when a customer switches on Early morning (owner request
 /// 2026-12-02): how to leave the milk before sunrise. Saved as the milk
 /// address's delivery note, which delivery partners see on the stop.
 typedef EarlyMorningNoteAsk = Future<void> Function(BuildContext context);
 
-/// Quick choices, in the words partners read on the stop.
+/// Quick choices, in the words partners read on the stop: saved in
+/// English, shown in the customer's language.
 const earlyMorningChoices = [
   "Don't ring the bell",
   'Ring the bell',
@@ -27,10 +29,10 @@ const earlyMorningChoices = [
 class RawMilkNote extends StatelessWidget {
   const RawMilkNote({super.key});
 
-  static const title = 'This is raw milk';
-  static const body =
-      'Please boil it as soon as possible, preferably within 3 hours of '
-      'delivery.';
+  static String get title => tr('This is raw milk');
+  static String get body => tr(
+    'Please boil it as soon as possible, preferably within 3 hours of delivery.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -43,18 +45,21 @@ class RawMilkNote extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE0A100)),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.local_fire_department_outlined, color: Color(0xFFB26A00)),
-          SizedBox(width: 10),
+          const Icon(
+            Icons.local_fire_department_outlined,
+            color: Color(0xFFB26A00),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
                     text: '$title. ',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   TextSpan(text: body),
                 ],
@@ -142,10 +147,11 @@ Future<void> askEarlyMorningNote(BuildContext context) async {
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Your delivery instructions were not saved. You can add them '
-            'in Account, Saved addresses.',
+            tr(
+              'Your delivery instructions were not saved. You can add them in Account, Saved addresses.',
+            ),
           ),
         ),
       );
@@ -200,15 +206,13 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       key: const Key('em-note-dialog'),
-      title: const Text('Early morning delivery'),
+      title: Text(tr('Early morning delivery')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'We come before sunrise. How should we leave your milk?',
-            ),
+            Text(tr('We come before sunrise. How should we leave your milk?')),
             const SizedBox(height: 12),
             const RawMilkNote(),
             const SizedBox(height: 12),
@@ -219,7 +223,7 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
                 for (final (i, choice) in earlyMorningChoices.indexed)
                   FilterChip(
                     key: Key('em-choice-$i'),
-                    label: Text(choice),
+                    label: Text(tr(choice)),
                     selected: _choices.contains(choice),
                     onSelected: (on) => _toggle(choice, on),
                   ),
@@ -230,15 +234,16 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
               key: const Key('em-note-other'),
               controller: _other,
               maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: 'Anything else (optional)',
+              decoration: InputDecoration(
+                labelText: tr('Anything else (optional)'),
                 hintText: 'e.g. Gate code 1234, second floor',
                 border: OutlineInputBorder(),
               ),
             ),
-            const Text(
-              'Our delivery partner sees this on your stop. You can change '
-              'it any time in Account, Saved addresses.',
+            Text(
+              tr(
+                'Our delivery partner sees this on your stop. You can change it any time in Account, Saved addresses.',
+              ),
               style: TextStyle(fontSize: 12, color: Colors.black54),
             ),
           ],
@@ -248,7 +253,7 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
         TextButton(
           key: const Key('em-note-skip'),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Skip'),
+          child: Text(tr('Skip')),
         ),
         FilledButton(
           key: const Key('em-note-save'),
@@ -256,7 +261,7 @@ class _EarlyMorningNoteDialogState extends State<_EarlyMorningNoteDialog> {
             context,
             joinDeliveryNote(_choices, _other.text) ?? '',
           ),
-          child: const Text('Save'),
+          child: Text(tr('Save')),
         ),
       ],
     );

@@ -6,6 +6,7 @@ import '../../models/milk_subscription.dart';
 import '../../models/milk_subscription_manager.dart';
 import '../../models/subscription_products.dart';
 import '../milk_plan/milk_plan_screen.dart' show openMilkPlanSetup;
+import '../../core/lang.dart';
 
 /// Helping a new customer set up their first subscription (owner
 /// request and decisions 2026-12-11):
@@ -137,7 +138,7 @@ class _StartSubscriptionCardState extends State<StartSubscriptionCard> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Get fresh milk every day',
+                        tr('Get fresh milk every day'),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -149,9 +150,9 @@ class _StartSubscriptionCardState extends State<StartSubscriptionCard> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
-                    'Set it up once and it comes to your door every day. '
-                    'It takes a minute, and we show you how. '
-                    'Choose your milk:',
+                    tr(
+                      'Set it up once and it comes to your door every day. It takes a minute, and we show you how. Choose your milk:',
+                    ),
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
@@ -177,7 +178,7 @@ class _StartSubscriptionCardState extends State<StartSubscriptionCard> {
                   child: TextButton(
                     key: const Key('start-subscription-not-now'),
                     onPressed: _notNow,
-                    child: const Text('Not now'),
+                    child: Text(tr('Not now')),
                   ),
                 ),
               ],

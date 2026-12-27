@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/milk_subscription.dart';
+import '../core/lang.dart';
 
 /// A milk plan change could not be saved on the server. Nothing
 /// was changed on the phone either.
@@ -218,8 +219,8 @@ class MilkPlanApiClient implements MilkPlanRemote {
       ];
     }
     if (status == 401) {
-      throw const MilkPlanSyncException(
-        'Please sign in again to change your subscription.',
+      throw MilkPlanSyncException(
+        tr('Please sign in again to change your subscription.'),
         unauthorized: true,
       );
     }
@@ -227,13 +228,16 @@ class MilkPlanApiClient implements MilkPlanRemote {
     if (status >= 400 && status < 500 && code != null) {
       throw MilkPlanSyncException(
         json?['message'] as String? ??
-            'Sudhamrtam could not save this subscription.',
+            tr('Sudhamrtam could not save this subscription.'),
         code: code,
       );
     }
     throw MilkPlanSyncException(
-      'Sudhamrtam could not save your subscription right now (error $status). '
-      'Please try again.',
+      tr(
+        'Sudhamrtam could not save your subscription right now (error {code}). '
+        'Please try again.',
+        {'code': status},
+      ),
     );
   }
 
@@ -244,8 +248,8 @@ class MilkPlanApiClient implements MilkPlanRemote {
   }) async {
     final token = _token();
     if (token == null) {
-      throw const MilkPlanSyncException(
-        'Please sign in to change your subscription.',
+      throw MilkPlanSyncException(
+        tr('Please sign in to change your subscription.'),
         unauthorized: true,
       );
     }
@@ -262,14 +266,16 @@ class MilkPlanApiClient implements MilkPlanRemote {
         await _http.send(request).timeout(timeout),
       ).timeout(timeout);
     } on TimeoutException {
-      throw const MilkPlanSyncException(
-        'Sudhamrtam did not respond. Your subscription was not changed; '
-        'please try again.',
+      throw MilkPlanSyncException(
+        tr(
+          'Sudhamrtam did not respond. Your subscription was not changed; please try again.',
+        ),
       );
     } catch (_) {
-      throw const MilkPlanSyncException(
-        'No internet connection. Your subscription was not changed; '
-        'please try again.',
+      throw MilkPlanSyncException(
+        tr(
+          'No internet connection. Your subscription was not changed; please try again.',
+        ),
       );
     }
   }

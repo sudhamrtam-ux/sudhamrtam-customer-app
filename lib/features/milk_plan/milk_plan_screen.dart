@@ -17,6 +17,7 @@ import 'milk_plan_merge_dialog.dart';
 import 'milk_subscription_setup_screen.dart';
 import 'not_approved_card.dart';
 import 'vacation_days_screen.dart';
+import '../../core/lang.dart';
 import '../tour/subscription_guide.dart'
     show hasSubscription, subscriptionGuideSeen;
 
@@ -43,7 +44,7 @@ class MilkPlanScreen extends StatelessWidget {
   Widget _startPlan(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _sectionTitle(context, 'Start a new subscription'),
+      _sectionTitle(context, tr('Start a new subscription')),
       _offerGrid(context),
     ],
   );
@@ -88,14 +89,16 @@ class MilkPlanScreen extends StatelessWidget {
   ) => _MilkProductCard(
     name: offer.name,
     description: offer.saveBp > 0
-        ? 'Save ${offer.savePercent} on subscription'
+        ? tr('Save {pct} on subscription', {'pct': offer.savePercent})
         : switch (offer.productId) {
-            'buffalo_milk' => 'Rich and creamy',
-            'cow_milk' => 'Fresh and wholesome',
+            'buffalo_milk' => tr('Rich and creamy'),
+            'cow_milk' => tr('Fresh and wholesome'),
             _ =>
               offer.isPack
-                  ? '${offer.unitLabel} packs'
-                  : 'From ${offer.quantityText(offer.quantities.first)}',
+                  ? tr('{unit} packs', {'unit': offer.unitLabel})
+                  : tr('From {qty}', {
+                      'qty': offer.quantityText(offer.quantities.first),
+                    }),
           },
     icon: switch (offer.productId) {
       'buffalo_milk' => Icons.water_drop,
@@ -124,7 +127,7 @@ class MilkPlanScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _sectionTitle(sheet, 'Start a new subscription'),
+              _sectionTitle(sheet, tr('Start a new subscription')),
               _offerGrid(
                 sheet,
                 pick: (productId) {
@@ -143,7 +146,7 @@ class MilkPlanScreen extends StatelessWidget {
   Widget _myPlans(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _sectionTitle(context, 'My subscriptions'),
+      _sectionTitle(context, tr('My subscriptions')),
       ListenableBuilder(
         listenable: sudhamrtamMilkSync,
         builder: (context, _) {
@@ -160,10 +163,10 @@ class MilkPlanScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message),
+                Text(tr(message)),
                 TextButton(
                   onPressed: sudhamrtamMilkSync.syncNow,
-                  child: const Text('Try again'),
+                  child: Text(tr('Try again')),
                 ),
               ],
             ),
@@ -183,7 +186,7 @@ class MilkPlanScreen extends StatelessWidget {
                 color: const Color(0xFFF5F8F0),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.event_note_outlined, size: 32, color: _brandGreen),
                   SizedBox(width: 14),
@@ -192,12 +195,12 @@ class MilkPlanScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'No subscriptions yet',
+                          tr('No subscriptions yet'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Choose a product above to start one.',
+                          tr('Choose a product above to start one.'),
                           style: TextStyle(color: Colors.black54),
                         ),
                       ],
@@ -262,7 +265,7 @@ class MilkPlanScreen extends StatelessWidget {
   Widget _myDeliveries(BuildContext context, Widget calendar) => Column(
     key: const Key('myDeliveries'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [_sectionTitle(context, 'My deliveries'), calendar],
+    children: [_sectionTitle(context, tr('My deliveries')), calendar],
   );
 
   /// The page's two buttons, side by side at the top (owner 25 Dec
@@ -291,7 +294,7 @@ class MilkPlanScreen extends StatelessWidget {
               textStyle: text,
             ),
             icon: const Icon(Icons.receipt_long_outlined, size: 20),
-            label: const FittedBox(child: Text('Milk bills')),
+            label: FittedBox(child: Text(tr('Milk bills'))),
           ),
         ),
       if (_showDeliveries()) const SizedBox(width: 10),
@@ -307,7 +310,7 @@ class MilkPlanScreen extends StatelessWidget {
             textStyle: text,
           ),
           icon: const Icon(Icons.add, size: 20),
-          label: const FittedBox(child: Text('New subscription')),
+          label: FittedBox(child: Text(tr('New subscription'))),
         ),
       ),
     ];
@@ -428,7 +431,7 @@ class MilkPlanScreen extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                'Subscriptions',
+                                tr('Subscriptions'),
                                 maxLines: 1,
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
@@ -453,9 +456,10 @@ class MilkPlanScreen extends StatelessWidget {
                       ],
                       if (!active) ...[
                         const SizedBox(height: 4),
-                        const Text(
-                          'Fresh milk at your door, early morning to '
-                          'evening. Pause it any time you travel.',
+                        Text(
+                          tr(
+                            'Fresh milk at your door, early morning to evening. Pause it any time you travel.',
+                          ),
                           style: TextStyle(color: Colors.black54),
                         ),
                       ],
@@ -552,13 +556,21 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
       final names = {for (final o in others) milkName(o.productId)}.join(', ');
       final answer = await askAllSubscriptions(
         context,
-        title: added.isNotEmpty ? 'Nobody at home?' : 'Milk back for all?',
+        title: added.isNotEmpty
+            ? tr('Nobody at home?')
+            : tr('Milk back for all?'),
         message: added.isNotEmpty
-            ? 'You also get $names on some of these days. Stop all your '
-                  'milk on ${vacationDaysText(added)}?'
-            : '$names also has no milk on ${vacationDaysText(removed)}. '
-                  'Start all your milk again on these days?',
-        allLabel: added.isNotEmpty ? 'Stop all' : 'Start all again',
+            ? tr(
+                'You also get {names} on some of these days. Stop all your '
+                'milk on {days}?',
+                {'names': names, 'days': vacationDaysText(added)},
+              )
+            : tr(
+                '{names} also has no milk on {days}. '
+                'Start all your milk again on these days?',
+                {'names': names, 'days': vacationDaysText(removed)},
+              ),
+        allLabel: added.isNotEmpty ? tr('Stop all') : tr('Start all again'),
       );
       if (answer == null || !mounted) return;
       all = answer;
@@ -595,21 +607,32 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
         }
       }
       if (!mounted) return;
-      final forAll = all ? ' for all your subscriptions' : '';
       _showMessage(
         !success
-            ? 'Unable to save vacation days. Please try again.'
+            ? tr('Unable to save vacation days. Please try again.')
             : days.isEmpty
-            ? 'Vacation days removed$forAll. Milk comes as usual.'
-            : 'Enjoy your trip! No milk$forAll on '
-                  '${vacationDaysText(days)}.',
+            ? (all
+                  ? tr(
+                      'Vacation days removed for all your subscriptions. '
+                      'Milk comes as usual.',
+                    )
+                  : tr('Vacation days removed. Milk comes as usual.'))
+            : (all
+                  ? tr(
+                      'Enjoy your trip! No milk for all your subscriptions '
+                      'on {days}.',
+                      {'days': vacationDaysText(days)},
+                    )
+                  : tr('Enjoy your trip! No milk on {days}.', {
+                      'days': vacationDaysText(days),
+                    })),
       );
     } catch (error) {
       debugPrint('Milk vacation error: $error');
       _showMessage(
         error is MilkPlanSyncException
-            ? error.message
-            : 'Unable to save vacation days. Please try again.',
+            ? tr(error.message)
+            : tr('Unable to save vacation days. Please try again.'),
       );
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -640,12 +663,17 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
       final names = {for (final o in others) milkName(o.productId)}.join(', ');
       final answer = await askAllSubscriptions(
         context,
-        title: pause ? 'Pause all your milk?' : 'Resume all your milk?',
+        title: pause ? tr('Pause all your milk?') : tr('Resume all your milk?'),
         message: pause
-            ? 'You also get $names. Nobody at home? Pause all your milk '
-                  'until you tap Resume?'
-            : '$names is also paused. Start all your milk again?',
-        allLabel: pause ? 'Pause all' : 'Resume all',
+            ? tr(
+                'You also get {names}. Nobody at home? Pause all your milk '
+                'until you tap Resume?',
+                {'names': names},
+              )
+            : tr('{names} is also paused. Start all your milk again?', {
+                'names': names,
+              }),
+        allLabel: pause ? tr('Pause all') : tr('Resume all'),
       );
       if (answer == null || !mounted) return;
       all = answer;
@@ -662,18 +690,22 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
         }
       }
       if (!mounted) return;
-      final forAll = all ? 'All your milk subscriptions' : 'Milk subscription';
+      final forAll = all
+          ? tr('All your milk subscriptions')
+          : tr('Milk subscription');
       _showMessage(
         success
-            ? (pause ? '$forAll paused.' : '$forAll resumed.')
-            : 'Unable to change subscription status. Please try again.',
+            ? (pause
+                  ? tr('{what} paused.', {'what': forAll})
+                  : tr('{what} resumed.', {'what': forAll}))
+            : tr('Unable to change subscription status. Please try again.'),
       );
     } catch (error) {
       debugPrint('Milk subscription status error: $error');
       _showMessage(
         error is MilkPlanSyncException
-            ? error.message
-            : 'Unable to save subscription status. Please try again.',
+            ? tr(error.message)
+            : tr('Unable to save subscription status. Please try again.'),
       );
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -693,16 +725,16 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
   String get _frequencyName {
     switch (subscription.frequency) {
       case MilkDeliveryFrequency.daily:
-        return 'Daily Delivery';
+        return tr('Daily Delivery');
 
       case MilkDeliveryFrequency.alternateDays:
-        return 'Alternate Days';
+        return tr('Alternate Days');
 
       case MilkDeliveryFrequency.selectedDays:
-        return 'Selected Days';
+        return tr('Selected Days');
 
       case MilkDeliveryFrequency.randomDays:
-        return 'Random Days';
+        return tr('Random Days');
     }
   }
 
@@ -719,14 +751,14 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
           .map((day) => weekdayNames[day - 1])
           .join(', ');
 
-      return days.isEmpty ? 'No weekdays selected' : days;
+      return days.isEmpty ? tr('No weekdays selected') : days;
     }
 
     if (subscription.frequency == MilkDeliveryFrequency.randomDays) {
       final dates = subscription.selectedRandomDates.toList()..sort();
 
       if (dates.isEmpty) {
-        return 'No dates selected';
+        return tr('No dates selected');
       }
 
       return dates
@@ -737,10 +769,10 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
     }
 
     if (subscription.frequency == MilkDeliveryFrequency.alternateDays) {
-      return 'Every other day';
+      return tr('Every other day');
     }
 
-    return 'Every day';
+    return tr('Every day');
   }
 
   // ==========================================================
@@ -793,14 +825,14 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
       );
       _showMessage(
         ok
-            ? 'Done: $_productName keeps coming.'
-            : 'Unable to change this subscription. Please try again.',
+            ? tr('Done: {name} keeps coming.', {'name': _productName})
+            : tr('Unable to change this subscription. Please try again.'),
       );
     } catch (error) {
       _showMessage(
         error is MilkPlanSyncException
-            ? error.message
-            : 'Unable to change this subscription. Please try again.',
+            ? tr(error.message)
+            : tr('Unable to change this subscription. Please try again.'),
       );
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -826,26 +858,30 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text('Cancel $_productName Subscription?'),
+          title: Text(
+            tr('Cancel {name} Subscription?', {'name': _productName}),
+          ),
           content: Text(
-            'Are you sure you want to cancel your '
-            '$_productName subscription?\n\n'
-            'This action cannot be undone. '
-            'You can create a new subscription later.',
+            tr(
+              'Are you sure you want to cancel your '
+              '{name} subscription?\n\n'
+              'This action cannot be undone. You can create a new subscription later.',
+              {'name': _productName},
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(false);
               },
-              child: const Text('Keep Subscription'),
+              child: Text(tr('Keep Subscription')),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Yes, Cancel'),
+              child: Text(tr('Yes, Cancel')),
             ),
           ],
         );
@@ -882,15 +918,15 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
       if (!mounted) return;
       _showMessage(
         success
-            ? '$_productName subscription cancelled.'
-            : 'Unable to cancel this subscription. Please try again.',
+            ? tr('{name} subscription cancelled.', {'name': _productName})
+            : tr('Unable to cancel this subscription. Please try again.'),
       );
     } catch (error) {
       debugPrint('Milk subscription cancellation error: $error');
       _showMessage(
         error is MilkPlanSyncException
-            ? error.message
-            : 'Unable to save cancellation. Please try again.',
+            ? tr(error.message)
+            : tr('Unable to save cancellation. Please try again.'),
       );
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -924,9 +960,10 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
               color: const Color(0xFFF3E5F5),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text(
-              'Waiting for approval · Sudhamrtam will check your subscription. '
-              'Milk starts once it is approved.',
+            child: Text(
+              tr(
+                'Waiting for approval · Sudhamrtam will check your subscription. Milk starts once it is approved.',
+              ),
               style: TextStyle(
                 color: Color(0xFF6A1B9A),
                 fontWeight: FontWeight.w600,
@@ -955,7 +992,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Note from Sudhamrtam: $note',
+                    tr('Note from Sudhamrtam: {note}', {'note': note}),
                     style: const TextStyle(
                       color: Color(0xFF3F6A14),
                       fontWeight: FontWeight.w600,
@@ -978,9 +1015,15 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'More milk asked: ${milkLitresText(subscription.increaseMl!)} a '
-              'day · waiting for approval. Until Sudhamrtam approves it, you '
-              'get ${milkLitresText(subscription.combinedQuantityMl)} a day.',
+              tr(
+                'More milk asked: {more} a '
+                'day · waiting for approval. Until Sudhamrtam approves it, you '
+                'get {now} a day.',
+                {
+                  'more': milkLitresText(subscription.increaseMl!),
+                  'now': milkLitresText(subscription.combinedQuantityMl),
+                },
+              ),
               style: const TextStyle(
                 color: Color(0xFF8A4B00),
                 fontWeight: FontWeight.w600,
@@ -999,10 +1042,10 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'More milk not approved: '
-              '${endSentence(subscription.increaseRejectReason!)} '
-              'You get ${milkLitresText(subscription.combinedQuantityMl)} a '
-              'day.',
+              tr('More milk not approved: {reason} You get {now} a day.', {
+                'reason': endSentence(tr(subscription.increaseRejectReason!)),
+                'now': milkLitresText(subscription.combinedQuantityMl),
+              }),
               style: const TextStyle(
                 color: Color(0xFFB3261E),
                 fontWeight: FontWeight.w600,
@@ -1021,8 +1064,9 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'On vacation · milk restarts on '
-              '${planDateText(subscription.resumeOn!)}',
+              tr('On vacation · milk restarts on {date}', {
+                'date': planDateText(subscription.resumeOn!),
+              }),
               style: const TextStyle(
                 color: Color(0xFF1565C0),
                 fontWeight: FontWeight.w600,
@@ -1047,8 +1091,11 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Vacation · no milk on '
-                    '${vacationDaysText(subscription.vacationDaysFrom(DateTime.now()))}',
+                    tr('Vacation · no milk on {days}', {
+                      'days': vacationDaysText(
+                        subscription.vacationDaysFrom(DateTime.now()),
+                      ),
+                    }),
                     style: const TextStyle(
                       color: Color(0xFF1565C0),
                       fontWeight: FontWeight.w600,
@@ -1058,7 +1105,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 TextButton(
                   key: const Key('vacationDaysChange'),
                   onPressed: _isProcessing ? null : _editVacation,
-                  child: const Text('Change'),
+                  child: Text(tr('Change')),
                 ),
               ],
             ),
@@ -1084,7 +1131,9 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Last delivery ${planDateText(_endsOn!)}',
+                    tr('Last delivery {date}', {
+                      'date': planDateText(_endsOn!),
+                    }),
                     style: const TextStyle(
                       color: Color(0xFF8A5A00),
                       fontWeight: FontWeight.w600,
@@ -1095,7 +1144,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                   TextButton(
                     key: Key('keepGoing_${subscription.id}'),
                     onPressed: _isProcessing ? null : _keepGoing,
-                    child: const Text('Keep it going'),
+                    child: Text(tr('Keep it going')),
                   ),
               ],
             ),
@@ -1116,8 +1165,8 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
             ],
         ] else ...[
           // Plans created before the shift upgrade.
-          const Text(
-            'Earlier subscription — original delivery schedule',
+          Text(
+            tr('Earlier subscription — original delivery schedule'),
             style: TextStyle(color: Colors.black54, fontSize: 12),
           ),
           const SizedBox(height: 10),
@@ -1129,7 +1178,9 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text('${subscription.quantity} unit(s) per delivery'),
+              Text(
+                tr('{n} unit(s) per delivery', {'n': subscription.quantity}),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1171,7 +1222,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                     ? null
                     : () => _editSubscription(context),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit'),
+                label: Text(tr('Edit')),
                 style: TextButton.styleFrom(foregroundColor: brandGreen),
               ),
               TextButton.icon(
@@ -1184,7 +1235,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                       : Icons.play_circle_outline,
                   size: 18,
                 ),
-                label: Text(isActive ? 'Pause' : 'Resume'),
+                label: Text(isActive ? tr('Pause') : tr('Resume')),
                 style: TextButton.styleFrom(foregroundColor: brandGreen),
               ),
               TextButton.icon(
@@ -1192,7 +1243,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                     ? null
                     : () => _confirmCancellation(context),
                 icon: const Icon(Icons.cancel_outlined, size: 18),
-                label: const Text('Cancel'),
+                label: Text(tr('Cancel')),
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
               ),
             ],
@@ -1211,7 +1262,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                       ? null
                       : () => _editSubscription(context),
                   icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const FittedBox(child: Text('Edit subscription')),
+                  label: FittedBox(child: Text(tr('Edit subscription'))),
                   style: FilledButton.styleFrom(
                     backgroundColor: brandGreen,
                     foregroundColor: Colors.white,
@@ -1232,7 +1283,9 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                         : Icons.play_circle_outline,
                     size: 18,
                   ),
-                  label: FittedBox(child: Text(isActive ? 'Pause' : 'Resume')),
+                  label: FittedBox(
+                    child: Text(isActive ? tr('Pause') : tr('Resume')),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: brandGreen,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1247,7 +1300,7 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                       ? null
                       : () => _confirmCancellation(context),
                   icon: const Icon(Icons.cancel_outlined, size: 18),
-                  label: const FittedBox(child: Text('Cancel')),
+                  label: FittedBox(child: Text(tr('Cancel'))),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: const BorderSide(color: Colors.red),
@@ -1265,13 +1318,13 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
         if (isCancelled) ...[
           const SizedBox(height: 16),
 
-          const Row(
+          Row(
             children: [
               Icon(Icons.info_outline, color: Colors.black54, size: 18),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'This subscription has been cancelled.',
+                  tr('This subscription has been cancelled.'),
                   style: TextStyle(color: Colors.black54, fontSize: 13),
                 ),
               ),
@@ -1303,32 +1356,32 @@ class _ShiftScheduleSummary extends StatelessWidget {
   String get _frequencyLabel {
     switch (schedule.frequency) {
       case MilkDeliveryFrequency.daily:
-        return 'Daily Delivery';
+        return tr('Daily Delivery');
       case MilkDeliveryFrequency.alternateDays:
-        return 'Alternate Days';
+        return tr('Alternate Days');
       case MilkDeliveryFrequency.selectedDays:
-        return 'Selected Days';
+        return tr('Selected Days');
       case MilkDeliveryFrequency.randomDays:
-        return 'Random Days';
+        return tr('Random Days');
     }
   }
 
   String get _scheduleDetails {
     switch (schedule.frequency) {
       case MilkDeliveryFrequency.daily:
-        return 'Every day';
+        return tr('Every day');
       case MilkDeliveryFrequency.alternateDays:
-        return 'Every other day';
+        return tr('Every other day');
       case MilkDeliveryFrequency.selectedDays:
         const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         final weekdays = schedule.selectedWeekdays.toList()..sort();
         final labels = weekdays
             .where((day) => day >= 1 && day <= 7)
             .map((day) => names[day - 1]);
-        return labels.isEmpty ? 'No weekdays selected' : labels.join(', ');
+        return labels.isEmpty ? tr('No weekdays selected') : labels.join(', ');
       case MilkDeliveryFrequency.randomDays:
         final dates = schedule.selectedRandomDates.toList()..sort();
-        if (dates.isEmpty) return 'No dates selected';
+        if (dates.isEmpty) return tr('No dates selected');
         return dates
             .map((date) => '${date.day}/${date.month}/${date.year}')
             .join(', ');
@@ -1355,13 +1408,15 @@ class _ShiftScheduleSummary extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${shiftText(schedule.shift)} Delivery',
+                  tr('{shift} Delivery', {'shift': shiftText(schedule.shift)}),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
               Text(
                 paused
-                    ? '${_formatLitres(schedule.quantityMl)} (paused)'
+                    ? tr('{qty} (paused)', {
+                        'qty': _formatLitres(schedule.quantityMl),
+                      })
                     : _formatLitres(schedule.quantityMl),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
@@ -1452,12 +1507,12 @@ class _MilkProductCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Row(
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Flexible(
                           child: Text(
-                            'Start subscription',
+                            tr('Start subscription'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1516,8 +1571,14 @@ class _DuplicatePlansBannerState extends State<DuplicatePlansBanner> {
       SnackBar(
         content: Text(
           ok
-              ? 'Merged your ${milkName(widget.group.productId)} deliveries.'
-              : failure ?? 'The subscriptions could not be combined. Please try again.',
+              ? tr('Merged your {name} deliveries.', {
+                  'name': milkName(widget.group.productId),
+                })
+              : failure != null
+              ? tr(failure)
+              : tr(
+                  'The subscriptions could not be combined. Please try again.',
+                ),
         ),
       ),
     );
@@ -1545,13 +1606,19 @@ class _DuplicatePlansBannerState extends State<DuplicatePlansBanner> {
 
     final detail = group.canCombine
         ? [
-            'Merge the $shared deliveries? Each shift keeps one subscription.',
+            tr(
+              'Merge the {shifts} deliveries? Each shift keeps one subscription.',
+              {'shifts': shared},
+            ),
             ...mergeLines(group.changes),
           ].join('\n')
         : [
             ...mergeLines(group.changes),
-            'Please edit or cancel one of them, so each shift has one '
-                '$name subscription.',
+            tr(
+              'Please edit or cancel one of them, so each shift has one '
+              '{name} subscription.',
+              {'name': name},
+            ),
           ].join('\n');
 
     return Container(
@@ -1567,8 +1634,13 @@ class _DuplicatePlansBannerState extends State<DuplicatePlansBanner> {
         children: [
           Text(
             group.plans.length == 2
-                ? 'Two $name subscriptions deliver in the same shift'
-                : '${group.plans.length} $name subscriptions deliver in the same shift',
+                ? tr('Two {name} subscriptions deliver in the same shift', {
+                    'name': name,
+                  })
+                : tr('{n} {name} subscriptions deliver in the same shift', {
+                    'n': group.plans.length,
+                    'name': name,
+                  }),
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 4),
@@ -1583,7 +1655,7 @@ class _DuplicatePlansBannerState extends State<DuplicatePlansBanner> {
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF82B440),
               ),
-              child: Text(_working ? 'Merging…' : 'Merge deliveries'),
+              child: Text(_working ? tr('Merging…') : tr('Merge deliveries')),
             ),
           ],
         ],
@@ -1623,14 +1695,14 @@ class MilkProductCard extends StatelessWidget {
         .toList();
     final today = DateTime.now();
     final status = plans.every((p) => p.isWaitingForApproval)
-        ? 'Waiting for approval'
+        ? tr('Waiting for approval')
         : active.length == plans.length
-        ? 'Active'
+        ? tr('Active')
         : active.isEmpty && plans.every((p) => p.isOnVacation(today))
-        ? 'On vacation'
+        ? tr('On vacation')
         : active.isEmpty
-        ? 'Paused'
-        : 'Partly paused';
+        ? tr('Paused')
+        : tr('Partly paused');
 
     return Card(
       key: Key('milkCard_$productId'),
@@ -1728,21 +1800,34 @@ String milkTotalText(List<MilkSubscription> plans) {
         for (final schedule in plan.shiftSchedules)
           shiftText(schedule.shift).toLowerCase(),
   ];
-  final note = paused.isEmpty ? '' : ' (${paused.join(' and ')} paused)';
+  final note = paused.isEmpty
+      ? ''
+      : ' ${tr('({shifts} paused)', {'shifts': paused.join(tr(' and '))})}';
 
-  if (active.isEmpty) return 'All deliveries are paused';
+  if (active.isEmpty) return tr('All deliveries are paused');
 
   final total = active.fold<int>(0, (sum, s) => sum + s.quantityMl);
   final productId = plans.first.productId;
   String litresText(int q) => quantityTextFor(productId, q);
   if (active.length == 1) {
-    return 'Total: ${litresText(total)} ${deliveryDaysText(active.single)}$note';
+    return tr('Total: {qty} {days}', {
+          'qty': litresText(total),
+          'days': deliveryDaysText(active.single),
+        }) +
+        note;
   }
 
   final sameDays = active.every((s) => sameDeliveryDays(active.first, s));
   return sameDays
-      ? 'Total: ${litresText(total)} ${deliveryDaysText(active.first)}$note'
-      : 'Up to ${litresText(total)} on days with both deliveries$note';
+      ? tr('Total: {qty} {days}', {
+              'qty': litresText(total),
+              'days': deliveryDaysText(active.first),
+            }) +
+            note
+      : tr('Up to {qty} on days with both deliveries', {
+              'qty': litresText(total),
+            }) +
+            note;
 }
 
 enum PauseKind { untilResumed, vacation }
@@ -1760,18 +1845,19 @@ Future<PauseKind?> askPauseKind(BuildContext context) {
           ListTile(
             key: const Key('pauseVacation'),
             leading: const Icon(Icons.luggage_outlined),
-            title: const Text('Going on vacation'),
-            subtitle: const Text(
-              'Pick the days you are away: one day, several days or a '
-              'date range. Milk comes as usual on the other days.',
+            title: Text(tr('Going on vacation')),
+            subtitle: Text(
+              tr(
+                'Pick the days you are away: one day, several days or a date range. Milk comes as usual on the other days.',
+              ),
             ),
             onTap: () => Navigator.pop(context, PauseKind.vacation),
           ),
           ListTile(
             key: const Key('pauseUntilResumed'),
             leading: const Icon(Icons.pause_circle_outline),
-            title: const Text('Pause until I resume'),
-            subtitle: const Text('Milk stops until you tap Resume.'),
+            title: Text(tr('Pause until I resume')),
+            subtitle: Text(tr('Milk stops until you tap Resume.')),
             onTap: () => Navigator.pop(context, PauseKind.untilResumed),
           ),
         ],
@@ -1798,9 +1884,9 @@ String planDatesText(MilkSubscription plan) {
             .reduce((a, b) => a.isBefore(b) ? a : b);
   final cancelled = plan.cancelledAt;
   return [
-    'Started ${planDateText(start)}',
+    tr('Started {date}', {'date': planDateText(start)}),
     if (cancelled != null)
-      '${plan.isRejected ? 'Not approved' : 'Cancelled'} '
+      '${plan.isRejected ? tr('Not approved') : tr('Cancelled')} '
           '${planDateText(cancelled)}',
   ].join(' · ');
 }
@@ -1819,7 +1905,7 @@ class _CancelledPlans extends StatelessWidget {
       key: const Key('cancelledPlans'),
       tilePadding: EdgeInsets.zero,
       title: Text(
-        'Cancelled subscriptions (${plans.length})',
+        tr('Cancelled subscriptions ({n})', {'n': plans.length}),
         style: const TextStyle(color: Colors.black54),
       ),
       children: [
@@ -1841,7 +1927,7 @@ class _CancelledPlans extends StatelessWidget {
                     .join(', '),
                 planDatesText(plan),
                 if (plan.isRejected && plan.rejectReason != null)
-                  'Reason: ${plan.rejectReason}',
+                  tr('Reason: {reason}', {'reason': tr(plan.rejectReason!)}),
               ].join('\n'),
             ),
           ),

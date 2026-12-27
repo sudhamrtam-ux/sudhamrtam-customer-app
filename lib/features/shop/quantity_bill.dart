@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
+
 /// "₹1,250.00"
 String billRupees(double amount) {
   final fixed = amount.toStringAsFixed(2);
@@ -95,7 +97,7 @@ class QuantityBill extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('Amount', style: small),
+                    Text(tr('Amount'), style: small),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       transitionBuilder: (child, animation) => FadeTransition(
@@ -127,15 +129,15 @@ class QuantityBill extends StatelessWidget {
             _BillRow(
               key: const Key('quantity-bill-line'),
               label:
-                  '${billRupees(unitPrice)} × $quantity '
-                  '${quantity == 1 ? 'pack' : 'packs'} ($unit)',
+                  '${billRupees(unitPrice)} × '
+                  '${quantity == 1 ? tr('1 pack ({unit})', {'unit': unit}) : tr('{n} packs ({unit})', {'n': quantity, 'unit': unit})}',
               value: billRupees(amount),
               style: small,
             ),
             if (inCart > 0) ...[
               const SizedBox(height: 6),
               _BillRow(
-                label: 'Already in your cart: $inCart',
+                label: tr('Already in your cart: {n}', {'n': inCart}),
                 value: billRupees(unitPrice * inCart),
                 style: small,
               ),
@@ -151,7 +153,7 @@ class QuantityBill extends StatelessWidget {
                 ),
                 child: _BillRow(
                   key: const Key('cart-after'),
-                  label: 'Your cart will have $after',
+                  label: tr('Your cart will have {n}', {'n': after}),
                   value: billRupees(unitPrice * after),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
@@ -165,7 +167,9 @@ class QuantityBill extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 limitText ??
-                    'At most $maxQuantity of one product can be in the cart.',
+                    tr('At most {n} of one product can be in the cart.', {
+                      'n': maxQuantity,
+                    }),
                 style: const TextStyle(
                   color: Color(0xFFB26A00),
                   fontSize: 12.5,

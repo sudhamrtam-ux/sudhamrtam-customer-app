@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/product.dart';
+import '../../core/lang.dart';
 
 /// The vegetables line is called Shuddham (owner decision 2026-12-20).
 bool isShuddham(Product product) => isShuddhamCategory(product.category);
@@ -44,18 +45,19 @@ class ShuddhamHeading extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Shuddham',
+                  tr('Shuddham'),
                   style: Theme.of(context).textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.w800, color: _ink),
                 ),
-                const Text(
-                  'Washed. Cut. Delivered.',
+                Text(
+                  tr('Washed. Cut. Delivered.'),
                   style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Every vegetable is cleaned and ready to cook. Those that '
-                  'stay fresh after cutting come ready cut.',
+                Text(
+                  tr(
+                    'Every vegetable is cleaned and ready to cook. Those that stay fresh after cutting come ready cut.',
+                  ),
                   style: TextStyle(fontSize: 12.5, color: _ink, height: 1.3),
                 ),
               ],
@@ -68,8 +70,8 @@ class ShuddhamHeading extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: const Color(0xFF4F7A1F),
               ),
-              child: const Text(
-                'See all',
+              child: Text(
+                tr('See all'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             )

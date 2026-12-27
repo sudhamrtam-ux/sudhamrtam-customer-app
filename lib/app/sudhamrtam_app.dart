@@ -31,6 +31,8 @@ import '../services/milk_plan_sync_service.dart';
 import '../services/phone_auth_service.dart';
 import '../features/support/support_conversation_screen.dart';
 import '../services/push_notifications.dart';
+import '../core/language_switch.dart';
+import '../core/lang.dart';
 
 /// Phone login, or null when this build has no server
 /// (API_BASE_URL) or the saved login could not be read. The app
@@ -283,7 +285,7 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
           duration: const Duration(seconds: 6),
           action: arrival.tap.type != 'delivery'
               ? SnackBarAction(
-                  label: 'Open',
+                  label: tr('Open'),
                   onPressed: () => _open(arrival.tap),
                 )
               : null,
@@ -298,10 +300,14 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
         // Flutter keeps a bar with a button until it is tapped;
         // these close by themselves (2026-12-02).
         persist: false,
-        content: Text('New message: ${arrival.title ?? 'from Sudhamrtam'}'),
+        content: Text(
+          arrival.title == null
+              ? tr('New message from Sudhamrtam')
+              : tr('New message: {title}', {'title': arrival.title}),
+        ),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
-          label: 'Open',
+          label: tr('Open'),
           onPressed: () => _open(arrival.tap),
         ),
       ),
@@ -310,13 +316,15 @@ class _SudhamrtamAppState extends State<SudhamrtamApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Sudhamrtam',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      navigatorKey: sudhamrtamNavigatorKey,
-      scaffoldMessengerKey: sudhamrtamMessengerKey,
-      home: const CustomerShell(),
+    return LanguageRebuild(
+      child: MaterialApp(
+        title: tr('Sudhamrtam'),
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        navigatorKey: sudhamrtamNavigatorKey,
+        scaffoldMessengerKey: sudhamrtamMessengerKey,
+        home: const CustomerShell(),
+      ),
     );
   }
 }

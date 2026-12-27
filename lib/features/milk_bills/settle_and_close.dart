@@ -6,6 +6,7 @@ import '../../app/sudhamrtam_app.dart' show sudhamrtamMilkSync;
 import '../../core/running_tests.dart';
 import '../../services/milk_bill_api_client.dart';
 import 'milk_bills_screen.dart' show billDateLabel, billMonthLabel, billRupees;
+import '../../core/lang.dart';
 
 const _green = Color(0xFF3F6A14);
 const _border = Color(0xFFD9E6C8);
@@ -103,9 +104,11 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
     setState(() => _checking = false);
     if (_waiting) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Not yet: your last delivery is not marked. We will let you know.',
+            tr(
+              'Not yet: your last delivery is not marked. We will let you know.',
+            ),
           ),
         ),
       );
@@ -119,7 +122,7 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
       children: [
         Expanded(
           child: Text(
-            '${label ?? '${billMonthLabel(bill.month)} bill'} · '
+            '${label ?? tr('{month} bill', {'month': billMonthLabel(bill.month)})} · '
             '${billRupees(bill.totalPaise)}',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
@@ -129,7 +132,7 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
             key: Key('closing-pay-${bill.id}'),
             onPressed: () => widget.onOpenBill!(bill.id),
             icon: const Icon(Icons.payments_outlined, size: 18),
-            label: const Text('Pay'),
+            label: Text(tr('Pay')),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF82B440),
             ),
@@ -155,7 +158,9 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
         SnackBar(
           content: Text(
             after.unpaidPaise > 0 && !(after.closing?.isWaiting ?? true)
-                ? 'Your subscription is closed. Your final bill is ready to pay.'
+                ? tr(
+                    'Your subscription is closed. Your final bill is ready to pay.',
+                  )
                 : 'Your subscription is closed. Last milk: '
                       '${billDateLabel(after.closing?.lastDeliveryDate ?? info.lastDeliveryDate)}.',
           ),
@@ -168,7 +173,7 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
     } on MilkBillException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+            .showSnackBar(SnackBar(content: Text(tr(error.message))));
         await _load();
       }
     } finally {
@@ -220,15 +225,24 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
       return _frame(
         key: const Key('closing-waiting'),
         children: [
-          _title(Icons.event_available_outlined, 'Subscription closed'),
+          _title(Icons.event_available_outlined, tr('Subscription closed')),
           const SizedBox(height: 6),
           Text(
-            'Last milk delivery: ${billDateLabel(closing.lastDeliveryDate)}. '
-            '${info.finalBillAfter.compareTo(closing.lastDeliveryDate) > 0 ? 'Your order on ${billDateLabel(info.finalBillAfter)} still comes as booked and goes on the final bill. ' : ''}'
-            'Your final bill comes as soon as your last delivery is marked, '
-            'at the latest on the morning of '
-            '${billDateLabel(_dayAfter(info.finalBillAfter))}; '
-            'we will let you know.',
+            [
+              tr('Last milk delivery: {date}.', {
+                'date': billDateLabel(closing.lastDeliveryDate),
+              }),
+              if (info.finalBillAfter.compareTo(closing.lastDeliveryDate) > 0)
+                tr(
+                  'Your order on {date} still comes as booked and goes on the final bill.',
+                  {'date': billDateLabel(info.finalBillAfter)},
+                ),
+              tr(
+                'Your final bill comes as soon as your last delivery is marked, '
+                'at the latest on the morning of {date}; we will let you know.',
+                {'date': billDateLabel(_dayAfter(info.finalBillAfter))},
+              ),
+            ].join(' '),
             key: const Key('closing-waiting-text'),
           ),
           if (info.soFarPaise > 0) ...[
@@ -243,8 +257,8 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
           // Earlier bills can be paid now.
           if (info.unpaidBills.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Unpaid bills you can pay now:',
+            Text(
+              tr('Unpaid bills you can pay now:'),
               style: TextStyle(color: Colors.black54),
             ),
             for (final bill in info.unpaidBills) _billRow(bill),
@@ -259,7 +273,7 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.refresh, size: 18),
-            label: const Text('Check for my final bill'),
+            label: Text(tr('Check for my final bill')),
             style: TextButton.styleFrom(foregroundColor: _green),
           ),
         ],
@@ -275,18 +289,23 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
           children: [
             _title(
               Icons.receipt_long_outlined,
-              'Final bill ready: ${billRupees(info.unpaidPaise)} to pay',
+              tr('Final bill ready: {unpaidPaise} to pay', {
+                'unpaidPaise': billRupees(info.unpaidPaise),
+              }),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Pay online, by UPI, or in cash to our delivery partner. '
-              'Your account stays open; you can subscribe again once it is paid.',
+            Text(
+              tr(
+                'Pay online, by UPI, or in cash to our delivery partner. Your account stays open; you can subscribe again once it is paid.',
+              ),
             ),
             for (final bill in info.unpaidBills)
               _billRow(
                 bill,
                 label: finals.contains(bill.id)
-                    ? 'Final bill, ${billMonthLabel(bill.month)}'
+                    ? tr('Final bill, {month}', {
+                        'month': billMonthLabel(bill.month),
+                      })
                     : null,
               ),
           ],
@@ -295,11 +314,15 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
       return _frame(
         key: const Key('closing-settled'),
         children: [
-          _title(Icons.verified_outlined, 'Subscription closed and settled'),
+          _title(
+            Icons.verified_outlined,
+            tr('Subscription closed and settled'),
+          ),
           const SizedBox(height: 6),
-          const Text(
-            'Thank you for being with Sudhamrtam. Your account stays open: '
-            'shop any time, or start a new subscription whenever you like.',
+          Text(
+            tr(
+              'Thank you for being with Sudhamrtam. Your account stays open: shop any time, or start a new subscription whenever you like.',
+            ),
           ),
         ],
       );
@@ -309,11 +332,12 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
     return _frame(
       key: const Key('closing-offer'),
       children: [
-        _title(Icons.logout_outlined, 'Moving out or stopping milk?'),
+        _title(Icons.logout_outlined, tr('Moving out or stopping milk?')),
         const SizedBox(height: 6),
-        const Text(
-          'Close your milk subscription and settle the full and final bill '
-          'in one go. Your account stays open.',
+        Text(
+          tr(
+            'Close your milk subscription and settle the full and final bill in one go. Your account stays open.',
+          ),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
@@ -325,7 +349,7 @@ class _SettleAndCloseCardState extends State<SettleAndCloseCard> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.task_alt_outlined, size: 18),
-          label: const Text('Settle bill and close subscription'),
+          label: Text(tr('Settle bill and close subscription')),
           style: OutlinedButton.styleFrom(
             foregroundColor: _green,
             side: const BorderSide(color: Color(0xFF82B440)),
@@ -360,15 +384,18 @@ class _SettleDialog extends StatelessWidget {
     );
     final last = billDateLabel(info.lastDeliveryDate);
     return AlertDialog(
-      title: const Text('Settle bill and close subscription?'),
+      title: Text(tr('Settle bill and close subscription?')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'All your milk subscriptions stop after $last. '
-              'Your account stays open: you can still shop and see your bills.',
+              tr(
+                'All your milk subscriptions stop after {date}. '
+                'Your account stays open: you can still shop and see your bills.',
+                {'date': last},
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -379,21 +406,21 @@ class _SettleDialog extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  row('Last milk delivery', last),
+                  row(tr('Last milk delivery'), last),
                   if (info.finalBillAfter.compareTo(info.lastDeliveryDate) > 0)
                     row(
-                      'Order on the bill',
+                      tr('Order on the bill'),
                       billDateLabel(info.finalBillAfter),
                     ),
                   if (info.unpaidPaise > 0)
-                    row('Unpaid bills', billRupees(info.unpaidPaise)),
+                    row(tr('Unpaid bills'), billRupees(info.unpaidPaise)),
                   row(
-                    'Milk delivered, not billed yet',
+                    tr('Milk delivered, not billed yet'),
                     billRupees(info.soFarPaise),
                   ),
                   const Divider(),
                   row(
-                    'To settle (about)',
+                    tr('To settle (about)'),
                     billRupees(info.totalPaise),
                     bold: true,
                   ),
@@ -402,11 +429,13 @@ class _SettleDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Your final bill, with the exact amount (including the last '
-              'delivery), comes as soon as your last delivery is marked, at '
-              'the latest on the morning of '
-              '${billDateLabel(_dayAfter(info.finalBillAfter))}. Pay it '
-              'right here: online, by UPI, or in cash to our delivery partner.',
+              tr(
+                'Your final bill, with the exact amount (including the last delivery), '
+                'comes as soon as your last delivery is marked, at the latest on the '
+                'morning of {date}. Pay it right here: online, by UPI, or in cash '
+                'to our delivery partner.',
+                {'date': billDateLabel(_dayAfter(info.finalBillAfter))},
+              ),
               style: const TextStyle(color: Colors.black54, fontSize: 13),
             ),
           ],
@@ -415,7 +444,7 @@ class _SettleDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Back'),
+          child: Text(tr('Back')),
         ),
         FilledButton(
           key: const Key('settle-confirm'),
@@ -423,7 +452,7 @@ class _SettleDialog extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: const Color(0xFF82B440),
           ),
-          child: const Text('Close subscription'),
+          child: Text(tr('Close subscription')),
         ),
       ],
     );

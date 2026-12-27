@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
+
 /// Combo tiles on Home (owner request and decisions 2026-11-26): the
 /// owner's picture, else the products drawn as a gift (photos, a ribbon
 /// bow and a hanging tag). The staff app draws the same tiles as a
@@ -166,7 +168,7 @@ class GiftPicture extends StatelessWidget {
             Positioned(
               left: 4,
               bottom: 4,
-              child: _Badge('+${items.length - gift.length} more'),
+              child: _Badge(tr('+{n} more', {'n': items.length - gift.length})),
             ),
           );
         }
@@ -735,7 +737,7 @@ class ComboTile extends StatelessWidget {
                       key: const Key('combo-price-details'),
                       onTap: onDetails,
                       child: Text(
-                        'Price details',
+                        tr('Price details'),
                         style: TextStyle(
                           color: ink,
                           fontSize: 11.5,
@@ -989,7 +991,10 @@ class _FitChips extends StatelessWidget {
       final size = _sizes.last;
       var shown = chips.length - 1;
       while (shown > 0) {
-        final labels = [...chips.take(shown), '+${chips.length - shown} more'];
+        final labels = [
+          ...chips.take(shown),
+          tr('+{n} more', {'n': chips.length - shown}),
+        ];
         if (_fitting(_measure(labels, size, scaler), area) == labels.length) {
           break;
         }
@@ -1000,7 +1005,7 @@ class _FitChips extends StatelessWidget {
         runSpacing: _gap,
         children: [
           for (final c in chips.take(shown)) _chip(c, size),
-          _chip('+${chips.length - shown} more', size, more: true),
+          _chip(tr('+{n} more', {'n': chips.length - shown}), size, more: true),
         ],
       );
     },

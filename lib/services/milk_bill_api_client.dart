@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'order_api_client.dart' show PaymentSession;
 import '../app/app_version.dart';
 import 'payment_client.dart';
+import '../core/lang.dart';
 
 /// A milk bill request failed. [code] is the server's stable code
 /// when it refused (ALREADY_PAID, BILL_CANCELLED, PAYMENT_IN_PROGRESS,
@@ -727,8 +728,8 @@ class MilkBillApiClient {
   }) async {
     final session = token();
     if (session == null) {
-      throw const MilkBillException(
-        'Please sign in to see your milk bills.',
+      throw MilkBillException(
+        tr('Please sign in to see your milk bills.'),
         unauthorized: true,
       );
     }
@@ -747,8 +748,8 @@ class MilkBillApiClient {
         await _http.send(request).timeout(timeout),
       );
     } on Exception {
-      throw const MilkBillException(
-        'Could not reach Sudhamrtam. Check your connection and try again.',
+      throw MilkBillException(
+        tr('Could not reach Sudhamrtam. Check your connection and try again.'),
       );
     }
 
@@ -763,15 +764,15 @@ class MilkBillApiClient {
     final status = response.statusCode;
     if (status == 200 && json != null) return json;
     if (status == 401) {
-      throw const MilkBillException(
-        'Please sign in again to see your milk bills.',
+      throw MilkBillException(
+        tr('Please sign in again to see your milk bills.'),
         unauthorized: true,
       );
     }
     final code = json?['error'] as String?;
     if (code != null) {
       throw MilkBillException(
-        json?['message'] as String? ?? 'Sudhamrtam could not do this.',
+        json?['message'] as String? ?? tr('Sudhamrtam could not do this.'),
         code: code,
       );
     }

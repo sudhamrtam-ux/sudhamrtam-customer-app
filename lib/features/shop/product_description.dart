@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
+
 /// One piece of a product description, as it is shown.
 sealed class DescriptionBlock {
   const DescriptionBlock();
@@ -116,7 +118,7 @@ class _ProductDescriptionState extends State<ProductDescription> {
               const Icon(Icons.eco_outlined, color: _fresh, size: 20),
               const SizedBox(width: 8),
               Text(
-                'About this product',
+                tr('About this product'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: _green,
@@ -156,7 +158,7 @@ class _ProductDescriptionState extends State<ProductDescription> {
                 ),
                 onPressed: () => setState(() => _open = !_open),
                 icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
-                label: Text(_open ? 'Show less' : 'Read more'),
+                label: Text(_open ? tr('Show less') : tr('Read more')),
               ),
             )
           else

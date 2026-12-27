@@ -7,6 +7,7 @@ import '../../models/milk_subscription_manager.dart';
 import '../support/help_support_screen.dart';
 import 'milk_plan_merge_dialog.dart';
 import 'milk_plan_screen.dart';
+import '../../core/lang.dart';
 
 /// How long a "Not approved" answer is shown, from the day it came.
 const notApprovedShownDays = 30;
@@ -158,7 +159,9 @@ class _NotApprovedCardState extends State<NotApprovedCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${milkName(plan.productId)}: subscription not approved',
+                    tr('{name}: subscription not approved', {
+                      'name': milkName(plan.productId),
+                    }),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -171,14 +174,16 @@ class _NotApprovedCardState extends State<NotApprovedCard> {
             if (what.isNotEmpty) Text(what),
             if (plan.cancelledAt != null)
               Text(
-                'Answered on ${planDateText(plan.cancelledAt!)}',
+                tr('Answered on {date}', {
+                  'date': planDateText(plan.cancelledAt!),
+                }),
                 style: const TextStyle(color: Colors.black54),
               ),
             const SizedBox(height: 6),
             Text(
               reason == null || reason.isEmpty
-                  ? 'No milk will come for this request.'
-                  : 'Reason: $reason',
+                  ? tr('No milk will come for this request.')
+                  : tr('Reason: {reason}', {'reason': tr(reason)}),
               key: Key('notApprovedReason_${plan.id}'),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -192,12 +197,12 @@ class _NotApprovedCardState extends State<NotApprovedCard> {
                   key: Key('notApprovedRetry_${plan.id}'),
                   style: FilledButton.styleFrom(backgroundColor: brandGreen),
                   onPressed: () => widget.openSetup(context, plan.productId),
-                  child: const Text('Change and ask again'),
+                  child: Text(tr('Change and ask again')),
                 ),
                 OutlinedButton(
                   key: Key('notApprovedContact_${plan.id}'),
                   onPressed: _support,
-                  child: const Text('Contact us'),
+                  child: Text(tr('Contact us')),
                 ),
                 TextButton(
                   key: Key('notApprovedOk_${plan.id}'),
