@@ -38,7 +38,16 @@ DirectoryIndex index.html
 </IfModule>
 
 <IfModule mod_headers.c>
+  # Browsers must not guess file types.
   Header always set X-Content-Type-Options "nosniff"
+  # As on the staff website (security audit 2026-12-27): HTTPS only for
+  # a year; never shown inside another website (stops click-tricking;
+  # the Cashfree pop-up and the map open inside this site, which is
+  # still allowed); other sites are not told which page linked to them.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Frame-Options "DENY"
+  Header always set Content-Security-Policy "upgrade-insecure-requests; frame-ancestors 'none'"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
   # Always ask for the newest page: it names this build's files
   # (main.dart.<hash>.js, see tool/build_web.py), so a new upload is
   # seen at once.
