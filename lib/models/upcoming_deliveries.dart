@@ -105,3 +105,38 @@ List<UpcomingDelivery> upcomingDeliveriesOn(
   result.sort((a, b) => a.shift.index.compareTo(b.shift.index));
   return result;
 }
+
+/// Whether [plan] runs at all on [day], whatever its frequency: not
+/// cancelled, started, not ended and not paused until later. A vacation
+/// on a day it does not run changes nothing (owner 2026-12-27: a
+/// vacation saved on a plan that starts on 1 Jan left the other milk
+/// coming).
+bool planRunsOn(MilkSubscription plan, DateTime day) {
+  final date = _dateOnly(day);
+  if (plan.status == MilkSubscriptionStatus.cancelled) return false;
+  if (plan.approval == 'rejected') return false;
+  if (plan.status == MilkSubscriptionStatus.paused) {
+    final back = plan.resumeOn;
+    if (back == null || date.isBefore(_dateOnly(back))) return false;
+  }
+  final schedules = plan.shiftSchedules;
+  if (schedules.isEmpty) return false;
+  return schedules.any(
+    (s) =>
+        !date.isBefore(_dateOnly(s.startDate)) &&
+        (s.endDate == null || !date.isAfter(_dateOnly(s.endDate!))),
+  );
+}
+
+/// When [plan] starts if it has not started by [day]: its first shift's
+/// start date after [day], or null.
+DateTime? planStartsAfter(MilkSubscription plan, DateTime day) {
+  final date = _dateOnly(day);
+  DateTime? first;
+  for (final s in plan.shiftSchedules) {
+    final start = _dateOnly(s.startDate);
+    if (!start.isAfter(date)) return null;
+    if (first == null || start.isBefore(first)) first = start;
+  }
+  return first;
+}

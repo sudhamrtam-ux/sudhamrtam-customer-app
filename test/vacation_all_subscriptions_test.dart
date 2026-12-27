@@ -128,6 +128,61 @@ void main() {
     await finish(tester);
   });
 
+  // Owner 2026-12-27: the vacation went on a subscription that starts
+  // later, so "Only this one" left the other milk coming. The app now
+  // says so and offers to stop the other one.
+  Future<void> pickTomorrowOnLaterCow(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412, 3000) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => MilkDatabaseService.instance.database);
+    final later = DateTime(day.year, day.month, day.day + 5);
+    final cow = plan('c1', 'cow_milk');
+    await sudhamrtamMilkSubscriptions.loadSavedSubscriptions([
+      plan('b1', 'buffalo_milk'),
+      cow.copyWith(
+        startDate: later,
+        shiftSchedules: [
+          for (final s in cow.shiftSchedules) s.copyWith(startDate: later),
+        ],
+      ),
+    ]);
+    await tester.pumpWidget(const MaterialApp(home: MilkPlanScreen()));
+    final card = find.byKey(const ValueKey('milk_cow_milk'));
+    await settle(tester, () => card.evaluate().isNotEmpty);
+    await tester.tap(
+      find.descendant(of: card, matching: find.byKey(const Key('planPause'))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pauseVacation')));
+    await tester.pumpAndSettle();
+    if (day.month != now.month) {
+      await tester.tap(find.byKey(const Key('vacationNextMonth')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(Key('vacationDay-$key')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('vacationSave')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('vacation on a plan not started yet: offers to stop the other', (
+    tester,
+  ) async {
+    await pickTomorrowOnLaterCow(tester);
+    expect(find.byKey(const Key('askAllSubscriptions')), findsOneWidget);
+    expect(find.text('No Cow Milk on these days anyway'), findsOneWidget);
+    expect(find.textContaining('changes nothing'), findsOneWidget);
+    expect(
+      find.textContaining('Buffalo Milk still comes on these days.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('allSubscriptions')));
+    await settle(tester, () => away('b1') && away('c1'));
+    expect(away('b1'), isTrue);
+    await finish(tester);
+  });
+
   // Pause until I resume, and Resume (owner decision 2026-12-25): the
   // same question as for vacation days.
   MilkSubscriptionStatus status(String id) => sudhamrtamMilkSubscriptions

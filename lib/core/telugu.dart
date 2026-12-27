@@ -810,6 +810,25 @@ const teluguWords = <String, String>{
   'Milk from your other subscription still comes on these days.':
       'ఈ రోజుల్లో మీ ఇతర సబ్‌స్క్రిప్షన్ పాలు వస్తాయి.',
   'Vacation: no milk on {days}.': 'సెలవు: {days} పాలు రావు.',
+  // Paused or away while other milk comes (owner 2026-12-27).
+  '{milk} is paused.': '{milk} ఆపబడింది.',
+  '{milk} is paused, milk again from {date}.':
+      '{milk} ఆపబడింది, {date} నుండి మళ్ళీ పాలు వస్తాయి.',
+  '{names} is still active, so that milk keeps coming.':
+      '{names} ఇంకా కొనసాగుతోంది, ఆ పాలు వస్తూనే ఉంటాయి.',
+  '{milk} is on vacation on {days}.': '{days} {milk} సెలవులో ఉంది.',
+  '{names} still comes on these days.': 'ఈ రోజుల్లో {names} వస్తూనే ఉంటుంది.',
+  '{milk} starts on {date}, so a vacation on {days} changes nothing.':
+      '{milk} {date} న మొదలవుతుంది, కాబట్టి {days} సెలవు వల్ల ఏమీ మారదు.',
+  'There is no {milk} on {days}, so a vacation there changes nothing.':
+      '{days} {milk} రాదు, కాబట్టి ఆ సెలవు వల్ల ఏమీ మారదు.',
+  'Vacation for one subscription on {days}':
+      '{days} ఒక సబ్‌స్క్రిప్షన్‌కు సెలవు',
+  'Vacation for {names} on {days}': '{days} {names} కు సెలవు',
+  'There is no {milk} on these days anyway, so this vacation changes nothing. To stop your other milk, set the vacation on that subscription.': 'ఈ రోజుల్లో {milk} ఎలాగూ రాదు, కాబట్టి ఈ సెలవు వల్ల ఏమీ మారదు. మీ ఇతర పాలు ఆపాలంటే, ఆ సబ్‌స్క్రిప్షన్‌లో సెలవు పెట్టండి.',
+  'No {milk} on these days anyway': 'ఈ రోజుల్లో {milk} ఎలాగూ రాదు',
+  '{names} still comes on these days. Stop {names} too?':
+      'ఈ రోజుల్లో {names} వస్తూనే ఉంటుంది. {names} కూడా ఆపాలా?',
   'Your bill for {month} has been sent: {amount}.':
       '{month} మీ బిల్లు పంపబడింది: {amount}.',
   'Only delivered milk is charged; tap a day for its details.':

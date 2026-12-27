@@ -670,8 +670,16 @@ void main() {
         lessThan(tester.getRect(find.byKey(const Key('calendarTile'))).top),
       );
       expect(find.textContaining('Vacation: no milk'), findsNothing);
+      // Named (owner 2026-12-27), not "one subscription".
+      expect(find.textContaining('Vacation for Cow Milk on'), findsOneWidget);
       expect(
-        find.textContaining('Vacation for one subscription on'),
+        find.text('Buffalo Milk still comes on these days.'),
+        findsOneWidget,
+      );
+      // And at the top, next to "Your subscriptions".
+      expect(find.byKey(const Key('subscriptionsHighlight')), findsOneWidget);
+      expect(
+        find.textContaining('Cow Milk is on vacation on 10 Nov, 14 Nov.'),
         findsOneWidget,
       );
       // 11–30 Nov: 20 days; cow milk away on the 14th.
@@ -681,6 +689,102 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    // Owner 2026-12-27: the vacation was saved on a subscription that
+    // had not started, so the other milk still came and the calendar
+    // said "Vacation for one subscription".
+    testWidgets(
+      'vacation on a plan that starts later: says it changes nothing',
+      (tester) async {
+        november();
+        final plans = MilkSubscriptionManager();
+        final cowStart = DateTime(2026, 12, 1);
+        await plans.loadSavedSubscriptions([
+          dailyPlan('p2', 'buffalo_milk', 500),
+          MilkSubscription(
+            id: 'p1',
+            productId: 'cow_milk',
+            shiftSchedules: [
+              MilkShiftSchedule(
+                shift: MilkDeliveryShift.morning,
+                quantityMl: 1000,
+                frequency: MilkDeliveryFrequency.alternateDays,
+                startDate: cowStart,
+              ),
+            ],
+            quantity: 1,
+            frequency: MilkDeliveryFrequency.alternateDays,
+            startDate: cowStart,
+            vacationDates: [
+              for (var d = 12; d <= 14; d++) DateTime(2026, 11, d),
+            ],
+          ),
+        ]);
+        tester.view.physicalSize = const Size(400, 1800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MilkBillsScreen(api: api, today: today, plans: plans),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Buffalo milk comes as usual; the days are not marked away.
+        expect(cell(tester, '2026-11-13'), '13 Coming 0.50 L');
+        expect(find.byKey(const Key('legend-partly-away')), findsNothing);
+        expect(find.byKey(const Key('calendarPartlyAway')), findsNothing);
+        expect(
+          find.byKey(const Key('calendarIdleVacation-Cow Milk')),
+          findsOneWidget,
+        );
+        expect(find.text('Vacation for Cow Milk on 12–14 Nov'), findsOneWidget);
+        expect(
+          find.textContaining('There is no Cow Milk on these days anyway'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Cow Milk starts on 1 Dec, so a vacation on 12–14 Nov changes '
+            'nothing. Buffalo Milk still comes on these days.',
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    test('the highlight: paused, away, or nothing to say', () {
+      final day = DateTime(2026, 11, 10);
+      final buffalo = dailyPlan('p2', 'buffalo_milk', 500);
+      final cow = dailyPlan('p1', 'cow_milk', 1000);
+      // One subscription: nothing to explain.
+      expect(subscriptionsHighlight([cow], day), isEmpty);
+      // Both coming: nothing either.
+      expect(subscriptionsHighlight([cow, buffalo], day), isEmpty);
+      final paused = cow.copyWith(status: MilkSubscriptionStatus.paused);
+      expect(subscriptionsHighlight([paused, buffalo], day), [
+        'Cow Milk is paused. Buffalo Milk is still active, so that milk '
+            'keeps coming.',
+      ]);
+      final back = cow.copyWith(
+        status: MilkSubscriptionStatus.paused,
+        resumeOn: DateTime(2026, 11, 20),
+      );
+      expect(subscriptionsHighlight([back, buffalo], day), [
+        'Cow Milk is paused, milk again from 20 Nov. Buffalo Milk is still '
+            'active, so that milk keeps coming.',
+      ]);
+      // Both away on the same days: no milk at all, nothing still comes.
+      final away = [DateTime(2026, 11, 12)];
+      expect(
+        subscriptionsHighlight([
+          cow.copyWith(vacationDates: away),
+          buffalo.copyWith(vacationDates: away),
+        ], day),
+        isEmpty,
+      );
     });
 
     test('the line says when a subscription starts later', () {

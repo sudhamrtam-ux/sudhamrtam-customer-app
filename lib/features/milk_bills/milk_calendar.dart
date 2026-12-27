@@ -119,15 +119,34 @@ class _MilkCalendarState extends State<MilkCalendar> {
       widget.plans ?? sudhamrtamMilkSubscriptions;
 
   /// Upcoming vacation days: date → the milk not coming that day.
+  /// Days a plan does not run anyway (not started yet or ended) are
+  /// left out: see [_idleVacation] (owner 2026-12-27).
   Map<String, List<String>> get _vacation {
     final days = <String, List<String>>{};
     for (final plan in _plans.subscriptions) {
       if (plan.status != MilkSubscriptionStatus.active) continue;
       for (final d in plan.vacationDaysFrom(_today)) {
+        if (!planRunsOn(plan, d)) continue;
         (days[_dateKey(d)] ??= []).add(_milkName(plan.productId));
       }
     }
     return days;
+  }
+
+  /// Vacation days on which the plan brings no milk anyway (it starts
+  /// later or has ended): milk name → those days. Such a vacation
+  /// changes nothing, so the calendar says so instead of marking the
+  /// day away (owner 2026-12-27).
+  Map<String, List<DateTime>> get _idleVacation {
+    final idle = <String, List<DateTime>>{};
+    for (final plan in _plans.subscriptions) {
+      if (plan.status != MilkSubscriptionStatus.active) continue;
+      for (final d in plan.vacationDaysFrom(_today)) {
+        if (planRunsOn(plan, d)) continue;
+        (idle[_milkName(plan.productId)] ??= []).add(d);
+      }
+    }
+    return idle;
   }
 
   /// The last month to show: what is coming two months ahead, or the
@@ -278,6 +297,26 @@ class _MilkCalendarState extends State<MilkCalendar> {
     }
     vacationThisMonth.sort();
     partlyAwayThisMonth.sort();
+    // Who is away and whose milk still comes on those days, by name
+    // (owner 2026-12-27: "one subscription" left the customer guessing).
+    final awayNames = <String>{};
+    final stillNames = <String>{};
+    for (final d in partlyAwayThisMonth) {
+      final key = _dateKey(d);
+      awayNames.addAll(vacation[key] ?? const []);
+      for (final c in coming[key] ?? const <UpcomingDelivery>[]) {
+        stillNames.add(_milkName(c.productId));
+      }
+    }
+    stillNames.removeAll(awayNames);
+    final idleThisMonth = <String, List<DateTime>>{
+      for (final e in _idleVacation.entries)
+        if (e.value.any((d) => _dateKey(d).startsWith(_month)))
+          e.key: [
+            for (final d in e.value)
+              if (_dateKey(d).startsWith(_month)) d,
+          ],
+    };
     final calendar = _Tile(
       key: const Key('calendarTile'),
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
@@ -372,6 +411,9 @@ class _MilkCalendarState extends State<MilkCalendar> {
       coming: coming,
       vacationDays: vacationThisMonth,
       partlyAwayDays: partlyAwayThisMonth,
+      awayNames: awayNames.toList(),
+      stillComingNames: stillNames.toList(),
+      idleVacation: idleThisMonth,
     );
 
     if (widget.layout case final layout?) return layout(calendar, summary);
@@ -539,6 +581,84 @@ String? subscriptionsLine(Iterable<MilkSubscription> plans, DateTime today) {
   return parts.isEmpty ? null : parts.join('  |  ');
 }
 
+/// With two or more subscriptions, what is paused or away and what
+/// still comes (owner 2026-12-27: a customer paused one and did not
+/// know the other milk keeps coming). One line per paused plan or
+/// vacation; empty when nothing needs saying.
+List<String> subscriptionsHighlight(
+  Iterable<MilkSubscription> plans,
+  DateTime today,
+) {
+  final day = DateTime(today.year, today.month, today.day);
+  final open = [
+    for (final p in plans)
+      if (p.status != MilkSubscriptionStatus.cancelled &&
+          p.approval != 'rejected')
+        p,
+  ];
+  if (open.length < 2) return const [];
+  String names(Iterable<MilkSubscription> list) =>
+      {for (final p in list) milkName(p.productId)}.join(', ');
+  final soon = [
+    for (var i = 1; i <= 14; i++) DateTime(day.year, day.month, day.day + i),
+  ];
+  final lines = <String>[];
+  for (final plan in open) {
+    final others = [
+      for (final o in open)
+        if (o.id != plan.id) o,
+    ];
+    final name = milkName(plan.productId);
+    if (plan.status == MilkSubscriptionStatus.paused) {
+      final coming = [
+        for (final o in others)
+          if (soon.any((d) => upcomingDeliveriesOn([o], d).isNotEmpty)) o,
+      ];
+      if (coming.isEmpty) continue;
+      final back = plan.resumeOn;
+      lines.add(
+        '${back == null ? tr('{milk} is paused.', {'milk': name}) : tr('{milk} is paused, milk again from {date}.', {
+                'milk': name,
+                'date': vacationDaysText([back]),
+              })} '
+        '${tr('{names} is still active, so that milk keeps coming.', {'names': names(coming)})}',
+      );
+      continue;
+    }
+    if (plan.status != MilkSubscriptionStatus.active) continue;
+    final away = <DateTime>[];
+    final idle = <DateTime>[];
+    final coming = <MilkSubscription>{};
+    for (final d in plan.vacationDaysFrom(day)) {
+      final still = [
+        for (final o in others)
+          if (upcomingDeliveriesOn([o], d).isNotEmpty) o,
+      ];
+      if (still.isEmpty) continue;
+      coming.addAll(still);
+      (planRunsOn(plan, d) ? away : idle).add(d);
+    }
+    if (away.isNotEmpty) {
+      lines.add(
+        '${tr('{milk} is on vacation on {days}.', {'milk': name, 'days': vacationDaysText(away)})} '
+        '${tr('{names} still comes on these days.', {'names': names(coming)})}',
+      );
+    }
+    if (idle.isNotEmpty) {
+      final startsOn = planStartsAfter(plan, idle.first);
+      lines.add(
+        '${startsOn != null ? tr('{milk} starts on {date}, so a vacation on {days} changes nothing.', {
+                'milk': name,
+                'date': vacationDaysText([startsOn]),
+                'days': vacationDaysText(idle),
+              }) : tr('There is no {milk} on {days}, so a vacation there changes nothing.', {'milk': name, 'days': vacationDaysText(idle)})} '
+        '${tr('{names} still comes on these days.', {'names': names(coming)})}',
+      );
+    }
+  }
+  return lines;
+}
+
 /// The top of the Milk Bills page: what the customer subscribes to, in
 /// one strip (owner 2026-12-25).
 class SubscriptionsStrip extends StatelessWidget {
@@ -559,9 +679,13 @@ class SubscriptionsStrip extends StatelessWidget {
           (today ?? DateTime.now)(),
         );
         if (line == null) return const SizedBox.shrink();
-        return Container(
+        final highlight = subscriptionsHighlight(
+          manager.subscriptions,
+          (today ?? DateTime.now)(),
+        );
+        final strip = Container(
           key: const Key('subscriptionsStrip'),
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: EdgeInsets.only(bottom: highlight.isEmpty ? 12 : 6),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           // Light green with a green edge, dark text: easy to read
           // (owner 25 Dec 2026).
@@ -597,6 +721,47 @@ class SubscriptionsStrip extends StatelessWidget {
               ),
             ],
           ),
+        );
+        if (highlight.isEmpty) return strip;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            strip,
+            // Amber, so it stands out from the green strip (owner
+            // 2026-12-27): what is paused or away and what still comes.
+            Container(
+              key: const Key('subscriptionsHighlight'),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4D6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5B84B), width: 1.4),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    color: Color(0xFF8A5A00),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      highlight.join('\n'),
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        height: 1.35,
+                        color: Color(0xFF5C3D00),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
@@ -1040,6 +1205,9 @@ class _MonthStrip extends StatelessWidget {
     required this.coming,
     required this.vacationDays,
     this.partlyAwayDays = const [],
+    this.awayNames = const [],
+    this.stillComingNames = const [],
+    this.idleVacation = const {},
   });
 
   final MilkDeliveryMonth? data;
@@ -1053,6 +1221,14 @@ class _MonthStrip extends StatelessWidget {
 
   /// Days one subscription is away and other milk still comes.
   final List<DateTime> partlyAwayDays;
+
+  /// The milk on vacation on [partlyAwayDays], and the milk that still
+  /// comes then.
+  final List<String> awayNames;
+  final List<String> stillComingNames;
+
+  /// Vacation that changes nothing: milk name → days it does not run.
+  final Map<String, List<DateTime>> idleVacation;
 
   static const _small = TextStyle(fontSize: 12, color: Colors.black54);
 
@@ -1230,11 +1406,40 @@ class _MonthStrip extends StatelessWidget {
           icon: Icons.beach_access,
           fill: _vacationFill,
           color: _vacationText,
-          title:
-              'Vacation for one subscription on '
-              '${vacationDaysText(partlyAwayDays)}',
+          title: awayNames.isEmpty
+              ? tr('Vacation for one subscription on {days}', {
+                  'days': vacationDaysText(partlyAwayDays),
+                })
+              : tr('Vacation for {names} on {days}', {
+                  'names': awayNames.join(', '),
+                  'days': vacationDaysText(partlyAwayDays),
+                }),
+          text: stillComingNames.isEmpty
+              ? tr(
+                  'Milk from your other subscription still comes on these days.',
+                )
+              : tr('{names} still comes on these days.', {
+                  'names': stillComingNames.join(', '),
+                }),
+        ),
+      );
+    }
+    for (final e in idleVacation.entries) {
+      children.add(
+        _note(
+          key: Key('calendarIdleVacation-${e.key}'),
+          icon: Icons.info_outline,
+          fill: _vacationFill,
+          color: _vacationText,
+          title: tr('Vacation for {names} on {days}', {
+            'names': e.key,
+            'days': vacationDaysText(e.value),
+          }),
           text: tr(
-            'Milk from your other subscription still comes on these days.',
+            'There is no {milk} on these days anyway, so this vacation '
+            'changes nothing. To stop your other milk, set the vacation on '
+            'that subscription.',
+            {'milk': e.key},
           ),
         ),
       );

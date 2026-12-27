@@ -551,15 +551,49 @@ class _SavedSubscriptionCardState extends State<_SavedSubscriptionCard> {
                 removed.any(o.isVacationDay)))
           o,
     ];
+    // Days this subscription brings nothing anyway (not started yet,
+    // paused or ended) while another one still delivers (owner
+    // 2026-12-27): "Only this one" there would leave the milk coming.
+    final idle = [
+      for (final d in added)
+        if (!planRunsOn(subscription, d) &&
+            others.any((o) => upcomingDeliveriesOn([o], d).isNotEmpty))
+          d,
+    ];
     var all = false;
     if (others.isNotEmpty) {
       final names = {for (final o in others) milkName(o.productId)}.join(', ');
+      final startsOn = idle.isEmpty
+          ? null
+          : planStartsAfter(subscription, idle.first);
+      final idleText = idle.isEmpty
+          ? ''
+          : startsOn != null
+          ? tr(
+              '{milk} starts on {date}, so a vacation on {days} changes '
+              'nothing.',
+              {
+                'milk': _productName,
+                'date': vacationDaysText([startsOn]),
+                'days': vacationDaysText(idle),
+              },
+            )
+          : tr(
+              'There is no {milk} on {days}, so a vacation there changes '
+              'nothing.',
+              {'milk': _productName, 'days': vacationDaysText(idle)},
+            );
       final answer = await askAllSubscriptions(
         context,
-        title: added.isNotEmpty
+        title: idle.isNotEmpty
+            ? tr('No {milk} on these days anyway', {'milk': _productName})
+            : added.isNotEmpty
             ? tr('Nobody at home?')
             : tr('Milk back for all?'),
-        message: added.isNotEmpty
+        message: idle.isNotEmpty
+            ? '$idleText '
+                  '${tr('{names} still comes on these days. Stop {names} too?', {'names': names})}'
+            : added.isNotEmpty
             ? tr(
                 'You also get {names} on some of these days. Stop all your '
                 'milk on {days}?',
