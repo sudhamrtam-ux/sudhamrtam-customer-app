@@ -2,6 +2,10 @@
 /// them from the server's bill settings; the app shows these on
 /// product pages (FSSAI) and the Account tab.
 const sudhamrtamCompanyName = 'Sudhamrtam';
+
+/// The legal name, exactly as on the GST certificate (owner, 2026-12-28;
+/// Cashfree's website review asks for it on the website).
+const sudhamrtamLegalName = 'VENKATAPURAM SUPRIYA';
 const sudhamrtamGstin = '36NBFPS3736A2ZG';
 const sudhamrtamFssai = '23625029000830';
 

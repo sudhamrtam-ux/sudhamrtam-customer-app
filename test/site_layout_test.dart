@@ -68,7 +68,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const Key('site-cart')), findsOneWidget);
 
-    // The footer, with the policy pages.
+    // The footer, with the legal name and the policy pages.
     final refunds = find.byKey(const Key('footer-refunds'));
     await tester.scrollUntilVisible(
       refunds,
@@ -83,6 +83,10 @@ void main() {
     // A shorter Home (2026-11-25): bring the whole link into view.
     await tester.ensureVisible(refunds);
     await tester.pumpAndSettle();
+    expect(
+      find.text('Legal name: VENKATAPURAM SUPRIYA (Proprietor)'),
+      findsOneWidget,
+    );
     await tester.tap(refunds);
     expect(opened, [Uri.parse(sudhamrtamRefundsUrl)]);
 

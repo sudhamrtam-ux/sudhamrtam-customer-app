@@ -176,6 +176,11 @@ class SiteFooter extends StatelessWidget {
                 style: const TextStyle(color: _footerText, fontSize: 13),
               ),
               const Text(
+                'Legal name: $sudhamrtamLegalName (Proprietor)',
+                key: Key('footer-legal-name'),
+                style: TextStyle(color: _footerText, fontSize: 13),
+              ),
+              const Text(
                 'FSSAI Lic. No. $sudhamrtamFssai',
                 style: TextStyle(color: _footerText, fontSize: 13),
               ),

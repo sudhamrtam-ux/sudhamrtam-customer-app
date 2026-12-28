@@ -406,6 +406,7 @@ class AccountScreen extends StatelessWidget {
         const Center(
           child: Text(
             '$sudhamrtamCompanyName\n'
+            'Legal name: $sudhamrtamLegalName (Proprietor)\n'
             'GSTIN: $sudhamrtamGstin\n'
             'FSSAI Lic. No: $sudhamrtamFssai',
             key: Key('accountLicences'),

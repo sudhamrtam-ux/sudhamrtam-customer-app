@@ -102,6 +102,12 @@ void main() {
         await tester.scrollUntilVisible(find.text(title), 200);
         expect(find.text(title), findsOneWidget);
       }
+      // The legal name with the licences (Cashfree's website review).
+      final legalName = find.textContaining(
+        'Legal name: VENKATAPURAM SUPRIYA (Proprietor)',
+      );
+      await tester.scrollUntilVisible(legalName, 200);
+      expect(legalName, findsOneWidget);
     });
 
     Future<void> openLogin(WidgetTester tester) async {
