@@ -2191,10 +2191,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(50),
               shape: const StadiumBorder(),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              textStyle: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(height: 10),

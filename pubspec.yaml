@@ -81,6 +81,26 @@ flutter:
     # The opening animation (owner, 2026-11-17).
     - assets/videos/
 
+  # Noto Sans + Noto Sans Telugu (owner decision 2026-12-29): English and
+  # Telugu in one matching family on phone, PC and website. English trimmed
+  # to Latin, digits and the Rs sign; Telugu whole. SIL Open Font License
+  # in assets/fonts/Noto-LICENSE.txt.
+  fonts:
+    - family: Noto Sans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: Noto Sans Telugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-Regular.ttf
+        - asset: assets/fonts/NotoSansTelugu-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

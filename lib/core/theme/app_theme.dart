@@ -11,10 +11,16 @@ class AppTheme {
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(seedColor: primaryGreen);
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
-    final text = base.textTheme.apply(
-      bodyColor: deepGreen,
-      displayColor: deepGreen,
+    // Noto Sans, with Noto Sans Telugu for Telugu (owner decision
+    // 2026-12-29): one look on phone, PC and website.
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: appFont,
+      fontFamilyFallback: const [teluguFont],
+    );
+    final text = _figures(
+      base.textTheme.apply(bodyColor: deepGreen, displayColor: deepGreen),
     );
 
     return base.copyWith(
@@ -53,7 +59,14 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          // The app font here too: a button's own text style replaces the
+          // theme's (2026-12-29).
+          textStyle: const TextStyle(
+            fontFamily: appFont,
+            fontFamilyFallback: [teluguFont],
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -64,7 +77,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: appFont,
+            fontFamilyFallback: [teluguFont],
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -119,4 +136,34 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: line),
     );
   }
+}
+
+/// The app's fonts (assets/fonts, declared in pubspec.yaml).
+const appFont = 'Noto Sans';
+const teluguFont = 'Noto Sans Telugu';
+
+/// Prices and quantities line up (tabular figures) and no extra letter
+/// spacing (owner request 2026-12-29: a professional look).
+TextTheme _figures(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s?.copyWith(
+    letterSpacing: 0,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+  return t.copyWith(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
+  );
 }
