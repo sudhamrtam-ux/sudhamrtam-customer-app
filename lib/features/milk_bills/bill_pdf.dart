@@ -317,13 +317,15 @@ pw.Widget billMessagesBox(List<String> messages) => pw.Container(
     borderRadius: pw.BorderRadius.circular(4),
   ),
   child: pw.Column(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    // Centred (owner request 2026-12-29).
+    crossAxisAlignment: pw.CrossAxisAlignment.center,
     children: [
       for (final (i, m) in messages.indexed)
         pw.Padding(
           padding: pw.EdgeInsets.only(top: i == 0 ? 0 : 3),
           child: pw.Text(
             m,
+            textAlign: pw.TextAlign.center,
             style: pw.TextStyle(
               fontSize: 9,
               fontWeight: pw.FontWeight.bold,
