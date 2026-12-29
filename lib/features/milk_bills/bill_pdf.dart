@@ -305,6 +305,42 @@ const _paleRed = PdfColor.fromInt(0xFFFDECEA);
 const _paleGrey = PdfColor.fromInt(0xFFF0F0F0);
 const _amber = PdfColor.fromInt(0xFFB26A00);
 
+/// The bill messages (owner request 2026-12-29: wishes, offers, events
+/// set on the staff app) in a light green box just above "Thank you".
+/// Up to two messages, already cut to letters the PDF fonts have.
+pw.Widget billMessagesBox(List<String> messages) => pw.Container(
+  width: double.infinity,
+  padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  decoration: pw.BoxDecoration(
+    color: const PdfColor.fromInt(0xFFF1F7E8),
+    border: pw.Border.all(color: _fresh, width: 0.8),
+    borderRadius: pw.BorderRadius.circular(4),
+  ),
+  child: pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      for (final (i, m) in messages.indexed)
+        pw.Padding(
+          padding: pw.EdgeInsets.only(top: i == 0 ? 0 : 3),
+          child: pw.Text(
+            m,
+            style: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+              color: _ink,
+            ),
+          ),
+        ),
+    ],
+  ),
+);
+
+/// The non-empty bill messages in [list] (the server's `messages`).
+List<String> billMessagesOf(Object? list) => [
+  for (final m in list is List ? list : const [])
+    if (m is String && m.trim().isNotEmpty) billPdfText(m.trim()),
+];
+
 /// The bill as an A4 PDF. [logo] is the Sudhamrtam logo (JPEG/PNG).
 Future<Uint8List> buildBillPdf(
   Map<String, dynamic> data, {
@@ -337,6 +373,7 @@ Future<Uint8List> buildBillPdf(
   final percent = bill['discount_percent_bp'] as int?;
   final gst = bill['gst_paise'] as int? ?? 0;
   final total = bill['total_paise'] as int;
+  final messages = billMessagesOf(print['messages']);
   final status = bill['status'] as String? ?? 'draft';
   final paid = status == 'paid';
   // A "bill so far" for a month not billed yet (staff app).
@@ -1154,6 +1191,10 @@ Future<Uint8List> buildBillPdf(
                     ),
                   ] else
                     pw.Spacer(),
+                  if (messages.isNotEmpty) ...[
+                    pw.SizedBox(height: 8),
+                    billMessagesBox(messages),
+                  ],
                   pw.SizedBox(height: 8),
                   pw.Divider(color: _paleLine, thickness: 0.6),
                   pw.Text(

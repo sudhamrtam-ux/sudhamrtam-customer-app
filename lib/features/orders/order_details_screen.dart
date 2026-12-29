@@ -519,12 +519,18 @@ Future<void> downloadOrderReceipt(
   try {
     // The server's payment and short number when it can be asked.
     OrderPaymentStatus? server;
+    var messages = const <String>[];
     final api = OrderDestination.server;
     if (api != null) {
       try {
         server = await api.fetchPaymentStatus(order.id);
       } catch (_) {
         // The phone's copy is enough for a receipt.
+      }
+      try {
+        messages = await api.fetchReceiptMessages(order.id);
+      } catch (_) {
+        // A receipt without messages is still a receipt.
       }
     }
     String? ref = server?.orderRef;
@@ -539,6 +545,7 @@ Future<void> downloadOrderReceipt(
       payment: paymentLabel(order, server).text,
       status: deliveryLabel(order.status).text,
       logo: await billLogo(),
+      messages: messages,
     );
     await outputBillPdf(
       bytes,

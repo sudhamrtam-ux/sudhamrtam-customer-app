@@ -11,7 +11,13 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../models/combo_offer.dart';
 import '../../models/customer_order.dart';
 import '../milk_bills/bill_pdf.dart'
-    show billPdfAmount, billPdfLongDate, billPdfText, rupeesInWords;
+    show
+        billMessagesBox,
+        billMessagesOf,
+        billPdfAmount,
+        billPdfLongDate,
+        billPdfText,
+        rupeesInWords;
 
 const _company = 'Sudhamrtam';
 const _companyAddress =
@@ -41,14 +47,17 @@ String _placed(DateTime at) {
 
 /// The receipt for [order] as an A4 PDF. [orderRef] is its short
 /// number (e.g. SUD0000027) when known; [payment] says how it is paid,
-/// e.g. "Paid online" or "Cash on Delivery".
+/// e.g. "Paid online" or "Cash on Delivery". [messages]: the bill
+/// messages from the server (2026-12-29), shown above "Thank you".
 Future<Uint8List> buildOrderReceiptPdf(
   CustomerOrder order, {
   String? orderRef,
   required String payment,
   required String status,
   Uint8List? logo,
+  List<String> messages = const [],
 }) async {
+  final shownMessages = billMessagesOf(messages);
   final bold = pw.TextStyle(fontWeight: pw.FontWeight.bold, color: _ink);
   const small = pw.TextStyle(fontSize: 7.5, color: _muted);
   final number = orderRef ?? order.id;
@@ -399,6 +408,11 @@ Future<Uint8List> buildOrderReceiptPdf(
             ),
           ),
           pw.Spacer(),
+          if (shownMessages.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.fromLTRB(28, 0, 28, 10),
+              child: billMessagesBox(shownMessages),
+            ),
           pw.Container(
             color: _pale,
             padding: const pw.EdgeInsets.fromLTRB(28, 10, 28, 12),

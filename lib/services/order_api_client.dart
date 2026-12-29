@@ -607,6 +607,18 @@ class OrderApiClient {
     );
   }
 
+  /// The bill messages for this order's receipt (`GET
+  /// /v1/orders/{id}/receipt-messages`, 2026-12-29): wishes or offers
+  /// set by Sudhamrtam, at most two.
+  Future<List<String>> fetchReceiptMessages(String orderId) async {
+    final response = await _send('GET', 'v1/orders/$orderId/receipt-messages');
+    final list = _paymentJson(response)['messages'] as List? ?? const [];
+    return [
+      for (final m in list)
+        if (m is String) m,
+    ];
+  }
+
   /// The customer's recent orders as the server sends them (`GET
   /// /v1/orders`, newest first), also those placed on another phone,
   /// the website or by staff.
