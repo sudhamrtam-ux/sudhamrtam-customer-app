@@ -87,7 +87,12 @@ String billLitres(int ml) => '${(ml / 1000).toStringAsFixed(2)} L';
       _green,
     );
   }
+  // Disputed: Sudhamrtam is checking it (2026-12-29).
+  if (bill.isUnpaid && bill.disputed) {
+    return (tr('Under review'), Colors.blueGrey.shade700);
+  }
   if (bill.overdue) return (tr('Overdue'), Colors.red.shade700);
+  if (bill.isPartPaid) return (tr('Part paid'), Colors.orange.shade800);
   return (tr('Payment due'), Colors.orange.shade800);
 }
 
@@ -153,7 +158,7 @@ class _MilkBillsReminderState extends State<MilkBillsReminder> {
     final unpaid = bills.where((b) => b.isUnpaid).toList();
     if (unpaid.isEmpty && widget.unpaidOnly) return const SizedBox.shrink();
     final overdue = unpaid.any((b) => b.overdue);
-    final total = unpaid.fold(0, (sum, b) => sum + b.totalPaise);
+    final total = unpaid.fold(0, (sum, b) => sum + b.leftPaise);
 
     final String title;
     final String subtitle;
@@ -164,9 +169,11 @@ class _MilkBillsReminderState extends State<MilkBillsReminder> {
       final bill = unpaid.single;
       title = tr('{month} milk bill: {amount}', {
         'month': billMonthLabel(bill.month),
-        'amount': billRupees(bill.totalPaise),
+        'amount': billRupees(bill.leftPaise),
       });
-      subtitle = bill.overdue
+      subtitle = bill.disputed
+          ? tr('Under review. Tap to see the bill.')
+          : bill.overdue
           ? tr('Was due by {dueDate}. Tap to pay.', {
               'dueDate': billDateLabel(bill.dueDate!),
             })
@@ -557,6 +564,13 @@ class _BillCard extends StatelessWidget {
                     tr('{items} extra item(s)', {'items': bill.items.length}),
                 ].join(', '),
               ),
+              if (bill.isPartPaid)
+                Text(
+                  tr('{amount} left to pay', {
+                    'amount': billRupees(bill.balancePaise),
+                  }),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               const SizedBox(height: 4),
               _StatusPill(bill),
             ],
@@ -606,6 +620,14 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
         month: fresh.month,
         status: fresh.status,
         totalPaise: fresh.totalPaise,
+        duePaise: fresh.duePaise,
+        partPaidPaise: fresh.partPaidPaise,
+        balancePaise: fresh.balancePaise,
+        disputed: fresh.disputed,
+        creditPaise: fresh.creditPaise,
+        returnCreditPaise: fresh.returnCreditPaise,
+        freeDays: fresh.freeDays,
+        freePaise: fresh.freePaise,
         subtotalPaise: fresh.subtotalPaise,
         discountPaise: fresh.discountPaise,
         discountPercentBp: fresh.discountPercentBp,
@@ -762,11 +784,22 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                 ),
               ),
             Text(
-              billRupees(bill.totalPaise),
+              // What is left once part paid (2026-12-29).
+              billRupees(bill.isUnpaid ? bill.balancePaise : bill.totalPaise),
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
+            if (bill.isPartPaid)
+              Text(
+                tr('{paid} paid so far of {amount}. {left} left to pay.', {
+                  'paid': billRupees(bill.partPaidPaise),
+                  'amount': billRupees(bill.duePaise),
+                  'left': billRupees(bill.balancePaise),
+                }),
+                key: const Key('billPartPaid'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             const SizedBox(height: 4),
             Row(
               children: [
@@ -810,6 +843,22 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
             if (bill.status == 'cancelled')
               Text(tr('This bill was cancelled by Sudhamrtam.'))
             else if (bill.isUnpaid) ...[
+              if (bill.disputed)
+                Container(
+                  key: const Key('billUnderReview'),
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECEFF1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    tr(
+                      'Sudhamrtam is checking this bill with you. Reminders '
+                      'are paused until it is sorted. You can still pay it.',
+                    ),
+                  ),
+                ),
               if (_message != null)
                 Container(
                   key: const Key('billPaymentMessage'),
@@ -838,7 +887,7 @@ class _MilkBillScreenState extends State<MilkBillScreen> {
                       )
                     : Text(
                         tr('Pay {totalPaise} online', {
-                          'totalPaise': billRupees(bill.totalPaise),
+                          'totalPaise': billRupees(bill.balancePaise),
                         }),
                       ),
               ),

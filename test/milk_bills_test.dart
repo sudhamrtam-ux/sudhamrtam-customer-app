@@ -316,6 +316,21 @@ void main() {
       expect(find.text('Due by 8 Nov 2026. Tap to pay.'), findsOneWidget);
     });
 
+    testWidgets('part paid or under review (2026-12-29)', (tester) async {
+      server.bills = [
+        {...billJson(), 'part_paid_paise': 8000, 'balance_paise': 15000},
+      ];
+      await show(tester, MilkBillsReminder(api: api));
+      expect(find.text('October 2026 milk bill: ₹150'), findsOneWidget);
+
+      server.bills = [
+        {...billJson(), 'disputed': true},
+      ];
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, MilkBillsReminder(api: api));
+      expect(find.text('Under review. Tap to see the bill.'), findsOneWidget);
+    });
+
     testWidgets('overdue says so; milk is not mentioned as stopped', (
       tester,
     ) async {
@@ -1055,6 +1070,33 @@ void main() {
         find.text('You can also pay in cash to Sudhamrtam staff.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('part paid to staff: what is left, and Pay asks only that '
+        '(2026-12-29)', (tester) async {
+      server.bills = [
+        {...billJson(), 'part_paid_paise': 8000, 'balance_paise': 15000},
+      ];
+      await openBill(tester, FakeLauncher(const PaymentLaunchFinished()));
+      expect(find.text('₹150'), findsOneWidget);
+      expect(
+        find.text('₹80 paid so far of ₹230. ₹150 left to pay.'),
+        findsOneWidget,
+      );
+      expect(find.text('Part paid'), findsOneWidget);
+      expect(find.text('Pay ₹150 online'), findsOneWidget);
+      expect(find.byKey(const Key('billUnderReview')), findsNothing);
+    });
+
+    testWidgets('disputed: under review, still payable', (tester) async {
+      server.bills = [
+        {...billJson(overdue: true), 'disputed': true},
+      ];
+      await openBill(tester, FakeLauncher(const PaymentLaunchFinished()));
+      expect(find.text('Under review'), findsOneWidget);
+      expect(find.text('Overdue'), findsNothing);
+      expect(find.byKey(const Key('billUnderReview')), findsOneWidget);
+      expect(find.text('Pay ₹230 online'), findsOneWidget);
     });
 
     testWidgets('pays online; only the server says it is paid', (tester) async {

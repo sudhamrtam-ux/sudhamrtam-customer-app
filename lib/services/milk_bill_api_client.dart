@@ -150,6 +150,19 @@ class MilkBill {
   /// What is paid: actual amount − discount + GST.
   final int totalPaise;
 
+  /// What the bill asks: the total less what earlier part bills paid.
+  final int duePaise;
+
+  /// Paid so far in parts, to Sudhamrtam staff (2026-12-29).
+  final int partPaidPaise;
+
+  /// What is left to pay (0 once paid); online payment asks this.
+  final int balancePaise;
+
+  /// The customer told Sudhamrtam the bill is wrong: under review,
+  /// no reminders until it is sorted (2026-12-29).
+  final bool disputed;
+
   /// Actual amount: the delivered milk at its price.
   final int subtotalPaise;
   final int discountPaise;
@@ -205,16 +218,32 @@ class MilkBill {
     required this.lines,
     this.items = const [],
     this.periodEnd,
-  }) : subtotalPaise = subtotalPaise ?? totalPaise;
+    int? duePaise,
+    this.partPaidPaise = 0,
+    int? balancePaise,
+    this.disputed = false,
+  }) : subtotalPaise = subtotalPaise ?? totalPaise,
+       duePaise = duePaise ?? totalPaise,
+       balancePaise = balancePaise ?? duePaise ?? totalPaise;
 
   bool get isPaid => status == 'paid';
   bool get isUnpaid => status == 'issued';
+
+  /// Unpaid and something already paid in parts.
+  bool get isPartPaid => isUnpaid && partPaidPaise > 0;
+
+  /// What is left to pay on an unpaid bill.
+  int get leftPaise => isUnpaid ? balancePaise : 0;
 
   factory MilkBill.fromJson(Map<String, dynamic> json) => MilkBill(
     id: json['id'] as String,
     month: json['month'] as String,
     status: json['status'] as String,
     totalPaise: json['total_paise'] as int,
+    duePaise: json['due_paise'] as int?,
+    partPaidPaise: json['part_paid_paise'] as int? ?? 0,
+    balancePaise: json['balance_paise'] as int?,
+    disputed: json['disputed'] as bool? ?? false,
     subtotalPaise: json['subtotal_paise'] as int?,
     discountPaise: json['discount_paise'] as int? ?? 0,
     discountPercentBp: json['discount_percent_bp'] as int?,

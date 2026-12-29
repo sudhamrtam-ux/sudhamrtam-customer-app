@@ -751,6 +751,15 @@ const teluguWords = <String, String>{
   'This bill was cancelled by Sudhamrtam.':
       'ఈ బిల్లును Sudhamrtam రద్దు చేసింది.',
   'Pay {totalPaise} online': '{totalPaise} ఆన్‌లైన్‌లో చెల్లించండి',
+  // Bill collections (2026-12-29).
+  'Under review': 'పరిశీలనలో ఉంది',
+  'Part paid': 'కొంత చెల్లించారు',
+  'Under review. Tap to see the bill.':
+      'పరిశీలనలో ఉంది. బిల్లు చూడటానికి నొక్కండి.',
+  '{amount} left to pay': 'ఇంకా {amount} చెల్లించాలి',
+  '{paid} paid so far of {amount}. {left} left to pay.':
+      '{amount}లో ఇప్పటివరకు {paid} చెల్లించారు. ఇంకా {left} చెల్లించాలి.',
+  'Sudhamrtam is checking this bill with you. Reminders are paused until it is sorted. You can still pay it.': 'Sudhamrtam ఈ బిల్లును మీతో కలిసి పరిశీలిస్తోంది. ఇది తేలే వరకు గుర్తు చేయడం ఆపబడింది. మీరు ఇప్పటికీ చెల్లించవచ్చు.',
   'Check Payment': 'చెల్లింపు తనిఖీ',
   'You can also pay in cash to Sudhamrtam staff.':
       'Sudhamrtam సిబ్బందికి నగదుగా కూడా చెల్లించవచ్చు.',
