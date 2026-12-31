@@ -99,6 +99,7 @@ class CheckoutValidator {
     switch (paymentMethod) {
       case OrderPaymentMethod.online:
       case OrderPaymentMethod.cashOnDelivery:
+      case OrderPaymentMethod.monthlyBill:
         break;
     }
 

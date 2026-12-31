@@ -4,6 +4,7 @@ import '../../models/customer_order.dart';
 import '../../services/order_api_client.dart';
 import '../checkout/order_destination.dart';
 import '../orders/order_status_labels.dart';
+import 'move_to_milk_bill.dart';
 import 'payment_screen.dart';
 import '../../core/lang.dart';
 
@@ -105,9 +106,11 @@ class _OrderPaymentStatusViewState extends State<OrderPaymentStatusView> {
                 ),
               ),
               Text(
-                status.paymentMethod == 'online'
-                    ? tr('Online Payment')
-                    : tr('Cash on Delivery / Pickup'),
+                switch (status.paymentMethod) {
+                  'online' => tr('Online Payment'),
+                  'monthly_bill' => tr('On your monthly milk bill'),
+                  _ => tr('Cash on Delivery / Pickup'),
+                },
                 key: const Key('orderPaymentMethod'),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
@@ -154,6 +157,26 @@ class _OrderPaymentStatusViewState extends State<OrderPaymentStatusView> {
               'Or pay the delivery partner in cash or UPI. Paying online is open until 9 PM the day before delivery.',
             ),
             style: TextStyle(color: Colors.black54, fontSize: 12),
+          ),
+        ],
+        // Subscribers: on the milk bill instead (2026-12-31).
+        if (status.canMoveToMilkBill) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('orderMoveToMilkBill'),
+            onPressed: () async {
+              final api = widget.api;
+              if (api == null) return;
+              final moved = await moveOrderToMilkBill(
+                context,
+                api: api,
+                order: widget.order,
+                orderRef: status.orderRef,
+              );
+              if (moved && mounted) _load();
+            },
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: Text(tr('Move to milk bill')),
           ),
         ],
       ],

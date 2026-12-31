@@ -1619,4 +1619,25 @@ const teluguWords = <String, String>{
   'Last 30 days': 'గత 30 రోజులు',
   'Last 3 months': 'గత 3 నెలలు',
   'Last 6 months': 'గత 6 నెలలు',
+  // Shop orders on the milk bill (2026-12-31).
+  'On your milk bill': 'మీ పాల బిల్లులో',
+  'On your monthly milk bill': 'మీ నెలవారీ పాల బిల్లులో',
+  'Add to my milk bill': 'నా పాల బిల్లులో జోడించండి',
+  'Nothing to pay at the door': 'ఇంటి వద్ద ఏమీ చెల్లించనవసరం లేదు',
+  'Nothing to pay at the door. It comes on your monthly milk bill.':
+      'ఇంటి వద్ద ఏమీ చెల్లించనవసరం లేదు. ఇది మీ నెలవారీ పాల బిల్లులో వస్తుంది.',
+  'Ready to place your order. It is sent to Sudhamrtam and added to your monthly milk bill.': 'మీ ఆర్డర్ సిద్ధం. ఇది Sudhamrtamకు వెళ్తుంది, మీ నెలవారీ పాల బిల్లులో జోడించబడుతుంది.',
+  'Your order is sent to Sudhamrtam. It goes on your monthly milk bill.':
+      'మీ ఆర్డర్ Sudhamrtamకు వెళ్తుంది. ఇది మీ నెలవారీ పాల బిల్లులో వస్తుంది.',
+  'Add to your milk bill?': 'మీ పాల బిల్లులో జోడించాలా?',
+  '{order} goes on your monthly milk bill. Nothing to pay at the door.': '{order} మీ నెలవారీ పాల బిల్లులో వస్తుంది. ఇంటి వద్ద ఏమీ చెల్లించనవసరం లేదు.',
+  'Add to milk bill': 'పాల బిల్లులో జోడించండి',
+  '{order} is on your milk bill.': '{order} మీ పాల బిల్లులో ఉంది.',
+  'Move to milk bill': 'పాల బిల్లుకు మార్చండి',
+  'The milk bill is for customers with a milk subscription. Please choose Cash on Delivery.': 'పాల బిల్లు పాల సబ్‌స్క్రిప్షన్ ఉన్న కస్టమర్లకు మాత్రమే. దయచేసి క్యాష్ ఆన్ డెలివరీ ఎంచుకోండి.',
+  'Only a Cash on Delivery order can go on the milk bill.':
+      'క్యాష్ ఆన్ డెలివరీ ఆర్డర్ మాత్రమే పాల బిల్లులో జోడించవచ్చు.',
+  'After 9 PM the day before delivery the order is on the delivery run. Our delivery partner can add it to your milk bill at the door.': 'డెలివరీకి ముందు రోజు రాత్రి 9 తర్వాత ఆర్డర్ డెలివరీ జాబితాలో ఉంటుంది. మా డెలివరీ భాగస్వామి ఇంటి వద్దే దీన్ని మీ పాల బిల్లులో జోడించగలరు.',
+  'This order can no longer be changed.': 'ఈ ఆర్డర్‌ను ఇక మార్చలేరు.',
+  'This order is already paid.': 'ఈ ఆర్డర్‌కు ఇప్పటికే చెల్లించారు.',
 };

@@ -142,6 +142,10 @@ class OrderPaymentStatus {
   /// its delivery list is fixed (server's rule, 2026-11-26).
   final bool canPayOnline;
 
+  /// A Cash on Delivery order the customer may still put on their milk
+  /// bill: subscribers, until its delivery list is fixed (2026-12-31).
+  final bool canMoveToMilkBill;
+
   const OrderPaymentStatus({
     required this.paymentMethod,
     required this.paymentStatus,
@@ -150,6 +154,7 @@ class OrderPaymentStatus {
     this.orderRef,
     this.canCancel = false,
     this.canPayOnline = false,
+    this.canMoveToMilkBill = false,
     this.parts = const [],
     this.refundDuePaise = 0,
     this.returnUntil,
@@ -180,6 +185,9 @@ class OrderPaymentStatus {
   bool get isCashOnDelivery => paymentStatus == 'due_on_delivery';
   bool get isCancelledUnpaid => paymentStatus == 'not_paid';
 
+  /// On the monthly milk bill: nothing to pay at the door (2026-12-31).
+  bool get isOnMilkBill => paymentStatus == 'on_bill';
+
   factory OrderPaymentStatus.fromOrderJson(Map<String, dynamic> order) {
     final due = order['payment_due_at'] as String?;
     return OrderPaymentStatus(
@@ -190,6 +198,7 @@ class OrderPaymentStatus {
       paymentDueAt: due == null ? null : DateTime.parse(due),
       canCancel: order['can_cancel'] as bool? ?? false,
       canPayOnline: order['can_pay_online'] as bool? ?? false,
+      canMoveToMilkBill: order['can_move_to_milk_bill'] as bool? ?? false,
       refundDuePaise: (order['refund_due_paise'] as num?)?.toInt() ?? 0,
       returnUntil: order['return_until'] is String
           ? DateTime.tryParse(order['return_until'] as String)
@@ -351,6 +360,7 @@ class OrderApiClient {
     'payment_method': switch (order.paymentMethod) {
       OrderPaymentMethod.cashOnDelivery => 'cash_on_delivery',
       OrderPaymentMethod.online => 'online',
+      OrderPaymentMethod.monthlyBill => 'monthly_bill',
     },
     'address_id': order.addressId,
     'recipient_name': order.recipientName,
@@ -585,6 +595,27 @@ class OrderApiClient {
     return OrderPaymentStatus.fromOrderJson(
       _paymentJson(response)['order'] as Map<String, dynamic>,
     );
+  }
+
+  /// Puts a Cash on Delivery order on the customer's monthly milk bill
+  /// (`POST /v1/orders/{id}/milk-bill`, 2026-12-31).
+  Future<OrderPaymentStatus> moveToMilkBill(String orderId) async {
+    final response = await _send('POST', 'v1/orders/$orderId/milk-bill');
+    return OrderPaymentStatus.fromOrderJson(
+      _paymentJson(response)['order'] as Map<String, dynamic>,
+    );
+  }
+
+  /// The payment methods this customer can choose (`GET
+  /// /v1/me/payment-methods`): also "monthly_bill" with a milk
+  /// subscription (2026-12-31).
+  Future<List<String>> fetchMyPaymentMethods() async {
+    final response = await _send('GET', 'v1/me/payment-methods');
+    final list = _paymentJson(response)['payment_methods'] as List? ?? const [];
+    return [
+      for (final m in list)
+        if (m is String) m,
+    ];
   }
 
   /// Changes an unpaid online order to Cash on Delivery.

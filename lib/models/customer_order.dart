@@ -3,8 +3,9 @@ import 'order_item.dart';
 /// How the customer receives the order.
 enum FulfillmentMethod { delivery, pickup }
 
-/// Customer's selected payment method.
-enum OrderPaymentMethod { online, cashOnDelivery }
+/// Customer's selected payment method. [monthlyBill]: on the monthly
+/// milk bill, for customers with a milk subscription (2026-12-31).
+enum OrderPaymentMethod { online, cashOnDelivery, monthlyBill }
 
 /// Current lifecycle status of an order.
 enum OrderStatus {

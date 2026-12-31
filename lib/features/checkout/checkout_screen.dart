@@ -40,10 +40,14 @@ class CheckoutScreen extends StatefulWidget {
     PhoneAuthGateway? auth,
     Future<OrderRules> Function()? loadRules,
     CouponCheck? checkCoupon,
+    Future<List<String>> Function()? loadMyPaymentMethods,
   }) : sendsToServer = sendsToServer ?? OrderDestination.sendsToServer,
        auth = auth ?? sudhamrtamAuth,
        loadRules = loadRules ?? OrderDestination.server?.fetchRules,
-       checkCoupon = checkCoupon ?? OrderDestination.server?.checkCoupon;
+       checkCoupon = checkCoupon ?? OrderDestination.server?.checkCoupon,
+       loadMyPaymentMethods =
+           loadMyPaymentMethods ??
+           OrderDestination.server?.fetchMyPaymentMethods;
 
   /// Without a server, local test orders are allowed only in
   /// debug builds. They are saved on this phone only, are not
@@ -63,6 +67,10 @@ class CheckoutScreen extends StatefulWidget {
   /// Checks a discount coupon with the server (2026-12-03); null: no
   /// coupons (no server).
   final CouponCheck? checkCoupon;
+
+  /// The payment methods of the signed-in customer: also the monthly
+  /// milk bill with a milk subscription (2026-12-31); null: no server.
+  final Future<List<String>> Function()? loadMyPaymentMethods;
 
   /// Optional overrides for deterministic testing.
   final DurableCheckoutCoordinator? coordinator;
@@ -92,6 +100,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   FulfillmentMethod _fulfillmentMethod = FulfillmentMethod.delivery;
 
   OrderPaymentMethod _paymentMethod = OrderPaymentMethod.cashOnDelivery;
+
+  /// The customer has a milk subscription, so the order can go on the
+  /// monthly milk bill (owner decisions 2026-12-31).
+  bool _milkBillOffered = false;
 
   List<CustomerAddress> _savedAddresses = [];
   String? _selectedAddressId;
@@ -424,6 +436,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool get _onlineOffered =>
       _serverMode && (_rules?.offersOnlinePayment ?? false);
 
+  /// The order goes on the monthly milk bill (2026-12-31).
+  bool get _paysOnMilkBill =>
+      _paymentMethod == OrderPaymentMethod.monthlyBill && _milkBillOffered;
+
   /// An online order would be placed and paid on the next screen.
   bool get _paysOnline =>
       _paymentMethod == OrderPaymentMethod.online && _onlineOffered;
@@ -451,6 +467,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.initState();
     _loadSavedAddresses();
     _loadRules();
+    _loadMyPaymentMethods();
+  }
+
+  Future<void> _loadMyPaymentMethods() async {
+    final load = widget.loadMyPaymentMethods;
+    if (load == null || !_signedIn) return;
+    try {
+      final methods = await load();
+      if (!mounted) return;
+      setState(() {
+        _milkBillOffered = methods.contains('monthly_bill');
+        if (!_milkBillOffered &&
+            _paymentMethod == OrderPaymentMethod.monthlyBill) {
+          _paymentMethod = OrderPaymentMethod.cashOnDelivery;
+        }
+      });
+    } catch (_) {
+      // Offline or signed out: Cash on Delivery and online stay.
+    }
   }
 
   Future<void> _loadRules() async {
@@ -477,6 +512,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     // Signing in replaces the phone's addresses with the account's.
     await sudhamrtamAccount.syncNow();
     if (mounted) await _loadSavedAddresses();
+    if (mounted) await _loadMyPaymentMethods();
   }
 
   Future<void> _editAddress(CustomerAddress address) async {
@@ -1113,6 +1149,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _optionCard({
+    Key? key,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -1120,6 +1157,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required VoidCallback onTap,
   }) {
     return Card(
+      key: key,
       color: selected ? const Color(0xFFF5F8F0) : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -1467,13 +1505,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ? tr('Home Delivery')
         : tr('Store Pickup');
 
-    final paymentText = _paymentMethod == OrderPaymentMethod.online
-        ? (_serverMode
-              ? tr('Pay Online (UPI / Card / Net Banking)')
-              : tr('Online Payment'))
-        : _serverMode
-        ? tr('Cash on Delivery')
-        : tr('Cash on Delivery / Pickup');
+    final paymentText = _paymentText;
 
     final rules = _rules;
 
@@ -1716,6 +1748,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ? tr(
                     'Ready to place your order. You pay online on the next screen.',
                   )
+                : _serverMode && _paysOnMilkBill
+                ? tr(
+                    'Ready to place your order. It is sent to Sudhamrtam and added to your monthly milk bill.',
+                  )
                 : _serverMode
                 ? tr(
                     'Ready to place your order. It is sent to Sudhamrtam and paid in cash on delivery.',
@@ -1743,6 +1779,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ? tr(
                 'Your order is sent to Sudhamrtam. You pay online on the next screen.',
               )
+            : _paysOnMilkBill
+            ? tr(
+                'Your order is sent to Sudhamrtam. It goes on your monthly milk bill.',
+              )
             : tr('Your order is sent to Sudhamrtam. Cash on Delivery.'))
       : widget.enableTestOrders
       ? tr(
@@ -1754,6 +1794,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ? (_serverMode
             ? tr('Pay Online (UPI / Card / Net Banking)')
             : tr('Online Payment'))
+      : _paysOnMilkBill
+      ? tr('On your monthly milk bill')
       : _serverMode
       ? tr('Cash on Delivery')
       : tr('Cash on Delivery / Pickup');
@@ -2028,6 +2070,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   selected: _paymentMethod == OrderPaymentMethod.online,
                   onTap: () => setState(
                     () => _paymentMethod = OrderPaymentMethod.online,
+                  ),
+                ),
+              ],
+              if (_serverMode && _milkBillOffered) ...[
+                const SizedBox(width: 12),
+                option(
+                  key: const Key('checkout-option-milk-bill'),
+                  title: tr('Add to my milk bill'),
+                  subtitle: tr('Nothing to pay at the door'),
+                  icon: Icons.receipt_long_outlined,
+                  selected: _paymentMethod == OrderPaymentMethod.monthlyBill,
+                  onTap: () => setState(
+                    () => _paymentMethod = OrderPaymentMethod.monthlyBill,
                   ),
                 ),
               ],
@@ -2316,7 +2371,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   (checkoutReady &&
                       !sudhamrtamCart.isCheckoutLocked &&
                       (_paymentMethod == OrderPaymentMethod.cashOnDelivery ||
-                          _paysOnline)));
+                          _paysOnline ||
+                          _paysOnMilkBill)));
 
           final placeOrderLabel = !_ordersEnabled
               ? tr('Ordering unavailable in this version')
@@ -2564,6 +2620,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   onTap: () {
                     setState(() {
                       _paymentMethod = OrderPaymentMethod.online;
+                    });
+                  },
+                ),
+
+              // Subscribers: on the monthly milk bill (2026-12-31).
+              if (_serverMode && _milkBillOffered)
+                _optionCard(
+                  key: const Key('checkout-option-milk-bill'),
+                  title: tr('Add to my milk bill'),
+                  subtitle: tr(
+                    'Nothing to pay at the door. It comes on your monthly milk bill.',
+                  ),
+                  icon: Icons.receipt_long_outlined,
+                  selected: _paymentMethod == OrderPaymentMethod.monthlyBill,
+                  onTap: () {
+                    setState(() {
+                      _paymentMethod = OrderPaymentMethod.monthlyBill;
                     });
                   },
                 ),

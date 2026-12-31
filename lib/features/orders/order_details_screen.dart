@@ -89,6 +89,8 @@ class OrderDetailsScreen extends StatelessWidget {
         return tr('Online Payment');
       case OrderPaymentMethod.cashOnDelivery:
         return tr('Cash on Delivery / Pickup');
+      case OrderPaymentMethod.monthlyBill:
+        return tr('On your monthly milk bill');
     }
   }
 

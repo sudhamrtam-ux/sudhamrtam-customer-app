@@ -235,7 +235,7 @@ void main() {
       await old.close();
 
       final db = await MilkDatabaseService.instance.database;
-      expect(await db.getVersion(), 27);
+      expect(await db.getVersion(), MilkDatabaseService.databaseVersion);
       final loaded = await MilkSubscriptionRepository().loadSubscriptions();
       expect(loaded.single.vacationDates, [nov(20)]);
       expect(loaded.single.restartDates, isEmpty);

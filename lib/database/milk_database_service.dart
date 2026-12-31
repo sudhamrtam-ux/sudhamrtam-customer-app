@@ -33,12 +33,14 @@ import 'package:sqflite/sqflite.dart';
 /// Version 26: A discount coupon on orders (owner request 2026-12-03).
 /// Version 27: Vacation days after which alternate days start again
 /// (owner decision 2026-12-21).
+/// Version 28: Orders paid with the monthly milk bill (owner decisions
+/// 2026-12-31): payment method 'monthlyBill' (orders table rebuilt).
 class MilkDatabaseService {
   MilkDatabaseService._();
   static const String checkoutReconciliationsTable = 'checkout_reconciliations';
   static final MilkDatabaseService instance = MilkDatabaseService._();
   static const String databaseName = 'sudhamrtam_milk.db';
-  static const int databaseVersion = 27;
+  static const int databaseVersion = 28;
   static const String orderRefsTable = 'order_refs';
   static const String catalogCacheTable = 'catalog_cache';
   static const String appSettingsTable = 'app_settings';
@@ -295,6 +297,73 @@ class MilkDatabaseService {
 
     if (oldVersion < 27) {
       await _addPlanRestartDatesColumn(db);
+    }
+
+    if (oldVersion < 28) {
+      await _allowMilkBillOrders(db);
+    }
+  }
+
+  /// Version 28 (owner decisions 2026-12-31): an order may be paid
+  /// with the monthly milk bill. SQLite cannot change a CHECK, so the
+  /// orders table is rebuilt with every column and row as it is. Its
+  /// items are kept aside first, so dropping the old table cascades
+  /// nothing, and put back as they were.
+  Future<void> _allowMilkBillOrders(Database db) async {
+    Future<String> tableSql(String table) async {
+      final rows = await db.rawQuery(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [table],
+      );
+      return rows.isEmpty ? '' : rows.single['sql'] as String? ?? '';
+    }
+
+    final ordersSql = await tableSql(ordersTable);
+    if (ordersSql.isEmpty || ordersSql.contains("'monthlyBill'")) return;
+    final itemsSql = await tableSql(orderItemsTable);
+
+    const itemsBackup = '${orderItemsTable}_v28_rows';
+    await db.execute('DROP TABLE IF EXISTS $itemsBackup');
+    if (itemsSql.isNotEmpty) {
+      await db.execute(
+        'CREATE TABLE $itemsBackup AS SELECT * FROM $orderItemsTable',
+      );
+      await db.execute('DROP TABLE $orderItemsTable');
+    }
+
+    const rebuilt = '${ordersTable}_v28';
+    await db.execute('DROP TABLE IF EXISTS $rebuilt');
+    await db.execute(
+      ordersSql
+          .replaceFirst(
+            RegExp(
+              r'CREATE TABLE\s+(IF NOT EXISTS\s+)?"?' + ordersTable + r'"?',
+            ),
+            'CREATE TABLE $rebuilt',
+          )
+          .replaceFirstMapped(
+            RegExp(r"'cashOnDelivery'(\s*)\)"),
+            (m) => "'cashOnDelivery', 'monthlyBill'${m[1]})",
+          ),
+    );
+    await db.execute('INSERT INTO $rebuilt SELECT * FROM $ordersTable');
+    await db.execute('DROP TABLE $ordersTable');
+    await db.execute('ALTER TABLE $rebuilt RENAME TO $ordersTable');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_customer_orders_created '
+      'ON $ordersTable(created_at)',
+    );
+
+    if (itemsSql.isNotEmpty) {
+      await db.execute(itemsSql);
+      await db.execute(
+        'INSERT INTO $orderItemsTable SELECT * FROM $itemsBackup',
+      );
+      await db.execute('DROP TABLE $itemsBackup');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_customer_order_items_order '
+        'ON $orderItemsTable(order_id)',
+      );
     }
   }
 
@@ -748,7 +817,8 @@ class MilkDatabaseService {
           CHECK (
             payment_method IN (
               'online',
-              'cashOnDelivery'
+              'cashOnDelivery',
+              'monthlyBill'
             )
           ),
         status TEXT NOT NULL DEFAULT 'pending'

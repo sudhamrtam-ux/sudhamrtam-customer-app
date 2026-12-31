@@ -180,6 +180,7 @@ void main() {
     WidgetTester tester, {
     OrderRules serverRules = rules,
     CouponCheck? checkCoupon,
+    List<String>? myPaymentMethods,
   }) async {
     tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 1;
@@ -194,6 +195,9 @@ void main() {
           auth: auth,
           loadRules: () async => serverRules,
           checkCoupon: checkCoupon,
+          loadMyPaymentMethods: myPaymentMethods == null
+              ? null
+              : () async => myPaymentMethods,
           orderSession: CheckoutOrderSession(
             loadPendingOrder: () async => null,
           ),
@@ -391,6 +395,41 @@ void main() {
     await pump(tester);
 
     expect(find.text('Pay Online'), findsNothing);
+  });
+
+  testWidgets('subscribers may put the order on the milk bill (2026-12-31)', (
+    tester,
+  ) async {
+    await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+    await pump(
+      tester,
+      myPaymentMethods: const ['cash_on_delivery', 'monthly_bill'],
+    );
+
+    expect(find.text('Add to my milk bill'), findsOneWidget);
+    await tester.tap(find.text('Add to my milk bill'));
+    await tester.pump();
+    expect(
+      find.text(
+        'Your order is sent to Sudhamrtam. It goes on your monthly milk bill.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(button('Place Order'));
+    await tester.pump();
+    expect(
+      coordinator.received.single.paymentMethod,
+      OrderPaymentMethod.monthlyBill,
+    );
+  });
+
+  testWidgets('without a milk subscription there is no milk bill choice', (
+    tester,
+  ) async {
+    await tester.runAsync(() => setUpAddress(areaId: 'nizampet'));
+    await pump(tester, myPaymentMethods: const ['cash_on_delivery']);
+    expect(find.text('Add to my milk bill'), findsNothing);
   });
 
   testWidgets('signing in is required', (tester) async {

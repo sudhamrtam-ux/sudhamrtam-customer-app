@@ -46,9 +46,11 @@ CustomerOrder? customerOrderFromServer(Map<String, dynamic> json) {
       fulfillmentMethod: json['fulfillment'] == 'pickup'
           ? FulfillmentMethod.pickup
           : FulfillmentMethod.delivery,
-      paymentMethod: json['payment_method'] == 'online'
-          ? OrderPaymentMethod.online
-          : OrderPaymentMethod.cashOnDelivery,
+      paymentMethod: switch (json['payment_method']) {
+        'online' => OrderPaymentMethod.online,
+        'monthly_bill' => OrderPaymentMethod.monthlyBill,
+        _ => OrderPaymentMethod.cashOnDelivery,
+      },
       // Not delivered and the rest: the card shows the server's status.
       status: switch (json['status']) {
         'delivered' => OrderStatus.delivered,

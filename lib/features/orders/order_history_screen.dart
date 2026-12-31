@@ -13,6 +13,7 @@ import '../../models/product.dart';
 import '../../services/order_api_client.dart';
 import '../../services/returns_api_client.dart';
 import '../checkout/order_destination.dart';
+import '../payment/move_to_milk_bill.dart';
 import '../payment/payment_screen.dart';
 import '../shop/product_image.dart';
 import '../../services/support_api_client.dart';
@@ -874,6 +875,19 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     if (mounted) await _refreshOrders();
   }
 
+  /// Puts a Cash on Delivery order on the milk bill (2026-12-31).
+  Future<void> _moveToMilkBill(CustomerOrder order) async {
+    final api = widget.api;
+    if (api == null) return;
+    final moved = await moveOrderToMilkBill(
+      context,
+      api: api,
+      order: order,
+      orderRef: _payments[order.id]?.orderRef,
+    );
+    if (moved && mounted) await _refreshOrders();
+  }
+
   Future<void> _cancel(CustomerOrder order) async {
     final api = widget.api;
     if (api == null) return;
@@ -967,6 +981,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
           ),
           icon: const Icon(Icons.credit_card, size: 18),
           label: Text(tr('Pay online now')),
+        ),
+      // Subscribers: on the milk bill instead (2026-12-31).
+      if (widget.api != null &&
+          (_payments[order.id]?.canMoveToMilkBill ?? false))
+        OutlinedButton.icon(
+          key: Key('move-to-milk-bill-${order.id}'),
+          onPressed: () => _moveToMilkBill(order),
+          style: style,
+          icon: const Icon(Icons.receipt_long_outlined, size: 18),
+          label: Text(tr('Move to milk bill')),
         ),
       // Track order (2026-12-26): orders the server knows.
       if ((widget.returns?.isSignedIn ?? false) &&

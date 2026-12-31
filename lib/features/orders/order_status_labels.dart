@@ -77,6 +77,13 @@ StatusLabel paymentLabel(CustomerOrder order, OrderPaymentStatus? server) {
     if (server.isCancelledUnpaid) {
       return const StatusLabel('Not paid', Colors.red, Icons.money_off);
     }
+    if (server.isOnMilkBill) {
+      return const StatusLabel(
+        'On your milk bill',
+        _green,
+        Icons.receipt_long_outlined,
+      );
+    }
     return const StatusLabel(
       'Cash on Delivery',
       Colors.black87,
@@ -84,17 +91,23 @@ StatusLabel paymentLabel(CustomerOrder order, OrderPaymentStatus? server) {
     );
   }
 
-  return order.paymentMethod == OrderPaymentMethod.online
-      ? const StatusLabel(
-          'Online payment',
-          Colors.black54,
-          Icons.credit_card_outlined,
-        )
-      : const StatusLabel(
-          'Cash on Delivery',
-          Colors.black87,
-          Icons.payments_outlined,
-        );
+  return switch (order.paymentMethod) {
+    OrderPaymentMethod.online => const StatusLabel(
+      'Online payment',
+      Colors.black54,
+      Icons.credit_card_outlined,
+    ),
+    OrderPaymentMethod.monthlyBill => const StatusLabel(
+      'On your milk bill',
+      _green,
+      Icons.receipt_long_outlined,
+    ),
+    OrderPaymentMethod.cashOnDelivery => const StatusLabel(
+      'Cash on Delivery',
+      Colors.black87,
+      Icons.payments_outlined,
+    ),
+  };
 }
 
 /// The order status to show: the server's "cancelled" (by staff, or an
