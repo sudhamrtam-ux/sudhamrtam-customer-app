@@ -1851,6 +1851,34 @@ String milkTotalText(List<MilkSubscription> plans) {
         note;
   }
 
+  // A different amount on some days (2026-12-31): chosen weekdays
+  // only, so the litres of each weekday: "0.5 L Mon–Fri, 1.5 L Sat, Sun".
+  final byWeekday = active.every(
+    (s) => s.frequency == MilkDeliveryFrequency.selectedDays,
+  );
+  final linked = [
+    for (final (i, a) in active.indexed)
+      for (final b in active.skip(i + 1))
+        if (a.shift == b.shift && neverSameDay(a, b)) true,
+  ].isNotEmpty;
+  if (byWeekday && linked) {
+    final perDay = {
+      for (var d = 1; d <= 7; d++)
+        d: active
+            .where((s) => s.selectedWeekdays.contains(d))
+            .fold<int>(0, (sum, s) => sum + s.quantityMl),
+    };
+    final groups = <int, List<int>>{};
+    for (final MapEntry(key: day, value: ml) in perDay.entries) {
+      if (ml > 0) groups.putIfAbsent(ml, () => []).add(day);
+    }
+    final parts = [
+      for (final MapEntry(key: ml, value: days) in groups.entries)
+        '${litresText(ml)} ${weekdaysText(days)}',
+    ];
+    return tr('Total: {list}', {'list': parts.join(', ')}) + note;
+  }
+
   final sameDays = active.every((s) => sameDeliveryDays(active.first, s));
   return sameDays
       ? tr('Total: {qty} {days}', {

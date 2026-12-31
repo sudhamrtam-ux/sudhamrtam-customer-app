@@ -37,6 +37,30 @@ String shiftDeadlineText(MilkDeliveryShift shift) => switch (shift) {
 };
 
 /// "every day", "on alternate days", "on Mon, Thu", ...
+/// Weekdays (1 Monday … 7 Sunday) in words: three or more in a row as a
+/// run ("Mon–Fri"), others one by one ("Sat, Sun").
+String weekdaysText(Iterable<int> weekdays) {
+  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final days = weekdays.toSet().toList()..sort();
+  final parts = <String>[];
+  var i = 0;
+  while (i < days.length) {
+    var j = i;
+    while (j + 1 < days.length && days[j + 1] == days[j] + 1) {
+      j++;
+    }
+    if (j - i >= 2) {
+      parts.add('${names[days[i] - 1]}–${names[days[j] - 1]}');
+    } else {
+      for (var k = i; k <= j; k++) {
+        parts.add(names[days[k] - 1]);
+      }
+    }
+    i = j + 1;
+  }
+  return parts.join(', ');
+}
+
 String deliveryDaysText(MilkShiftSchedule schedule) {
   switch (schedule.frequency) {
     case MilkDeliveryFrequency.daily:
@@ -44,11 +68,7 @@ String deliveryDaysText(MilkShiftSchedule schedule) {
     case MilkDeliveryFrequency.alternateDays:
       return tr('on alternate days');
     case MilkDeliveryFrequency.selectedDays:
-      const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      final days = schedule.selectedWeekdays.toList()..sort();
-      return tr('on {days}', {
-        'days': days.map((d) => names[d - 1]).join(', '),
-      });
+      return tr('on {days}', {'days': weekdaysText(schedule.selectedWeekdays)});
     case MilkDeliveryFrequency.randomDays:
       return tr('on selected dates');
   }

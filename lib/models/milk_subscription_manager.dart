@@ -151,12 +151,15 @@ class MilkSubscriptionManager extends ChangeNotifier {
   ];
 
   /// The shifts in which [plan] would deliver the same milk as
-  /// another (not cancelled) plan.
+  /// another (not cancelled) plan on the same days (days that never
+  /// meet are fine, 2026-12-31).
   Set<MilkDeliveryShift> sharedShifts(MilkSubscription plan) => {
     for (final other in plansFor(plan.productId))
       if (other.id != plan.id)
         for (final schedule in plan.shiftSchedules)
-          if (other.scheduleFor(schedule.shift) != null) schedule.shift,
+          if (other.scheduleFor(schedule.shift) case final o?
+              when !neverSameDay(o, schedule))
+            schedule.shift,
   };
 
   /// How a new plan fits with the existing plans for its milk:
@@ -177,6 +180,12 @@ class MilkSubscriptionManager extends ChangeNotifier {
     if (!changes.isPossible) return false;
     return _applyChanges(changes.saves, changes.cancelIds);
   }
+
+  /// A different amount on some days (owner decisions 2026-12-31): the
+  /// usual plan (new or changed) and the plan for the other days, in
+  /// one step.
+  Future<bool> saveLinkedPlans(List<MilkSubscription> saves) =>
+      _applyChanges(saves, const []);
 
   /// Plans that deliver the same milk in the same shift.
   List<DuplicateMilkPlans> get duplicatePlans {

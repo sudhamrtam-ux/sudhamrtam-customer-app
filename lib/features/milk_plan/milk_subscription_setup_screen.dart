@@ -150,6 +150,48 @@ class _MilkSubscriptionSetupScreenState
   /// that stops by itself after a week.
   bool _trial = false;
 
+  /// A different amount on some days (owner decisions 2026-12-31):
+  /// daily milk saved as two subscriptions, the usual litres on the
+  /// other days and [_otherQty] on [_otherDays].
+  bool _other = false;
+  final _otherDays = <int>{6, 7};
+  final _otherMl = <MilkDeliveryShift, int>{};
+
+  List<MilkDeliveryShift> get _chosenShifts => [
+    for (final shift in _shifts)
+      if (_drafts[shift]!.enabled) shift,
+  ];
+
+  /// Milk, every chosen time daily, not a trial week.
+  bool get _canOther =>
+      _isMilk &&
+      !_trial &&
+      _chosenShifts.isNotEmpty &&
+      _chosenShifts.every(
+        (s) => _drafts[s]!.frequency == MilkDeliveryFrequency.daily,
+      );
+
+  bool get _otherOn => _other && _canOther;
+
+  /// The litres on the other days: at first 1 L more than usual.
+  int _otherQty(MilkDeliveryShift shift) =>
+      _otherMl[shift] ??
+      _offer.quantities.firstWhere(
+        (q) => q >= _drafts[shift]!.quantityMl + 1000,
+        orElse: () => _offer.quantities.last,
+      );
+
+  List<int> get _usualDays => [
+    for (var d = 1; d <= 7; d++)
+      if (!_otherDays.contains(d)) d,
+  ];
+
+  /// "0.5 L Mon–Fri, 1.5 L Sat, Sun" for one time.
+  String _otherLine(MilkDeliveryShift shift) =>
+      '${shiftText(shift)}: ${_quantityLabel(_drafts[shift]!.quantityMl)} '
+      '${weekdaysText(_usualDays)}, ${_quantityLabel(_otherQty(shift))} '
+      '${weekdaysText(_otherDays)}';
+
   /// Try for 7 days is for new customers only (owner decision
   /// 2026-11-26): none who has or had a subscription, waiting ones
   /// included; a rejected one does not count.
@@ -584,6 +626,11 @@ class _MilkSubscriptionSetupScreenState
           .map((schedule) => schedule.startDate)
           .reduce((a, b) => a.isBefore(b) ? a : b);
 
+      if (_otherOn) {
+        await _saveWithOtherDays(schedules, legacyStart);
+        return;
+      }
+
       // One plan per milk and shift: a shift that another plan
       // already delivers is added to that plan (after asking).
       if (existing == null) {
@@ -706,6 +753,232 @@ class _MilkSubscriptionSetupScreenState
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  /// Saves the usual litres on the other days (the plan, new or
+  /// changed) and a new plan on [_otherDays], together.
+  Future<void> _saveWithOtherDays(
+    List<MilkShiftSchedule> schedules,
+    DateTime legacyStart,
+  ) async {
+    if (_otherDays.isEmpty) {
+      _showError(tr('Choose the days with a different amount.'));
+      return;
+    }
+    if (_otherDays.length == 7) {
+      _showError(tr('Leave at least one day for your usual amount.'));
+      return;
+    }
+    if (schedules.every((s) => _otherQty(s.shift) == s.quantityMl)) {
+      _showError(tr('Choose a different amount for those days.'));
+      return;
+    }
+    final existing = widget.existingSubscription;
+    final productId = existing?.productId ?? _offer.productId;
+    final otherDays = _otherDays.toList()..sort();
+    final tomorrow = DateUtils.dateOnly(DateTime.now())
+        .add(const Duration(days: 1));
+    final usual = [
+      for (final s in schedules)
+        s.copyWith(
+          frequency: MilkDeliveryFrequency.selectedDays,
+          selectedWeekdays: _usualDays,
+        ),
+    ];
+    final other = [
+      for (final s in schedules)
+        s.copyWith(
+          quantityMl: _otherQty(s.shift),
+          frequency: MilkDeliveryFrequency.selectedDays,
+          selectedWeekdays: otherDays,
+          // A running plan's start date is in the past: the new
+          // amount starts tomorrow.
+          startDate: existing != null && s.startDate.isBefore(tomorrow)
+              ? tomorrow
+              : s.startDate,
+        ),
+    ];
+
+    // Another subscription of this milk already at this time.
+    final clash = existing == null
+        ? sudhamrtamMilkSubscriptions
+              .checkNewPlan(
+                MilkSubscription(
+                  id: 'check',
+                  productId: productId,
+                  shiftSchedules: usual,
+                  quantity: 1,
+                  frequency: MilkDeliveryFrequency.daily,
+                  startDate: legacyStart,
+                ),
+              )
+              .mergesIntoExisting
+        : sudhamrtamMilkSubscriptions
+              .sharedShifts(existing.copyWith(shiftSchedules: usual))
+              .difference(sudhamrtamMilkSubscriptions.sharedShifts(existing))
+              .isNotEmpty;
+    if (clash) {
+      _showError(
+        tr(
+          'You already have a {name} subscription at this time. Change '
+          'that subscription instead.',
+          {'name': milkName(productId)},
+        ),
+      );
+      return;
+    }
+
+    final id = DateTime.now().microsecondsSinceEpoch;
+    final main = existing != null
+        ? existing.copyWith(
+            shiftSchedules: usual,
+            quantity: 1,
+            frequency: MilkDeliveryFrequency.daily,
+            selectedWeekdays: <int>[],
+            selectedRandomDates: <DateTime>[],
+            startDate: legacyStart,
+          )
+        : MilkSubscription(
+            id: '$id',
+            productId: productId,
+            shiftSchedules: usual,
+            quantity: 1,
+            frequency: MilkDeliveryFrequency.daily,
+            startDate: legacyStart,
+          );
+    final partner = MilkSubscription(
+      id: '${id + 1}',
+      productId: productId,
+      shiftSchedules: other,
+      quantity: 1,
+      frequency: MilkDeliveryFrequency.daily,
+      startDate: other
+          .map((s) => s.startDate)
+          .reduce((a, b) => a.isBefore(b) ? a : b),
+    );
+    final saved = await sudhamrtamMilkSubscriptions.saveLinkedPlans([
+      main,
+      partner,
+    ]);
+    if (!mounted) return;
+    if (!saved) {
+      _showError(
+        tr(
+          'Subscription was not saved. Please check your subscription and retry.',
+        ),
+      );
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final lines = [for (final s in schedules) _otherLine(s.shift)];
+    Navigator.of(context).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr('Milk subscription saved: {list}.', {'list': lines.join('; ')}),
+        ),
+      ),
+    );
+  }
+
+  /// The different amount on some days: the switch, the days and the
+  /// litres on them.
+  Widget _otherCard() {
+    final chosen = _chosenShifts;
+    return Container(
+      key: const Key('other-card'),
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDCE7CC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            key: const Key('other-days'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              tr('Different amount on some days'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(tr('For example more milk on Saturday and Sunday')),
+            value: _other,
+            activeThumbColor: _brandGreen,
+            onChanged: (on) => setState(() => _other = on),
+          ),
+          if (_other) ...[
+            Text(tr('On these days:')),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (var d = 1; d <= 7; d++)
+                  FilterChip(
+                    key: Key('other-day-$d'),
+                    label: Text(
+                      const [
+                        'Mon',
+                        'Tue',
+                        'Wed',
+                        'Thu',
+                        'Fri',
+                        'Sat',
+                        'Sun',
+                      ][d - 1],
+                    ),
+                    selected: _otherDays.contains(d),
+                    onSelected: (on) => setState(
+                      () => on ? _otherDays.add(d) : _otherDays.remove(d),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final shift in chosen)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr('{shift} on those days', {
+                          'shift': shiftText(shift),
+                        }),
+                      ),
+                    ),
+                    DropdownButton<int>(
+                      key: Key('other-qty-${shift.name}'),
+                      value: _otherQty(shift),
+                      items: [
+                        for (final q in _offer.quantities)
+                          DropdownMenuItem(
+                            value: q,
+                            child: Text(_quantityLabel(q)),
+                          ),
+                      ],
+                      onChanged: (q) => setState(() {
+                        if (q != null) _otherMl[shift] = q;
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            if (_otherDays.isNotEmpty && _otherDays.length < 7)
+              Text(
+                [
+                  tr('Saved as two subscriptions:'),
+                  for (final shift in chosen) _otherLine(shift),
+                ].join('\n'),
+                key: const Key('other-summary'),
+                style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+              ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _offerAddToPlan(MilkPlanChanges changes) async {
@@ -1257,6 +1530,7 @@ class _MilkSubscriptionSetupScreenState
                     ),
                   for (final shift in _shifts)
                     _shiftCard(shift, _drafts[shift]!),
+                  if (_canOther) _otherCard(),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(

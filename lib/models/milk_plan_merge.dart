@@ -4,7 +4,20 @@ import 'milk_subscription.dart';
 /// Rule: one plan per milk *and* shift. Cow Milk morning and Cow
 /// Milk evening may be separate plans (so each can be paused or
 /// changed on its own), but two plans may never deliver the same
-/// milk in the same shift: those deliveries are merged.
+/// milk in the same shift: those deliveries are merged. Except on
+/// days that never meet (owner decisions 2026-12-31, a different
+/// amount on some days): both on chosen weekdays, none in common, e.g.
+/// 0.5 L Monday to Friday and 1.5 L on Saturday and Sunday.
+
+/// True when [a] and [b] can never bring milk on the same day (the
+/// server's rule, `neverSameDay` in milkPlans.ts).
+bool neverSameDay(MilkShiftSchedule a, MilkShiftSchedule b) {
+  if (a.frequency != MilkDeliveryFrequency.selectedDays ||
+      b.frequency != MilkDeliveryFrequency.selectedDays) {
+    return false;
+  }
+  return !a.selectedWeekdays.any(b.selectedWeekdays.contains);
+}
 
 /// Matches MilkSubscriptionManager.maximumQuantityMl (10 L).
 const int maximumShiftQuantityMl = maximumMilkMl;
@@ -123,7 +136,8 @@ MilkPlanChanges planNewSubscription(
   for (final added in incoming.shiftSchedules) {
     MilkSubscription? target;
     for (final plan in existing) {
-      if (plan.scheduleFor(added.shift) != null) {
+      final schedule = plan.scheduleFor(added.shift);
+      if (schedule != null && !neverSameDay(schedule, added)) {
         target = plan;
         break;
       }
@@ -199,9 +213,22 @@ MilkPlanChanges? combineSharedShifts(
   final working = {for (final plan in plans) plan.id: plan};
 
   for (final shift in MilkDeliveryShift.values) {
-    final sharing = [
+    final withShift = [
       for (final plan in plans)
         if (plan.scheduleFor(shift) != null) plan,
+    ];
+    // Plans on days that never meet are fine as they are.
+    final sharing = [
+      for (final plan in withShift)
+        if (withShift.any(
+          (other) =>
+              other.id != plan.id &&
+              !neverSameDay(
+                plan.scheduleFor(shift)!,
+                other.scheduleFor(shift)!,
+              ),
+        ))
+          plan,
     ];
     if (sharing.length < 2) continue;
 

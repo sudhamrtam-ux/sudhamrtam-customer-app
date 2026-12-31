@@ -1648,4 +1648,21 @@ const teluguWords = <String, String>{
   'Request sent. We will review it and reply here.':
       'అభ్యర్థన పంపబడింది. మేము పరిశీలించి ఇక్కడే జవాబిస్తాం.',
   'This order was placed for you by Sudhamrtam. To cancel it, please send us a request. We will review it and cancel it for you.': 'ఈ ఆర్డర్‌ను సుధామృతం మీ కోసం పెట్టింది. రద్దు చేయడానికి మాకు అభ్యర్థన పంపండి. మేము పరిశీలించి రద్దు చేస్తాం.',
+  // A different amount on some days (owner decisions 2026-12-31).
+  'Different amount on some days': 'కొన్ని రోజుల్లో వేరే పరిమాణం',
+  'For example more milk on Saturday and Sunday':
+      'ఉదాహరణకు శని, ఆది వారాల్లో ఎక్కువ పాలు',
+  'On these days:': 'ఈ రోజుల్లో:',
+  '{shift} on those days': 'ఆ రోజుల్లో {shift}',
+  'Saved as two subscriptions:': 'రెండు సబ్‌స్క్రిప్షన్లుగా సేవ్ అవుతుంది:',
+  'Choose the days with a different amount.':
+      'వేరే పరిమాణం కావలసిన రోజులు ఎంచుకోండి.',
+  'Leave at least one day for your usual amount.':
+      'మీ సాధారణ పరిమాణానికి కనీసం ఒక రోజు వదలండి.',
+  'Choose a different amount for those days.':
+      'ఆ రోజులకు వేరే పరిమాణం ఎంచుకోండి.',
+  'You already have a {name} subscription at this time. Change that subscription instead.': 'ఈ సమయానికి మీకు ఇప్పటికే {name} సబ్‌స్క్రిప్షన్ ఉంది. బదులుగా ఆ సబ్‌స్క్రిప్షన్‌ను మార్చండి.',
+  'Milk subscription saved: {list}.':
+      'పాల సబ్‌స్క్రిప్షన్ సేవ్ అయింది: {list}.',
+  'Total: {list}': 'మొత్తం: {list}',
 };
