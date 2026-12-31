@@ -138,6 +138,10 @@ class OrderPaymentStatus {
   /// before delivery (server's rule, 2026-11-25).
   final bool canCancel;
 
+  /// A phone order Sudhamrtam placed for the customer: they may ask for
+  /// it to be cancelled (Help & Support), not cancel it (2026-12-31).
+  final bool canAskToCancel;
+
   /// A Cash on Delivery order the customer may still pay online, until
   /// its delivery list is fixed (server's rule, 2026-11-26).
   final bool canPayOnline;
@@ -153,6 +157,7 @@ class OrderPaymentStatus {
     this.paymentDueAt,
     this.orderRef,
     this.canCancel = false,
+    this.canAskToCancel = false,
     this.canPayOnline = false,
     this.canMoveToMilkBill = false,
     this.parts = const [],
@@ -197,6 +202,7 @@ class OrderPaymentStatus {
       orderRef: order['order_ref'] as String?,
       paymentDueAt: due == null ? null : DateTime.parse(due),
       canCancel: order['can_cancel'] as bool? ?? false,
+      canAskToCancel: order['can_ask_to_cancel'] as bool? ?? false,
       canPayOnline: order['can_pay_online'] as bool? ?? false,
       canMoveToMilkBill: order['can_move_to_milk_bill'] as bool? ?? false,
       refundDuePaise: (order['refund_due_paise'] as num?)?.toInt() ?? 0,

@@ -19,6 +19,7 @@ import '../shop/product_image.dart';
 import '../../services/support_api_client.dart';
 import '../support/help_support_screen.dart';
 import '../support/support_conversation_screen.dart';
+import 'ask_to_cancel.dart';
 import 'order_details_screen.dart';
 import 'order_number.dart';
 import 'server_orders.dart';
@@ -935,6 +936,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
     await _loadPayments();
   }
 
+  /// "Ask to cancel": a request in the order's help conversation.
+  Future<void> _askToCancel(CustomerOrder order) async {
+    final support = widget.support;
+    if (support == null) return;
+    final sent = await askToCancelOrder(
+      context,
+      support: support,
+      orderId: order.id,
+      orderRef: _payments[order.id]?.orderRef,
+      queryId: _help[order.id]?.id,
+    );
+    if (sent && mounted) await _loadHelp();
+  }
+
   /// "Return or replace items"; the list is read again after a request.
   Future<void> _askReturn(CustomerOrder order) async {
     final sent = await Navigator.of(context).push<bool>(
@@ -1056,6 +1071,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
             foregroundColor: WidgetStatePropertyAll(Colors.red.shade700),
           ),
           child: Text(tr('Cancel order')),
+        ),
+      // A phone order Sudhamrtam placed: a request instead (2026-12-31).
+      if ((_payments[order.id]?.canAskToCancel ?? false) &&
+          (widget.support?.isSignedIn ?? false))
+        OutlinedButton(
+          key: Key('ask-cancel-${order.id}'),
+          onPressed: () => _askToCancel(order),
+          style: style.copyWith(
+            foregroundColor: WidgetStatePropertyAll(Colors.red.shade700),
+          ),
+          child: Text(tr('Ask to cancel')),
         ),
     ];
   }

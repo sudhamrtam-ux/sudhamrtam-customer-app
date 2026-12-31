@@ -11,6 +11,7 @@ import 'package:sudhamrtam_customer_app/app/sudhamrtam_app.dart';
 import 'package:sudhamrtam_customer_app/database/milk_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_database_service.dart';
 import 'package:sudhamrtam_customer_app/database/order_ref_service.dart';
+import 'package:sudhamrtam_customer_app/features/orders/ask_to_cancel.dart';
 import 'package:sudhamrtam_customer_app/features/orders/order_history_screen.dart';
 import 'package:sudhamrtam_customer_app/features/orders/returns_list.dart';
 import 'package:sudhamrtam_customer_app/models/customer_order.dart';
@@ -584,6 +585,117 @@ void main() {
     }
     expect(await tester.runAsync(savedOnPhone), isTrue);
     await settle(tester);
+  });
+
+  testWidgets('Ask to cancel: a phone order Sudhamrtam placed (2026-12-31)', (
+    tester,
+  ) async {
+    const one = 'aaaa0000aaaa0000aaaa0000aaaa0001';
+    final api = OrderApiClient(
+      baseUrl: 'http://api.test',
+      token: () => 'tok',
+      httpClient: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'orders': [
+              {
+                'id': one,
+                'order_ref': 'SUD0000001',
+                'status': 'pending',
+                'payment_method': 'monthly_bill',
+                'payment_status': 'on_bill',
+                'phone_order': true,
+                'can_cancel': false,
+                'can_ask_to_cancel': true,
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    final sent = <Map<String, dynamic>>[];
+    final support = SupportApiClient(
+      baseUrl: 'https://api.test',
+      token: () => 'tok',
+      httpClient: MockClient((request) async {
+        if (request.method == 'PUT') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          sent.add(body);
+          return http.Response(
+            jsonEncode({
+              'query': {
+                'id': request.url.pathSegments.last,
+                'ref': 'Q-1010',
+                'topic': 'order',
+                'message': body['message'],
+                'created_at': '2026-11-26T03:30:00.000Z',
+                'handled_at': null,
+                'reply': null,
+                'order_id': one,
+                'order_ref': 'SUD0000001',
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'queries': []}), 200);
+      }),
+    );
+    await open(
+      tester,
+      api: api,
+      support: support,
+      until: find.byKey(const Key('ask-cancel-$one')),
+    );
+    await settle(tester);
+    expect(find.byKey(const Key('cancel-order-$one')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('ask-cancel-$one')));
+    await tester.tap(find.byKey(const Key('ask-cancel-$one')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask to cancel this order?'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('ask-cancel-reason')),
+      'Ordered twice',
+    );
+    await tester.tap(find.byKey(const Key('ask-cancel-send')));
+    for (var i = 0; i < 20 && sent.isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(sent, [
+      {
+        'topic': 'order',
+        'message': 'Please cancel SUD0000001.\nReason: Ordered twice',
+        'order_id': one,
+      },
+    ]);
+    final done = find.text('Request sent. We will review it and reply here.');
+    for (var i = 0; i < 20 && done.evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(done, findsOneWidget);
+
+    // Let the phone finish saving the order number.
+    for (var i = 0; i < 500; i++) {
+      if (await tester.runAsync(() => OrderRefService.instance.refFor(one)) ==
+          'SUD0000001') {
+        break;
+      }
+      await settle(tester);
+    }
+    await settle(tester);
+  });
+
+  test('the request says which order, and why when given', () {
+    expect(
+      cancelRequestMessage('SUD0000007', '  '),
+      'Please cancel SUD0000007.',
+    );
+    expect(
+      cancelRequestMessage(null, 'Wrong item'),
+      'Please cancel this order.\nReason: Wrong item',
+    );
   });
 
   testWidgets("the server's Cancelled and Not delivered are shown and kept", (

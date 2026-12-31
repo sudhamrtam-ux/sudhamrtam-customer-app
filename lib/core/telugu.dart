@@ -1640,4 +1640,12 @@ const teluguWords = <String, String>{
   'After 9 PM the day before delivery the order is on the delivery run. Our delivery partner can add it to your milk bill at the door.': 'డెలివరీకి ముందు రోజు రాత్రి 9 తర్వాత ఆర్డర్ డెలివరీ జాబితాలో ఉంటుంది. మా డెలివరీ భాగస్వామి ఇంటి వద్దే దీన్ని మీ పాల బిల్లులో జోడించగలరు.',
   'This order can no longer be changed.': 'ఈ ఆర్డర్‌ను ఇక మార్చలేరు.',
   'This order is already paid.': 'ఈ ఆర్డర్‌కు ఇప్పటికే చెల్లించారు.',
+  // Ask to cancel a phone order (2026-12-31).
+  'Ask to cancel': 'రద్దు కోసం అడగండి',
+  'Ask to cancel this order?': 'ఈ ఆర్డర్ రద్దు కోసం అడగాలా?',
+  'Sudhamrtam placed {order} for you, so we cancel it for you. Send a request: we review it and reply in the app.': 'సుధామృతం మీ కోసం {order} పెట్టింది, కాబట్టి మేమే రద్దు చేస్తాం. అభ్యర్థన పంపండి: మేము పరిశీలించి యాప్‌లో జవాబిస్తాం.',
+  'Reason (optional)': 'కారణం (ఐచ్ఛికం)',
+  'Request sent. We will review it and reply here.':
+      'అభ్యర్థన పంపబడింది. మేము పరిశీలించి ఇక్కడే జవాబిస్తాం.',
+  'This order was placed for you by Sudhamrtam. To cancel it, please send us a request. We will review it and cancel it for you.': 'ఈ ఆర్డర్‌ను సుధామృతం మీ కోసం పెట్టింది. రద్దు చేయడానికి మాకు అభ్యర్థన పంపండి. మేము పరిశీలించి రద్దు చేస్తాం.',
 };
