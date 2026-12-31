@@ -56,7 +56,7 @@ class ShuddhamHeading extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   tr(
-                    'Every vegetable is cleaned and ready to cook. Those that stay fresh after cutting come ready cut.',
+                    'All our vegetables come cleaned. Some come ready cut; others come whole so they stay fresh.',
                   ),
                   style: TextStyle(fontSize: 12.5, color: _ink, height: 1.3),
                 ),

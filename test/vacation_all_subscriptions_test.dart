@@ -87,7 +87,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pauseVacation')));
     await tester.pumpAndSettle();
-    if (day.month != now.month) {
+    // On the last day of a month the calendar opens on the next month.
+    if (find.byKey(Key('vacationDay-$key')).evaluate().isEmpty) {
       await tester.tap(find.byKey(const Key('vacationNextMonth')));
       await tester.pumpAndSettle();
     }
@@ -156,7 +157,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pauseVacation')));
     await tester.pumpAndSettle();
-    if (day.month != now.month) {
+    // On the last day of a month the calendar opens on the next month.
+    if (find.byKey(Key('vacationDay-$key')).evaluate().isEmpty) {
       await tester.tap(find.byKey(const Key('vacationNextMonth')));
       await tester.pumpAndSettle();
     }

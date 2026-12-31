@@ -1491,7 +1491,7 @@ const teluguWords = <String, String>{
   '{n} sizes': '{n} పరిమాణాలు',
   'Shuddham': 'Shuddham',
   'Washed. Cut. Delivered.': 'కడిగి. కోసి. ఇంటికి.',
-  'Every vegetable is cleaned and ready to cook. Those that stay fresh after cutting come ready cut.': 'ప్రతి కూరగాయ శుభ్రం చేసి వండడానికి సిద్ధంగా వస్తుంది. కోసిన తర్వాత తాజాగా ఉండేవి కోసి వస్తాయి.',
+  'All our vegetables come cleaned. Some come ready cut; others come whole so they stay fresh.': 'మా కూరగాయలన్నీ శుభ్రం చేసి వస్తాయి. కొన్ని కోసి వస్తాయి; మిగతావి తాజాగా ఉండటానికి పూర్తిగా వస్తాయి.',
   'Ready cut': 'కట్ చేసినవి',
   'Whole': 'పూర్తి',
   'Leafy greens': 'ఆకుకూరలు',

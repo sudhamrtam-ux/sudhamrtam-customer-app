@@ -224,7 +224,7 @@ void main() {
     expect(find.text('Shuddham'), findsOneWidget);
     expect(find.text('Washed. Cut. Delivered.'), findsOneWidget);
     expect(
-      find.textContaining('cleaned and ready to cook. Those that stay fresh'),
+      find.textContaining('All our vegetables come cleaned. Some come ready cut'),
       findsOneWidget,
     );
     final y = tester.getTopLeft(heading).dy;
