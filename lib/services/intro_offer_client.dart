@@ -67,6 +67,7 @@ class IntroOffer {
     required this.freeDays,
     required this.endsOn,
     required this.milks,
+    this.openEnded = false,
   });
 
   factory IntroOffer.fromJson(Map<String, dynamic> json) => IntroOffer(
@@ -75,6 +76,7 @@ class IntroOffer {
     payDays: json['pay_days'] as int,
     freeDays: json['free_days'] as int,
     endsOn: _date(json['ends_on'] as String),
+    openEnded: json['open_ended'] == true,
     milks: [
       for (final m in (json['milks'] as List).cast<Map<String, dynamic>>())
         IntroMilk(
@@ -107,6 +109,10 @@ class IntroOffer {
 
   /// The last day to start it.
   final DateTime endsOn;
+
+  /// No end date: on until Sudhamrtam pauses or ends it (owner decisions
+  /// 2027-01-01); [endsOn] is then only a day some weeks ahead.
+  final bool openEnded;
   final List<IntroMilk> milks;
 
   int get days => payDays + freeDays;

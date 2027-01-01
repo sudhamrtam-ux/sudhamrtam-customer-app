@@ -644,6 +644,8 @@ const teluguWords = <String, String>{
   'Get the offer': 'ఆఫర్ పొందండి',
   'Until {date} · for your first subscription, once per home':
       '{date} వరకు · మీ మొదటి సబ్‌స్క్రిప్షన్‌కు, ఒక్కో ఇంటికి ఒకసారి',
+  'For your first subscription, once per home':
+      'మీ మొదటి సబ్‌స్క్రిప్షన్‌కు, ఒక్కో ఇంటికి ఒకసారి',
   'Is there an offer at your home?': 'మీ ఇంటికి ఆఫర్ ఉందా?',
   'Some communities have an introductory milk offer now. Add your address and we will check.': 'కొన్ని కమ్యూనిటీలకు ఇప్పుడు పరిచయ పాల ఆఫర్ ఉంది. మీ చిరునామా జోడించండి, మేము చూస్తాము.',
   'Your {days} of milk are booked': 'మీ {days} పాలు బుక్ అయ్యాయి',

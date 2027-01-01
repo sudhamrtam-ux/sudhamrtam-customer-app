@@ -223,9 +223,13 @@ class _IntroOfferCardState extends State<IntroOfferCard> {
         ),
         const SizedBox(height: 6),
         Text(
-          tr('Until {date} · for your first subscription, once per home', {
-            'date': day.formatMediumDate(offer.endsOn),
-          }),
+          offer.openEnded
+              ? tr('For your first subscription, once per home')
+              : tr(
+                  'Until {date} · for your first subscription, once per home',
+                  {'date': day.formatMediumDate(offer.endsOn)},
+                ),
+          key: const Key('intro-offer-terms'),
           style: const TextStyle(fontSize: 12, color: Colors.black54),
         ),
       ],

@@ -176,6 +176,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Owner decisions 2027-01-01: an offer with no end date shows no day.
+  testWidgets('an offer with no end date shows no "Until" day', (tester) async {
+    await show(tester, card());
+    await store.load();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Until'), findsOneWidget);
+
+    answer = say(offer: {...offer(), 'open_ended': true});
+    await store.load();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Until'), findsNothing);
+    expect(
+      find.text('For your first subscription, once per home'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('offline or signed out: the ordinary card', (tester) async {
     offline = true;
     await show(tester, card());
